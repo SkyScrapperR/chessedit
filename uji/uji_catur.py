@@ -21,4 +21,13 @@ for san, fen in (('e4 e6 e5 d5 exd6 Nf6 Nf3 Be7 Be2 O-O O-O', None), ('a8=Q+ Kg7
 f = Film('x', 4); f.bidikan(0, 2)(lambda s: None); f.bidikan(2.3, 4)(lambda s: None); assert any('Celah' in m for m in f.periksa()[0])
 for bpm in (84, 100, 128, 140):
     m = suara.dengar(suara.musik(16, bpm=bpm, ledakan=(4*60/bpm*2,), sepi=()).mean(1).astype('f4')); r = m['bpm']/bpm; assert min(abs(r-x) for x in (.5, 1, 2)) < .02, (bpm, m['bpm']); q = np.array(m['ketukan'])*bpm/60; assert np.abs(q-np.round(q)).mean()*60/bpm < .02, ('ketukan melenceng', bpm)
+# lagu utuh buatan dengan drop yang diketahui: potongannya harus memuat drop itu, mulai di birama, dan panjangnya birama utuh
+import tempfile
+from mesin import lagu
+x = suara.musik(130, bpm=120, ledakan=(48., 48.), sepi=((40., 48.), (84., 92.), (112., 131.)))
+H, p, _ = lagu.pilih(x.mean(1).astype('f4'), 30.); print('kandidat:', [(h['mulai'], round(h['mulai']+h['drop'], 2)) for h in H])
+assert any(min(abs(h['mulai']+h['drop']-q) for q in (48., 92.)) < .1 for h in H[:2]) and all(15 <= h['lama'] <= 35 and abs(h['lama'] % 2) in (0,) or abs(h['lama']/2-round(h['lama']/2)) < .03 for h in H)
+with tempfile.TemporaryDirectory() as d:
+    a, b = os.path.join(d, 'a.wav'), os.path.join(d, 'b.mp3'); suara.tulis_wav(a, x); h = H[0]; lagu.potong(a, h['mulai'], h['selesai'], b); y = suara.baca(b); i = int((h['mulai']-.012)*48000); r = suara.baca(a)[max(0, i-4800):i+4800+48000*10]; q = np.array(y[4800:48000*10]); from scipy import signal as sg; c = sg.fftconvolve(r, q[::-1], 'valid'); g = (int(np.argmax(c))-4800-(min(0, i-4800) if i < 4800 else 4800))/48000; print('geser potongan %.4f detik, panjang %.3f dari %.3f' % (g, len(y)/48000, h['lama'])); assert abs(g) < .003 and abs(len(y)/48000-h['lama']) < .06
+assert lagu.lisensi_boleh('by') and not lagu.lisensi_boleh('by-nd', True, True) and not lagu.lisensi_boleh('by-sa') and lagu.detik('1:12.5') == 72.5
 json.dumps(m); print('SEMUA LULUS')

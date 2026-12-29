@@ -23,15 +23,26 @@ python buat.py video contoh/pion_menolak_mahkota.py --lagu lagumu.mp3
 
 Perlu Python 3.13, karena Blender dipasang lewat paket `bpy`. Tidak perlu memasang aplikasi Blender. Kartu grafis dipakai kalau ada. Dengan prosesor 4 inti, video 35 detik makan sekitar 3 jam dan bisa dilanjutkan kalau terputus.
 
+## Lagu
+
+```
+python buat.py cari "dark orchestral"     # lagu berlisensi bebas dari Openverse
+python buat.py ambil 2                    # unduh nomor 2, kreditnya ikut tercatat
+python buat.py bagian lagu-utuh.mp3       # 3 potongan terbaik, sudah terpotong di ketukan
+python buat.py potong lagu-utuh.mp3 1:12  # atau tentukan menitnya sendiri
+```
+
+`bagian` mengukur lonjakan, keras, kepadatan, dan nada yang berulang, lalu memotong di birama utuh. Itu ukuran, bukan selera, jadi dengarkan ketiganya sebelum memilih. Lagu berhak cipta tidak dicarikan berkasnya. Bawa sendiri.
+
 ## Isi
 
 | Bagian | Guna |
 |---|---|
-| `buat.py` | Semua perintah: periksa partai, dengar lagu, ide, cek, pratinjau, video |
-| `mesin/` | Bidak, kuda berpahat, kain, dunia, papan, efek akhir, pembaca ketukan |
+| `buat.py` | Semua perintah: periksa partai, cari dan potong lagu, ide, cek, pratinjau, video |
+| `mesin/` | Bidak, kuda berpahat, kain, dunia, papan, efek akhir, pembaca ketukan, pemilih bagian lagu |
 | `kartu.json` | Kartu ide supaya tiap video berbeda |
 | `contoh/` | Satu naskah jadi beserta videonya |
-| `../../uji/` | Uji logika catur, papan, dan pembaca ketukan |
+| `../../uji/` | Uji logika catur, papan, pembaca ketukan, dan pemotong lagu |
 
 ## Hak pakai bahan
 

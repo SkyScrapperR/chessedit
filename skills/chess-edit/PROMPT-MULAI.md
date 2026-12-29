@@ -9,13 +9,16 @@ menulis apa pun. Pakai Python 3.13, pasang requirements.txt, jalankan
 "python buat.py siap", dan kirim hasilnya.
 
 Tugas: buat satu chess edit 9:16.
-Lagu: [lokasi berkas]
+Lagu: [lokasi berkas, boleh lagu utuh. Atau tulis "carikan" dan suasananya]
 Partai atau tema: [isi, atau tulis "pilihkan"]
 Bahasa di layar: Inggris
 
 Jangan meniru contoh/pion_menolak_mahkota.py, jangan mengganti mesinnya, dan jangan
 menampilkan langkah yang belum lolos "python buat.py catur".
-Kirim berurutan: cerita dalam dua kalimat, lembar.png, lalu cuplikan 6 sampai 8 detik
+Kalau lagunya utuh, kirim dulu tiga potongan dari "python buat.py bagian" lengkap dengan
+menit asalnya, dan tunggu aku memilih. Kalau "carikan", cari hanya yang berlisensi bebas
+dan catat kreditnya.
+Lalu kirim berurutan: cerita dalam dua kalimat, lembar.png, lalu cuplikan 6 sampai 8 detik
 bagian terkuat dengan lagunya. Sesudah aku setuju, render penuh dan kirim videonya
 bersama caption. Lihat sendiri lembar.png dan perbaiki paling sedikit tiga putaran.
 ```

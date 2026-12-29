@@ -5,7 +5,11 @@
   python buat.py nilai "PGN" --mesin stockfish      mutu tiap langkah, kalau Stockfish terpasang
   python buat.py ide ["tema"]               kartu ide acak supaya video tidak meniru contoh
   python buat.py baru naskah.py             kerangka naskah kosong
-  python buat.py dengar lagu.mp3            peta ketukan
+  python buat.py bagian  lagu-utuh.mp3      3 potongan terbaik dari lagu utuh, siap dengar dan siap pakai (--lama 30)
+  python buat.py potong  lagu-utuh.mp3 1:12.5   potong sendiri mulai menit itu, dirapikan ke ketukan (--lama 30)
+  python buat.py cari    "dark orchestral"  cari lagu berlisensi bebas (--sa, --nc menambah pilihan bersyarat)
+  python buat.py ambil   2                  unduh nomor 2 dari hasil cari, lengkap dengan kreditnya
+  python buat.py dengar  lagu.mp3           peta ketukan
   python buat.py cek     naskah.py          periksa naskah, partai, dan jatuhnya potongan di ketukan
   python buat.py gambar  naskah.py 4.5 12   gambar di detik tertentu (--lebar 360 cepat, 1080 halus)
   python buat.py lembar  naskah.py          kerja/<nama>/lembar.png, tiga gambar tiap bidikan
@@ -54,6 +58,40 @@ def catur_(a):
     print(g.laporan())
 def dengar(a):
     from mesin import suara; x = suara.baca(a.naskah, a.dari or 0, (a.sampai-(a.dari or 0)) if a.sampai else None); p = suara.dengar(x); n = os.path.splitext(a.naskah)[0]+'.peta.json'; json.dump(p, open(n, 'w')); print('Lama %.1f dtk, tempo %.1f, ledakan sekitar detik %s' % (p['lama'], p['bpm'], p['ledakan'])); print('Ketukan :', p['ketukan']); print('Hentakan:', p['hentakan']); b = '▁▂▃▄▅▆▇█'; print('Energi  :', ''.join(b[min(7, int(q*8))] for q in p['energi'][::5]), '(satu balok = setengah detik)'); sp = [i/10 for i, q in enumerate(p['energi']) if q < .18]; print('Sepi    :', sp[:40]); print('Tersimpan:', n)
+def _hasil(o, d, h=None):
+    print('   %s' % o); print('   panjang %.2f detik, tempo %.0f, sepi di detik %s' % (d['lama'], d['bpm'], [i/10 for i, q in enumerate(d['energi']) if q < .2][:12] or 'tidak ada'))
+def bagian(a):
+    from mesin import lagu, suara; x = suara.baca(a.naskah); n = len(x)/suara.SR
+    if n < 40: sys.exit('Lagunya cuma %.0f detik, jadi sudah berupa potongan. Pakai langsung, atau beri lagu utuh.' % n)
+    print('Lagu utuh %s, mencari potongan sekitar %.0f detik' % (lagu.mnt(n), a.lama)); H, p, kr = lagu.pilih(x, a.lama, min(15., a.lama), max(35., a.lama)); b = os.path.splitext(os.path.basename(a.naskah))[0]; d = a.keluar or os.path.join(os.path.dirname(os.path.abspath(a.naskah)), b+'-bagian'); os.makedirs(d, exist_ok=True)
+    for h in H:
+        o = os.path.join(d, 'bagian-%d.mp3' % h['nomor']); q = lagu.potong(a.naskah, h['mulai'], h['selesai'], o, ptl=p); h['berkas'] = os.path.basename(o); print('\n%d. Menit %s sampai %s' % (h['nomor'], lagu.mnt(h['mulai']), lagu.mnt(h['selesai']))); [print('   '+r) for r in h['alasan']]; _hasil(o, q)
+    lagu.gambar(kr, p['ketukan'], H, n, os.path.join(d, 'letak.png')); json.dump(dict(lagu=os.path.basename(a.naskah), lama=n, tempo=p['bpm'], bagian=H), open(os.path.join(d, 'bagian.json'), 'w'), indent=1); print('\nPilihan ini hasil ukuran, bukan pendengaran. Kirim ketiganya, biar pengguna yang memilih.')
+def potong(a):
+    from mesin import lagu, suara
+    if not a.lain: sys.exit('Tulis menit mulainya, misalnya 1:12.5')
+    import numpy as np; t = lagu.detik(a.lain[0]); x = suara.baca(a.naskah); n = len(x)/suara.SR
+    if t > n-8: sys.exit('Menit itu di luar lagu')
+    p = suara.dengar(x); k = np.array(p['ketukan']); bi = np.array(p['birama']); s = float(bi[np.argmin(np.abs(bi-t))]); per = float(np.median(np.diff(k))); b = max(2, round(min(a.lama, n-s)/(4*per)))
+    while s+b*4*per > n: b -= 1
+    e = s+b*4*per; e = float(k[np.argmin(np.abs(k-e))]) if e < k[-1] else e; s, e = lagu.serangan(x, s), min(lagu.serangan(x, e), n); o = a.keluar or os.path.splitext(a.naskah)[0]+'-potong.mp3'; d = lagu.potong(a.naskah, s, e, o, ptl=p); print('Menit %s sampai %s, %d birama' % (lagu.mnt(s), lagu.mnt(e), b)); _hasil(o, d)
+def cari(a):
+    from mesin import lagu; import urllib.error
+    if a.naskah == 'naskah.py': sys.exit('Tulis suasananya dalam bahasa Inggris, misalnya: python buat.py cari "dark orchestral epic"')
+    try: R = lagu.cari(' '.join([a.naskah]+a.lain), a.sa, a.nc, a.api)
+    except (urllib.error.URLError, TimeoutError) as e: sys.exit('Katalog lagu tidak bisa dibuka: %s. Butuh internet ke api.openverse.org. Tanpa itu, minta berkas lagu dari pengguna.' % e)
+    if not R: sys.exit('Tidak ada yang cocok. Pakai kata yang lebih umum, misalnya "epic", "choir", "dark piano".')
+    d = a.keluar or 'lagu'; os.makedirs(d, exist_ok=True); json.dump(R, open(os.path.join(d, 'hasil-cari.json'), 'w', encoding='utf-8'), indent=1)
+    for i, r in enumerate(R): print('%2d. %s, oleh %s  [%s]\n    %s: %s\n    %s' % (i+1, r['title'], r['creator'], lagu.mnt(r['lama'])[:-2] if r['lama'] else 'panjang tidak tercatat', r['license'].upper(), lagu.ARTI[r['license']], r['foreign_landing_url']))
+    print('\nBuka halamannya dan pastikan lisensinya sama, lalu: python buat.py ambil NOMOR')
+def ambil(a):
+    from mesin import lagu; import urllib.error; d = a.keluar or 'lagu'; j = os.path.join(d, 'hasil-cari.json')
+    if not os.path.exists(j): sys.exit('Jalankan "cari" dulu.')
+    R = json.load(open(j, encoding='utf-8'))
+    if not a.naskah.isdigit() or not 1 <= int(a.naskah) <= len(R): sys.exit('Nomor 1 sampai %d' % len(R))
+    try: p, k, n = lagu.ambil(R[int(a.naskah)-1], d, a.sa, a.nc, a.api)
+    except (ValueError, urllib.error.URLError, TimeoutError) as e: sys.exit('Tidak jadi diunduh: %s' % e)
+    print('Tersimpan: %s (%s)\n\nTulis ini di caption:\n%s' % (p, lagu.mnt(n), k)); print('Lanjut: python buat.py bagian "%s"' % p)
 def cek(a, f=None):
     f = f or muat(a); M, I = f.periksa(peta(f))
     for g in f.pt: print(g.laporan())
@@ -103,9 +141,9 @@ def status(a):
     for i in range(len(f.bd)): x, z = f.bingkai(i); n = len(glob.glob(os.path.join(k, f.nama(i)+'-'+f.sidik(i), '????.png'))); J += n; T += z-x; print('  %-24s %3d dari %3d' % (f.nama(i), n, z-x))
     print('%d dari %d gambar selesai' % (J, T))
 if __name__ == '__main__':
-    P = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); P.add_argument('perintah'); P.add_argument('naskah', nargs='?', default='naskah.py'); P.add_argument('lain', nargs='*'); P.add_argument('--dari', type=float); P.add_argument('--sampai', type=float); P.add_argument('--kolom', type=int, default=6); P.add_argument('--lebar', type=int); P.add_argument('--sampel', type=int); P.add_argument('--mutu', default='sedang', choices=list(MUTU)); P.add_argument('--mesin'); P.add_argument('--mulai', type=int, default=0); P.add_argument('--laju', type=int, default=12000, help='kbit per detik video jadi'); P.add_argument('--keluar'); P.add_argument('--bahasa'); P.add_argument('--lagu'); P.add_argument('--lagu-mulai', type=float); P.add_argument('--pilih'); P.add_argument('--ulang'); P.add_argument('--paksa', action='store_true'); a = P.parse_args()
+    P = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); P.add_argument('perintah'); P.add_argument('naskah', nargs='?', default='naskah.py'); P.add_argument('lain', nargs='*'); P.add_argument('--dari', type=float); P.add_argument('--sampai', type=float); P.add_argument('--kolom', type=int, default=6); P.add_argument('--lebar', type=int); P.add_argument('--sampel', type=int); P.add_argument('--mutu', default='sedang', choices=list(MUTU)); P.add_argument('--mesin'); P.add_argument('--mulai', type=int, default=0); P.add_argument('--laju', type=int, default=12000, help='kbit per detik video jadi'); P.add_argument('--keluar'); P.add_argument('--bahasa'); P.add_argument('--lagu'); P.add_argument('--lagu-mulai', type=float); P.add_argument('--pilih'); P.add_argument('--ulang'); P.add_argument('--paksa', action='store_true'); P.add_argument('--lama', type=float, default=30.); P.add_argument('--sa', action='store_true'); P.add_argument('--nc', action='store_true'); P.add_argument('--api', help=argparse.SUPPRESS); a = P.parse_args()
     from mesin import bantu
-    c = dict(siap=siap, catur=catur_, nilai=bantu.nilai, ide=bantu.ide, baru=bantu.baru, dengar=dengar, cek=cek, lembar=lembar, gambar=gambar, coba=lambda a: video(a, True), video=video, status=status, _satu=_satu).get(a.perintah)
+    c = dict(siap=siap, catur=catur_, nilai=bantu.nilai, ide=bantu.ide, baru=bantu.baru, dengar=dengar, bagian=bagian, potong=potong, cari=cari, ambil=ambil, cek=cek, lembar=lembar, gambar=gambar, coba=lambda a: video(a, True), video=video, status=status, _satu=_satu).get(a.perintah)
     if c is None: sys.exit(__doc__)
-    if a.perintah not in ('ide', 'baru', 'catur', 'nilai', 'dengar'): perlu()
+    if a.perintah not in ('ide', 'baru', 'catur', 'nilai', 'dengar', 'bagian', 'potong', 'cari', 'ambil'): perlu()
     c(a)
