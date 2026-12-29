@@ -1,67 +1,62 @@
-"""Film: kumpulan adegan, bunyi, sambungan, dan pemeriksaan otomatis."""
-import math
-import numpy as np
-from .alat import *
+"""Film: daftar bidikan, kata, kilat, bunyi, dan pemeriksaan. Bagian ini jalan tanpa Blender."""
+import inspect, hashlib, math, os
+letup_waktu = lambda t, a, d=.26: 0. if t < a else min(1., (t-a)/d)
 
 class Film:
-    def __init__(f, judul, lama, fps=30, lagu=None, lagu_mulai=0., musik=None, keras_lagu=.9, rasio=(9, 16)):
-        """lagu: berkas suara dari pengguna. musik: dict untuk suara.musik(...) kalau tidak ada lagu."""
-        f.judul, f.lama, f.fps, f.lagu, f.lagu_mulai, f.musik, f.keras_lagu, f.rasio = judul, lama, fps, lagu, lagu_mulai, musik, keras_lagu, rasio; f.ad = []; f.bn = []; f.sb = []; f.kl = []; f.gt = []; f.partai = []; f.siapkan = []; f.hl = []
-    def adegan(f, dari, sampai):
-        """@film.adegan(0, 4) def nama(s, t, u): s Layar, t detik film, u 0..1 di dalam adegan."""
-        def d(fn): f.ad.append((dari, sampai, fn)); f.ad.sort(key=lambda q: q[0]); return fn
+    def __init__(f, judul, lama, fps=24, lagu=None, lagu_mulai=0., musik=None, keras_lagu=.9, bahasa='en', rasio=(9, 16)):
+        """lagu: berkas dari pengguna. musik: dict untuk suara.musik(...) kalau tidak ada lagu. bahasa: bahasa kata di layar."""
+        f.judul, f.lama, f.fps, f.lagu, f.lagu_mulai, f.musik, f.keras_lagu, f.bahasa, f.rasio = judul, lama, fps, lagu, lagu_mulai, musik, keras_lagu, bahasa, rasio
+        f.bd = []; f.kl = []; f.rd = []; f.bn = []; f.pt = []; f.kamus = {}
+    def bidikan(f, dari, sampai):
+        """@film.bidikan(0, 2)  def nama(s): bangun dunia; return gerak. gerak(t) mengatur benda di detik t dan mengembalikan daftar benda yang bergerak."""
+        def d(fn): f.bd.append((dari, sampai, fn)); f.bd.sort(key=lambda q: q[0]); return fn
         return d
+    def kata(f, k):
+        """Kata di layar menurut bahasa film. Isi dulu film.kamus = dict(en=dict(...), id=dict(...))."""
+        return f.kamus[f.bahasa][k]
+    def kilat(f, t, kuat=.4, lama=.07): f.kl.append((t, kuat, lama))
+    def redup(f, dari, sampai, kuat=.3): f.rd.append((dari, sampai, kuat))
     def bunyi(f, t, nama, keras=.7, **k): f.bn.append((t, nama, keras, k))
-    def sabet(f, t, arah=(1, 0), kuat=.35, lama=.22):
-        """Kabur sapuan di sekitar potongan adegan pada detik t."""
-        f.sb.append((t, arah, kuat, lama))
-    def kilat(f, t, warna_='#ffffff', kuat=.8, lama=.16): f.kl.append((t, warna(warna_), kuat, lama))
-    def halus(f, dari, sampai, kali=3):
-        """Sub gambar lebih banyak untuk rentang yang geraknya sangat cepat, supaya blur tidak patah patah."""
-        f.hl.append((dari, sampai, kali))
-    def sub(f, t, n): return n*max([k for a, b, k in f.hl if a <= t < b] or [1])
-    def getar(f, t, kuat=.08, lama=.18): f.gt.append((t, kuat, lama))
-    def isi(f, s):
-        t = s.t; q = [a for a in f.ad if a[0] <= t < a[1]]; q = q[-1] if q else (f.ad[-1] if t >= f.ad[-1][0] else f.ad[0]); q[2](s, t, min(1, max(0, (t-q[0])/(q[1]-q[0]))))
-        for a, w, k, l in f.kl:
-            if a <= t < a+l*6: s.ef['kilat'] = np.array(s.ef['kilat'], float)+w*k*math.exp(-(t-a)/l)
-        for a, r, k, l in f.sb:
-            if abs(t-a) < l: s.ef['sabet'] = max(s.ef['sabet'], k*(1-abs(t-a)/l)**2); s.ef['sabet_arah'] = r
-        for a, k, l in f.gt:
-            if a <= t < a+l*7: d = pukul(t, a, k, l); s.kam['mata'] = s.kam['mata']+d; s.kam['target'] = s.kam['target']+d*.5; s.kam['miring'] += d[0]*14
+    def partai(f, pgn=None, **k):
+        """Daftarkan partai supaya cek membuktikan semua langkahnya sah."""
+        from .catur import Partai
+        g = Partai(pgn=pgn, **k); f.pt.append(g); return g
+    # ---------- dipakai buat.py ----------
+    def bingkai(f, i):
+        a, z, _ = f.bd[i]; return round(a*f.fps), round(z*f.fps)
+    def nama(f, i): return '%02d-%s' % (i, f.bd[i][2].__name__)
+    def sidik(f, i, *k):
+        a, z, fn = f.bd[i]; return hashlib.sha1((inspect.getsource(fn)+repr((a, z, f.fps, f.bahasa, k))).encode()).hexdigest()[:8]
+    def terang(f, t):
+        x = 1.
+        for a, z, k in f.rd: x = min(x, 1+(k-1)*max(0, min(1, (t-a+.08)/.08))*max(0, min(1, (z+.25-t)/.25)))
+        return x
+    def cahaya(f, t): return sum(k*math.exp(-(t-a)/l) for a, k, l in f.kl if t >= a-.5/f.fps)
     def suara(f, berkas):
         from . import suara as S
         x = f.lagu
         if x is None and f.musik is not None: x = S.musik(f.lama, **f.musik)
         S.tulis_wav(berkas, S.campur(f.lama, x, f.bn, f.keras_lagu, f.lagu_mulai)); return berkas
-    # ---------- pemeriksaan ----------
-    def periksa(f, w=1080, h=1920):
-        """Daftar masalah yang bisa dihitung: celah adegan, kamera diam, kata terpotong, terlalu besar, atau terlalu singkat."""
-        from .inti import Layar
-        M, info = [], []; ad = f.ad
-        if not ad: return ['Belum ada adegan'], []
-        if ad[0][0] > 0: M.append('Adegan pertama tidak mulai di detik 0')
-        for a, b in zip(ad, ad[1:]):
-            if b[0] > a[1]+1e-6: M.append('Celah kosong %.2f sampai %.2f' % (a[1], b[0]))
-        if abs(ad[-1][1]-f.lama) > .05: M.append('Adegan terakhir berhenti di %.2f, padahal film %.2f' % (ad[-1][1], f.lama))
-        dt = 1/12; T = np.arange(0, f.lama, dt); kam = []; kt = {}
-        for t in T:
-            s = Layar(t, w, h); f.isi(s); k = s.kam; kam.append(np.r_[k['mata'], k['target'], k['fov']*.05, k['miring']*.05, s.vp().ravel()*0])
-            for teks, Mx, L, isi in getattr(s, 'catatan', []):
-                u = np.linspace(-L/2, L/2, 9); P = np.array([[x, y, 0, 1] for x in u for y in (0, .75)])@Mx.T; q = s.proyeksi(P[:, :3]); d = kt.setdefault(teks, [])
-                if (q[:, 2] <= 0).any(): d.append((t, 0, 0, False)); continue
-                lb = q[:, 0].max()-q[:, 0].min(); tg = q[:, 1].max()-q[:, 1].min(); ok = q[:, 0].min() > .03 and q[:, 0].max() < .97 and q[:, 1].min() > .12 and q[:, 1].max() < .93; d.append((t, lb, tg*h/w, ok and isi >= .98 and max(tg*h/w, lb/ max(1, L)) > .025))
-        kam = np.array(kam); g = np.abs(np.diff(kam, axis=0)).sum(1); diam = 0
-        for i, q in enumerate(g):
-            diam = diam+dt if q < .004 else 0
-            if diam > .7: M.append('Kamera diam lebih dari 0,7 detik di sekitar detik %.1f' % T[i]); diam = -99
-        for k, d in kt.items():
-            baca = sum(dt for q in d if q[3]); lb = max([q[1] for q in d if q[3]] or [0]); info.append('kata "%s": terbaca %.1f dtk (%.1f sampai %.1f), lebar %.0f%% layar' % (k, baca, d[0][0], d[-1][0], lb*100)); perlu = .55+.045*len(k)
-            if baca < perlu: M.append('Kata "%s" hanya terbaca utuh %.1f detik, perlu %.1f (terpotong tepi, terlalu kecil, atau terlalu cepat)' % (k, baca, perlu))
-            if lb > .82: M.append('Kata "%s" memenuhi %.0f%% lebar layar, kecilkan supaya terasa bagian dari dunia' % (k, lb*100))
-        p = np.array([a[1]-a[0] for a in ad]); info.append('%d adegan, rata rata %.1f detik, terpanjang %.1f' % (len(ad), p.mean(), p.max()))
-        if p.max() > 6.5: M.append('Ada adegan %.1f detik, pecah supaya penonton tidak pergi' % p.max())
-        jd = [j[1] for q in f.partai for j in q.j if 0 <= j[1] <= f.lama]; hb = sorted(b[0] for b in f.bn)
-        for j in jd:
-            if not any(abs(j-b) < .06 for b in hb): M.append('Langkah mendarat di detik %.2f tanpa bunyi tepat di situ' % j)
-        return M, info
+    def periksa(f, peta=None):
+        """(masalah, catatan). peta = hasil suara.dengar untuk lagu film ini."""
+        M, I = [], []
+        if not f.bd: return ['Belum ada bidikan'], []
+        if f.bd[0][0] > 0: M.append('Bidikan pertama tidak mulai di detik 0')
+        for a, b in zip(f.bd, f.bd[1:]):
+            if abs(a[1]-b[0]) > 1e-3: M.append('Celah atau tumpang tindih di %.2f dan %.2f' % (a[1], b[0]))
+        if abs(f.bd[-1][1]-f.lama) > .05: M.append('Bidikan terakhir berhenti di %.2f, padahal film %.2f' % (f.bd[-1][1], f.lama))
+        L = [z-a for a, z, _ in f.bd]; I.append('%d bidikan, rata rata %.1f detik, terpanjang %.1f' % (len(L), sum(L)/len(L), max(L)))
+        if max(L) > 3.2: M.append('Ada bidikan %.1f detik. Pecah, patokannya paling lama 3 detik' % max(L))
+        if f.lama > 12 and len(L) < f.lama/2.4: M.append('Cuma %d bidikan untuk %.0f detik. Patokannya satu bidikan tiap 2 detik' % (len(L), f.lama))
+        if peta:
+            k = sorted(set(peta['ketukan']+peta['hentakan'])); off = f.lagu_mulai
+            for a, _, fn in f.bd[1:]:
+                d = min(abs(a+off-q) for q in k)
+                if d > .07 and peta['energi'][min(len(peta['energi'])-1, int((a+off)*10))] > .15: M.append('Potongan %s di detik %.2f meleset %.2f detik dari ketukan terdekat' % (fn.__name__, a, d))
+            for t, kuat, _ in f.kl:
+                d = min(abs(t+off-q) for q in k)
+                if kuat >= .4 and d > .07: M.append('Hantaman di detik %.2f meleset %.2f detik dari ketukan' % (t, d))
+        for b, K in f.kamus.items():
+            if set(K) != set(f.kamus[f.bahasa]): M.append('Kamus bahasa %s tidak lengkap' % b)
+        if f.kamus: n = sum(len(v.split()) for v in f.kamus[f.bahasa].values()); I.append('%d kata di layar, bahasa %s' % (n, f.bahasa))
+        return M, I

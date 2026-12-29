@@ -1,10 +1,10 @@
 # chessedit
 
-Skill untuk membuat chess edit tegak 9:16 yang terasa seperti film. Papan datar bangun menjadi dunia 3D, buah catur menjadi tokoh, setiap langkah diperiksa kebenarannya, dan hantamannya jatuh di ketukan lagu.
+Skill untuk membuat chess edit tegak 9:16 yang terasa seperti film. Bidak catur jadi tokoh yang berpindah dunia, dirender dengan Blender, setiap langkah diperiksa kebenarannya, dan setiap potongan jatuh di ketukan lagu.
 
 ![Contoh](skills/chess-edit/contoh/lembar.jpg)
 
-Contoh jadi: [`skills/chess-edit/contoh/ratu_opera.mp4`](skills/chess-edit/contoh/ratu_opera.mp4)
+Contoh jadi: [`pion_menolak_mahkota.mp4`](skills/chess-edit/contoh/pion_menolak_mahkota.mp4). Musiknya buatan mesin, karena lagu orang tidak ditaruh di sini. Pakai lagumu sendiri dengan `--lagu`.
 
 ## Pakai dengan agent AI
 
@@ -17,22 +17,22 @@ git clone https://github.com/SkyScrapperR/chessedit
 cd chessedit/skills/chess-edit
 python -m pip install -r requirements.txt
 python buat.py siap
-python buat.py coba contoh/ratu_opera.py
-python buat.py video contoh/ratu_opera.py
+python buat.py gambar contoh/pion_menolak_mahkota.py 11.5 32.4
+python buat.py video contoh/pion_menolak_mahkota.py --lagu lagumu.mp3
 ```
 
-Perlu Python 3.10 ke atas dan kartu grafis dengan OpenGL 3.3, termasuk yang menyatu dengan prosesor. ffmpeg ikut terpasang lewat pip.
+Perlu Python 3.13, karena Blender dipasang lewat paket `bpy`. Tidak perlu memasang aplikasi Blender. Kartu grafis dipakai kalau ada. Dengan prosesor 4 inti, video 35 detik makan sekitar 3 jam dan bisa dilanjutkan kalau terputus.
 
 ## Isi
 
 | Bagian | Guna |
 |---|---|
 | `buat.py` | Semua perintah: periksa partai, dengar lagu, ide, cek, pratinjau, video |
-| `mesin/` | Penggambar 3D, buah catur, dunia, teks, bunyi, pemeriksa langkah |
+| `mesin/` | Bidak, kuda berpahat, kain, dunia, papan, efek akhir, pembaca ketukan |
 | `kartu.json` | Kartu ide supaya tiap video berbeda |
 | `contoh/` | Satu naskah jadi beserta videonya |
-| `../../uji/` | Uji logika catur dan galeri semua benda |
+| `../../uji/` | Uji logika catur, papan, dan pembaca ketukan |
 
 ## Hak pakai bahan
 
-Buah catur, dunia, musik contoh, dan bunyi dibuat oleh kode di repo ini. Huruf di `mesin/font` berlisensi SIL Open Font License, salinan lisensinya ada di folder yang sama. Lagu tidak disertakan. Partai contoh: Paul Morphy melawan Duke of Brunswick dan Count Isouard, Paris 1858 ([Opera Game](https://en.wikipedia.org/wiki/Opera_Game)).
+Bidak, dunia, musik contoh, dan bunyi dibuat oleh kode di repo ini. Huruf di `mesin/font` berlisensi SIL Open Font License, salinan lisensinya ada di folder yang sama. Contohnya memakai [jebakan Lasker](https://en.wikipedia.org/wiki/Lasker_Trap) di Albin Countergambit.

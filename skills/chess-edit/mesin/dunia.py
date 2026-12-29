@@ -1,187 +1,154 @@
-"""Isi dunia: bangunan, cahaya, kain, air, dan benda cerita. Semua fungsi menerima Layar s dan boleh dipanggil tiap frame."""
-import math
-import numpy as np
-from functools import lru_cache
-from .alat import *
-from .inti import bahan
-from .bentuk import *
-from . import bidak as B
+"""Dunia siap pakai dan perabot adegan: katedral, aula marmer, hujan, laut, ladang, pasukan, huruf."""
+from .benda import *
+from . import benda as B, dasar as A
+from .pahat import *
+from .papan import *
 
-EMAS = dict(warna='#d9a441', warna2='#6b430f', logam=1., kasar=.28)
-_acak = lru_cache(None)(lambda n, benih, k: np.random.RandomState(benih).rand(n, k))
-
-# ---------- bangunan ----------
-@lru_cache(None)
-def _pilar():
-    P = [(0, 0), (1.5, 0), (1.5, .25), (1.35, .32), (1.4, .5), (1.15, .62), (1.0, .8), (.92, 9.0), (1.0, 9.1), (1.05, 9.25), (1.2, 9.5), (1.5, 9.7), (1.5, 10), (0, 10)]
-    return putaran(np.concatenate([np.linspace(a, b, 3)[:-1] for a, b in zip(P, P[1:])]+[[P[-1]]]), 96, lambda th, y: 1-.07*(np.abs(np.sin(th*8))**.6)*((y > .85) & (y < 8.95)))
-def pilar(s, titik, tinggi=9., r=.55, b=None):
-    """Deret pilar beralur. titik daftar (x, z)."""
-    s.gambar(_pilar(), np.array([susun(geser(x, 0, z), besar(r, tinggi/10, r)) for x, z in titik]), b or bahan(warna='#6a6d78', warna2='#4a4d57', pola=1, skala=.5, kasar=.5))
-def lantai_catur(s, terang='#b9b2a6', gelap='#14141a', ukuran=60, petak_=1., cermin=.8, kasar=.2, y=0.):
-    """Lantai catur luas mengilap. petak_ ukuran petak."""
-    s.gambar(lantai(), susun(geser(0, y, 0), besar(ukuran, 1, ukuran)), bahan(pola=3, warna=gelap, warna2=terang, kasar=kasar, cermin=cermin, bayang=False)); s.cermin_y = y
-def tembok(s, M, w, h, b=None): s.gambar(layar(), susun(M, besar(w, h, 1)), b or bahan(pola=9, warna='#3b3d47', warna2='#15161b', skala=1.3, kasar=.8))
-def jendela(s, M, lebar=2.2, tinggi=6., warna_='#4f78c8', kuat=1.6, bulan_='#e8f0ff', rangka='#1a1510'):
-    """Jendela lengkung bercahaya bulan."""
-    s.gambar(layar(), susun(M, besar(lebar, tinggi, 1)), bahan(pola=7, warna=rangka, nyala=warna(warna_)*kuat, nyala2=warna(bulan_), skala=tinggi/lebar, bayang=False))
-@lru_cache(None)
-def _tirai(lipat, benih):
-    r = np.random.RandomState(benih); f = r.rand(4)*6
-    def fn(U, W): # U atas ke bawah
-        x = W-.5; a = .055*np.sin(W*lipat*6.283+f[0]+.5*np.sin(U*3+f[1]))+.025*np.sin(W*lipat*14+f[2]); jepit = 1-.42*np.exp(-((U-.62)/.16)**2); return np.stack([x*jepit-.25*(1-jepit), 1-U, a*(.6+.6*U)], -1)
-    return permukaan(fn, 40, int(lipat*22))
-def tirai(s, M, lebar=2.5, tinggi=7., warna_='#5a0d14', lipat=6, benih=1):
-    s.gambar(_tirai(lipat, benih), susun(M, besar(lebar, tinggi, lebar)), bahan(pola=8, warna=warna_, warna2='#c89a3c', kasar=.75, kain=1.2))
-
-# ---------- lilin ----------
-@lru_cache(None)
-def _lilin(): return putaran(haluskan([(0, 0), (1, 0), (1, .02), (1, .97), (.86, 1.0), (.6, .97), (0, .95)], 2), 24)
-@lru_cache(None)
-def _tempat(): return putaran(haluskan([(0, 0), (.42, 0), (.44, .03), (.36, .07), (.12, .12), (.07, .22), (.10, .30), (.06, .38), (.05, .8), (.09, .86), (.05, .92), (.05, 1.4), (.10, 1.46), (.2, 1.5), (.2, 1.53), (0, 1.52)], 2), 28)
-def lilin(s, titik, r=.055, warna_='#ff9a3c', kuat=1., benih=0):
-    """Lilin menyala. titik daftar (x, y, z, tinggi). Cahayanya digabung jadi satu lampu di tengah deret; panggil terpisah untuk kelompok berjauhan."""
-    T = np.array(titik, float); n = len(T); s.gambar(_lilin(), np.array([susun(geser(*q[:3]), besar(r, q[3], r)) for q in T]), bahan(warna='#f1dfc0', kasar=.5, tembus=.6, nyala=warna('#ff9a4a')*.10*kuat))
-    m = s.kam['mata']; A = _acak(n, benih+5, 1)[:, 0]; Ms = []
-    for q, a in zip(T, A): d = m-q[:3]; Ms.append(susun(geser(q[0], q[1]+q[3]-.01, q[2]), putar('y', math.degrees(math.atan2(d[0], d[2]))), besar(r*3.2, r*7.5*(1+.10*math.sin(s.t*11+a*40)), 1)))
-    s.gambar(layar(), np.array(Ms), bahan(pola=10, nyala=warna('#ffb45a')*9*kuat, alfa=.99, bayang=False), np.c_[A[:, None]*0+1, np.ones((n, 3))]); c = T[:, :3].mean(0)+V(0, T[:, 3].mean()+.2, 0)
-    ked = 1+.08*math.sin(s.t*9+benih)+.05*math.sin(s.t*23+benih*3); s.partikel(T[:, :3]+np.c_[0*A, T[:, 3]+r*2.5, 0*A], r*9, warna(warna_)*.16*kuat*ked); s.lampu(c, warna_, 2.2*math.sqrt(n)*kuat*ked, .15)
-def kandelabra(s, x, z, tinggi=1.7, y=0., cabang=5, kuat=1., benih=0, putar_=0.):
-    """Tempat lilin emas bercabang."""
-    k = tinggi/1.55; s.gambar(_tempat(), susun(geser(x, y, z), besar(k)), bahan(**EMAS)); P = [(x, y+1.52*k, z, .30*k)]
-    for i in range(cabang-1):
-        a = 6.283*i/(cabang-1)+putar_; q = V(x+.42*k*math.cos(a), y+1.18*k, z+.42*k*math.sin(a)); s.gambar(_lengan(), susun(geser(x, y+.9*k, z), putar('y', -math.degrees(a)), besar(k)), bahan(**EMAS)); P.append((*q, .26*k))
-    lilin(s, P, .042*k, kuat=kuat, benih=benih)
-@lru_cache(None)
-def _lengan():
-    def fn(U, W): a = U*math.pi*.98; cx = .21-.21*np.cos(a); cy = -.12*np.sin(a)+.28*U; th = W*6.283; r = .017; return np.stack([cx+r*np.cos(th)*np.sin(a+.3), cy+r*np.cos(th)*np.cos(a+.3), r*np.sin(th)], -1)
-    return gabung(permukaan(fn, 18, 9, True), ubah(putaran([(0, -.02), (.05, 0), (.075, .02), (0, .02)], 16), geser(.42, .26, 0)))
-
-# ---------- kain untuk bidak ----------
-def _kainmesh(fn, nu, nv, tutup, simpan={}):
-    """Mesh kain yang bentuknya berubah tiap saat; indeksnya tetap supaya cepat."""
-    m = permukaan(fn, nu, nv, tutup); k = (nu, nv, fn.__qualname__, fn.kunci); 
-    if k not in simpan: simpan[k] = m
-    else: simpan[k]['v'] = m['v']; simpan[k]['baru'] = True
-    return simpan[k]
-def gaun(s, M, warna_='#8a0f1c', tepi='#e0b04a', angin=.5, ekor=.75, benih=0, rinci=1., tint=None):
-    """Gaun panjang berlipit untuk ratu 3D. M matriks buah ratu yang sama. ekor = panjang kain di belakang (arah +z lokal)."""
-    t = s.t
-    def fn(U, W): # U 0 bawah .. 1 atas; titik lebih rapat di bawah
-        U = U**1.25; th = W*6.283; y = .012+U*.90; pr = np.interp(U, [0, .06, .16, .30, .46, .60, .70, .80, .90, 1], [.60, .50, .42, .345, .295, .245, .178, .172, .215, .262]); bw = np.clip(1.08-U*1.35, 0, 1)**1.1
-        fz = th*8+1.1*np.sin(U*3.4+benih)+.4*np.sin(t*1.6+U*4); lip = (np.abs(np.sin(fz))**.75-.55)*.17*bw+np.sin(th*21+t*.8+U*3)*.022*bw; blk = np.clip(np.sin(th), 0, 1)**1.7; r = pr*(1+lip)+ekor*blk*np.clip((.40-U)/.40, 0, 1)**2.4*(1+.35*lip)
-        ay = .03*angin*bw*np.sin(t*2.1+U*4+th); return np.stack([r*np.cos(th)+ay, y+.03*np.sin(th*2+.5)*(U > .9), r*np.sin(th)+ay*.6], -1)
-    fn.kunci = ('g', benih); s.gambar(_kainmesh(fn, 48, 193, True), M, bahan(pola=8, warna=warna_, warna2=tepi, kasar=.62, kain=1.5), tint)
-def jubah(s, M, warna_='#0f2f45', tepi='#d9b25a', tinggi=1.0, lebar=.36, angin=.6, buka=.32, benih=0, laju=0., tint=None):
-    """Jubah terbuka di depan (+x lokal) untuk raja, gajah, atau benteng. laju 0..1 = kain tertarik ke belakang saat bergerak ke +x."""
-    t = s.t
-    def fn(U, W):
-        th = (buka+W*(2-2*buka))*math.pi; bw = 1-U; r = np.interp(U, [0, .3, .7, .92, 1], [lebar*1.5, lebar*1.22, lebar*.86, lebar*.60, lebar*.66]); lip = np.sin(th*7+t*.8+U*2)*.08*bw+.03*np.sin(th*13+t)*bw; r = r*(1+lip); x = r*np.cos(th); z = r*np.sin(th)
-        x = x-laju*bw**1.6*(.75+.18*np.sin(t*9+W*9+U*6))-.05*angin*bw*np.sin(t*2.3+th*2); y = U*tinggi*(1-.0*bw)+laju*bw**2*.22*(1+.5*np.sin(t*11+W*7)); return np.stack([x, y+.015, z+.04*angin*bw*np.sin(t*1.9+W*5)], -1)
-    fn.kunci = ('j', benih); s.gambar(_kainmesh(fn, 34, 81, False), M, bahan(pola=8, warna=warna_, warna2=tepi, kasar=.65, kain=1.3), tint)
-
-# ---------- air ----------
-def air(s, y=0., warna_='#03070f', ukuran=80, gelombang=1., skala=1., cermin=.75):
-    """Permukaan air gelap. Tambah riak dengan s.riak(x, z, umur, kuat)."""
-    s.gambar(lantai(), susun(geser(0, y, 0), besar(ukuran, 1, ukuran)), bahan(pola=5, warna=warna_, kasar=.06, cermin=cermin, gelom=gelombang, skala=skala, bayang=False)); s.cermin_y = y
-
-# ---------- partikel ----------
-def debu(s, pusat, luas, n=160, warna_='#ffe6c0', kuat=.35, ukuran=.018, laju=.12, benih=3):
-    A = _acak(n, benih, 6); L = np.array(luas, float); P = (A[:, :3]+np.c_[np.sin(s.t*laju+A[:, 3]*6)*.1, s.t*laju*(.3+A[:, 4]), np.cos(s.t*laju*.8+A[:, 5]*6)*.1])%1.; s.partikel(np.array(pusat)+(P-.5)*L, ukuran*(.5+A[:, 3]), warna(warna_)[None]*(kuat*(.3+.7*np.abs(np.sin(s.t*.9+A[:, 4]*20))))[:, None])
-def bara(s, pusat, luas, n=120, warna_='#ff7a22', kuat=3., ukuran=.02, laju=1.2, benih=4):
-    A = _acak(n, benih, 6); L = np.array(luas, float); y = (A[:, 1]+s.t*laju*(.25+.5*A[:, 4])/max(L[1], .1))%1.; P = np.c_[A[:, 0]-.5+.08*np.sin(s.t*2+A[:, 3]*20)+.05*np.sin(s.t*5+A[:, 5]*20), y-.5, A[:, 2]-.5+.08*np.cos(s.t*1.7+A[:, 3]*20)]; s.partikel(np.array(pusat)+P*L, ukuran*(.4+A[:, 3]), warna(warna_)[None]*(kuat*(1-y)*(.6+.4*np.sin(s.t*20+A[:, 5]*50)))[:, None])
-def percik(s, pusat, umur, n=140, warna_='#ffd08a', kuat=6., laju=4.5, gaya=5., ukuran=.028, arah=(0, 1, 0), sebar=1., benih=9, lama=1.1):
-    """Percikan dari satu titik. umur detik sejak hantaman."""
-    if umur < 0 or umur > lama*1.6: return
-    A = _acak(n, benih, 6); d = A[:, :3]-.5; d /= np.linalg.norm(d, axis=1)[:, None]; v = (np.array(arah, float)+d*sebar*1.2)*laju*(.25+A[:, 3:4]**2); P = np.array(pusat)+v*umur*(1-.25*umur)+np.c_[0*umur*A[:, 0], -.5*gaya*umur**2*np.ones(n), 0*A[:, 0]]; P[:, 1] = np.abs(P[:, 1]-.01)+.01; h = np.clip(1-umur/(lama*(.4+A[:, 4])), 0, 1)
-    s.partikel(P, ukuran*(.5+A[:, 5])*h, warna(warna_)[None]*(kuat*h)[:, None])
-def asap(s, pusat, umur, n=26, warna_='#8f8a86', kuat=.05, r=2.2, benih=12, lama=2.4):
-    """Kepulan debu di lantai setelah hantaman."""
-    if umur < 0 or umur > lama: return
-    A = _acak(n, benih, 4); a = A[:, 0]*6.283; u = umur/lama; R = r*(1-(1-u)**3)*(.5+A[:, 1]*.6); s.partikel(np.array(pusat)+np.c_[R*np.cos(a), .12+.5*u*A[:, 2], R*np.sin(a)], (.35+.8*u)*(.6+A[:, 3]), warna(warna_)*kuat*(1-u)**1.5)
-def hujan(s, pusat, luas, n=500, warna_='#a9c4ff', kuat=.35, laju=11., benih=6):
-    A = _acak(n, benih, 4); L = np.array(luas, float); y = (A[:, 1]-s.t*laju/L[1]*(.8+.4*A[:, 3]))%1.; s.partikel(np.array(pusat)+(np.c_[A[:, 0], y, A[:, 2]]-.5)*L, .16, warna(warna_)*kuat, 1, math.pi/2)
-@lru_cache(None)
-def _kelopak():
-    def fn(U, W): x = (W-.5)*np.sin(np.clip(U*1.15+.02, 0, 1)*math.pi)**.6*1.1; return np.stack([x, .45*(U-.4)**2+.8*x*x, U-.5], -1)
-    return permukaan(fn, 9, 9)
-def kelopak(s, pusat, luas, n=70, warna_='#a01024', ukuran=.09, laju=.35, benih=8, tint=1.):
-    """Kelopak mawar jatuh berputar."""
-    A = _acak(n, benih, 8); L = np.array(luas, float); y = (A[:, 1]-s.t*laju*(.6+.8*A[:, 3])/L[1])%1.; Ms = []
-    for a, q in zip(A, y):
-        p = np.array(pusat)+(V(a[0]+.05*math.sin(s.t*1.3+a[4]*20), q, a[2]+.05*math.cos(s.t+a[5]*20))-.5)*L; Ms.append(susun(geser(p), putar('y', a[4]*360+s.t*70*(a[5]-.5)), putar('x', a[6]*360+s.t*150*(a[3]-.3)), putar('z', 40*math.sin(s.t*2+a[7]*9)), besar(ukuran*(.6+.7*a[7]))))
-    s.gambar(_kelopak(), np.array(Ms), bahan(warna=warna_, kasar=.55, kain=.9, bayang=False), (tint, tint, tint, 1))
-def silau(s, pos, kuat=1., warna_='#bff6ff', ukuran=1.2, sudut=0.): s.partikel([pos], ukuran, warna(warna_)*kuat, 3, sudut); s.partikel([pos], ukuran*.8, warna(warna_)*kuat*.3, 0)
-def jejak_cahaya(s, titik, warna_='#ffd9a0', kuat=1., ukuran=.12):
-    """Ekor cahaya dari daftar titik (terbaru dulu)."""
-    T = np.array(titik, float); n = len(T); k = np.linspace(1, 0, n)**1.6; s.partikel(T, ukuran*(.3+.7*k), warna(warna_)[None]*(kuat*k)[:, None])
-
-# ---------- benda cerita ----------
-@lru_cache(None)
-def _bingkai_foto():
-    P = haluskan([(0, 0), (0, .09), (.03, .13), (.06, .09), (.10, .08), (.16, .17), (.22, .20), (.28, .16), (.31, .10), (.35, .12), (.38, .07), (.38, 0)], 2); return P
-@lru_cache(None)
-def _bingkai_mesh(w, h):
-    P = _bingkai_foto(); v = []
-    for a, (lw, lh) in ((0, (w, h)), (90, (h, w)), (180, (w, h)), (270, (h, w))):
-        n = 48; u = np.linspace(-1, 1, n)
-        G = np.stack([(u[:, None]*(lw/2+P[None, :, 0])), np.repeat((-(lh/2+P[:, 0]))[None], n, 0), np.repeat(P[None, :, 1], n, 0)+.012*np.cos(u[:, None]*lw*22)*((P[None, :, 0] > .13) & (P[None, :, 0] < .27))], -1)
-        m = permukaan(lambda U, W, G=G: G, n, len(P)); 
-        if m['v'][:, 5].mean() < 0: m['v'][:, 3:6] *= -1
-        v.append(ubah(m, putar('z', a)))
-    return gabung(*v)
-def bingkai_foto(s, M, w, h, isi=None, terang=1., b=None):
-    """Bingkai emas berukir berpusat di M, menghadap +z. isi = array gambar uint8 (h,w,4) dari foto(...), dipakai sebagai lukisan."""
-    s.gambar(_bingkai_mesh(round(w, 3), round(h, 3)), M, b or bahan(**EMAS))
-    if isi is not None: s.gambar(layar(), susun(M, geser(0, -h/2, .02), besar(w, h, 1)), bahan(pola=11, tekstur=isi, warna=V(1, 1, 1)*.25, nyala=V(1, 1, 1)*.6*terang, kasar=.35, lapis=.3))
-def foto(a):
-    """Mengubah hasil gambar Mesin (h,w,3) menjadi tekstur untuk bingkai_foto."""
-    f = (a.astype(float)/255.)**2.2; return (np.dstack([f, np.ones(f.shape[:2])])).astype('f4')
-@lru_cache(None)
-def _mahkota():
-    b = putaran(haluskan([(.20, 0), (.235, .0), (.24, .03), (.235, .075), (.25, .09), (.27, .16), (.262, .165), (.225, .09), (.205, .07), (.20, 0)], 1), 72); q = [b]
-    for i in range(9):
-        a = i/9*6.283; q.append(ubah(putaran(haluskan([(0, -.06), (.055, -.05), (.042, .03), (.013, .13), (0, .14)], 2), 16), susun(geser(.258*math.cos(a), .16, .258*math.sin(a)), putar('y', -math.degrees(a)), putar('z', -12)))); q.append(ubah(bola(14), susun(geser(.285*math.cos(a), .315, .285*math.sin(a)), besar(.026))))
-    return gabung(*q)
-def mahkota(s, M, b=None): s.gambar(_mahkota(), M, b or bahan(warna='#e9b54a', logam=1., kasar=.18))
-@lru_cache(None)
-def _pedang():
-    def fn(U, W): th = W*6.283; w = np.where(U < .86, .075-.02*U, (.0578)*np.clip((1-U)/.14, 0, 1)); return np.stack([w*np.cos(th), -U*2.1, .02*np.sign(np.sin(th))*np.abs(np.sin(th))**1.4*np.clip((1-U)*8, 0, 1)], -1)
-    return permukaan(fn, 40, 33, True), gabung(ubah(kotak(), susun(geser(0, .03, 0), besar(.62, .06, .08))), ubah(bola(16), susun(geser(.32, .03, 0), besar(.055))), ubah(bola(16), susun(geser(-.32, .03, 0), besar(.055))), ubah(putaran([(0, 0), (.035, 0), (.045, .2), (.035, .42), (0, .42)], 20), geser(0, .05, 0)), ubah(bola(20), susun(geser(0, .53, 0), besar(.075))))
-def pedang(s, M):
-    """Pedang; ujungnya ke bawah (-y), pangkal di titik 0."""
-    a, b = _pedang(); s.gambar(a, M, bahan(warna='#dfe6ee', logam=1., kasar=.14)); s.gambar(b, M, bahan(**EMAS))
-def takhta(s, M, warna_='#5a0d14'):
-    K = lambda x, y, z, a, b, c: susun(M, geser(x, y, z), besar(a, b, c)); g = bahan(**EMAS); k = bahan(warna=warna_, kasar=.7, kain=1.2)
-    s.gambar(kotak(), np.array([K(-.62, 1.35, -.45, .10, 2.7, .12), K(.62, 1.35, -.45, .10, 2.7, .12), K(0, 2.66, -.45, 1.34, .10, .14), K(-.62, .42, .42, .10, .84, .10), K(.62, .42, .42, .10, .84, .10), K(-.62, .95, 0, .12, .07, .98), K(.62, .95, 0, .12, .07, .98), K(0, .52, .46, 1.3, .08, .06)]), g); s.gambar(kotak(), np.array([K(0, .56, 0, 1.16, .16, .9), K(0, 1.62, -.44, 1.14, 1.9, .10)]), k)
-    s.gambar(bola(20), np.array([K(-.62, 2.78, -.45, .10, .10, .10), K(.62, 2.78, -.45, .10, .10, .10), K(0, 2.86, -.45, .15, .15, .15)]), g)
-@lru_cache(None)
-def _mata_rantai():
-    def fn(U, W): a = U*6.283; b = W*6.283; x = .5*np.cos(a); y = .30*np.sin(a)*(1-.0*np.cos(a)); d = np.stack([np.cos(a), np.sin(a), 0*a], -1); return np.stack([x, y, 0*x], -1)+.085*(d*np.cos(b)[..., None]+np.stack([0*b, 0*b, np.sin(b)], -1))
-    return permukaan(fn, 28, 11, True)
-def rantai(s, a, b, kendur=.3, r=.10, b_=None):
-    """Rantai besi dari titik a ke b."""
-    a, b = np.array(a, float), np.array(b, float); L = np.linalg.norm(b-a)+kendur; n = max(3, int(L/(r*.78))); Ms = []
-    f = lambda u: a+(b-a)*u-V(0, kendur*4*u*(1-u), 0)
+def letup(t, a, d=.26):
+    'Skala huruf: muncul cepat, lewat sedikit, lalu diam.'
+    u = (t-a+.045)/d; return .001 if u <= 0 else (1. if u >= 1 else 1+2.2*(u-1)**3+1.2*(u-1)**2)
+def suasana(s, warna_kabut='#0a1428', rapat=.03):
+    KABUT.update(warna=hexa(warna_kabut), rapat=rapat, mulai=2.); s.world.node_tree.nodes['Background'].inputs[0].default_value = hexa('#1a2a4a'); s.world.node_tree.nodes['Background'].inputs[1].default_value = .12
+def tokoh(lok=(0, 0, 0), rot=0., **k):
+    g = kosong(lok, (0, 0, rot)); taruh(bidak('p'), induk=g); syal(g, **k); return g
+def hadirin(baris=9, y0=1.2, jr=1.15):
+    rs = random.Random(4); J = 'ppnpbprpp'
+    for i in range(baris):
+        for sx in (-1, 1):
+            for k in range(2):
+                j = rs.choice('ppprbn') if k == 0 else rs.choice('rbnbkq'); w = 'hitam' if sx < 0 else 'putih'; x = sx*(1.22+.72*k+rs.uniform(-.06, .06)); taruh(bidak(j, w), (x, y0+i*jr+k*.4+rs.uniform(-.1, .1), 0), (0, 0, (0 if sx < 0 else 180)+rs.uniform(-12, 12)), rs.uniform(.95, 1.08))
+def altar(y, w=1.):
+    for i in range(5): R = 2.3-.36*i; balok((-R, y-R*.8, i*.13), (R, y+1.6, (i+1)*.13), 'pilar', .02)
+    z = .65; taruh(putaran([(.42, 0), (.44, .03), (.36, .09), (.24, .14), (.20, .2), (.19, .62), (.24, .7), (.36, .76), (.40, .80), (.40, .85), (0, .85)], 'pilar', 48), (0, y, z)); z += .85
+    def bt(u, w): a = w*TAU; q = 6.; r = .34/((np.abs(np.cos(a))**q+np.abs(np.sin(a))**q)**(1/q)); b = u*math.pi; R = r*np.sin(b)**.5; return np.stack([R*np.cos(a), R*np.sin(a), .10-.10*np.sign(np.cos(b))*np.abs(np.cos(b))**.8], -1)
+    taruh(permukaan(bt, 24, 96, 'beludru', 'bantal'), (0, y, z), (0, 0, 0)); return z+.2
+def karpet(y0, y1, w=.62):
+    taruh(permukaan(lambda u, v: np.stack([(v-.5)*2*w, y0+(y1-y0)*u, .012+.006*np.sin(u*170+np.sin(v*9))*np.exp(-((v-.5)/.6)**2)], -1), 400, 12, 'beludru', 'karpet'))
+    for sx in (-1, 1): balok((sx*w*.93-.018, y0, .0), (sx*w*.93+.018, y1, .021), 'emas', .003)
+def kuda(lok=(0, 0, 0), rot=0., **k):
+    """Tokoh sesudah berubah: kuda hitam, syal merah yang sama."""
+    g = kosong(lok, (0, 0, rot)); kuda_mewah(g); q = dict(arah=(-.9, .25, .25), panjang=1.15, lebar=.18, tebal=.05, r=(.262, .215), simpul=(.15, -1), laju=7., ayun=1.2); q.update(k); syal(g, .43, **q); return g
+def huruf(teks, tinggi, lok, rot=(90, 0, 0), pijarnya=.6, font='CinzelDecorative-Bold', tebal=.05, lengkung=0., warna_='#e0a040', nyala='#ffb54a'):
+    e = Bahan('huruf_'+teks, warna_, .3, 1.); e.atur('Emission Color', hexa(nyala)); e.atur('Emission Strength', pijarnya); return taruh(tulis(teks, e.m, tinggi, tebal, font, lengkung), lok, rot)
+def muncul(o, t, a): s = letup(t, a); o.scale = (s,)*3; return o
+def langit(s, atas, bawah, kuat=1., awan=None):
+    nt = s.world.node_tree; bg = nt.nodes['Background']; tc = nt.nodes.new('ShaderNodeTexCoord'); sp = nt.nodes.new('ShaderNodeSeparateXYZ'); mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs[1].default_value = -.05; mr.inputs[2].default_value = .55; mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; I = [i for i in mx.inputs if i.enabled]; I[1].default_value = hexa(bawah); I[2].default_value = hexa(atas); nt.links.new(tc.outputs['Generated'], sp.inputs[0]); nt.links.new(sp.outputs[2], mr.inputs[0]); nt.links.new(mr.outputs[0], I[0]); keluar_ = [o for o in mx.outputs if o.enabled][0]
+    if awan:   # awan berlapis, dipipihkan ke arah cakrawala
+        mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1.6, 1.6, 7.); ns = nt.nodes.new('ShaderNodeTexNoise'); ns.inputs['Scale'].default_value = 1.7; ns.inputs['Detail'].default_value = 9; ns.inputs['Roughness'].default_value = .62; ns.inputs['Distortion'].default_value = .5; r2 = nt.nodes.new('ShaderNodeMapRange'); r2.inputs[1].default_value = .46; r2.inputs[2].default_value = .68; r2.inputs[4].default_value = .85; m2 = nt.nodes.new('ShaderNodeMix'); m2.data_type = 'RGBA'; J = [i for i in m2.inputs if i.enabled]; nt.links.new(tc.outputs['Generated'], mp.inputs[0]); nt.links.new(mp.outputs[0], ns.inputs['Vector']); nt.links.new(ns.outputs[0], r2.inputs[0]); nt.links.new(r2.outputs[0], J[0]); nt.links.new(keluar_, J[1]); J[2].default_value = hexa(awan); keluar_ = [o for o in m2.outputs if o.enabled][0]
+    nt.links.new(keluar_, bg.inputs[0]); bg.inputs[1].default_value = kuat
+def suasana_papan(s, dingin=True):
+    suasana(s, '#070d1a', .035)
+    for i in range(12): a = i/12*TAU+.2; kandelabra((8.2*math.cos(a), 8.2*math.sin(a), -1.2), 2.4, 5, 26., 30*i, i % 2 == 0)
+    for i in range(6):
+        a = i/6*TAU+math.pi/2
+        for g in jendela(3.2, 4.4, .2): taruh(g, (14*math.cos(a), 14*math.sin(a), -1.5), (0, 0, math.degrees(a)-90))
+    taruh(jala('bawah', [(-30, -30, -1.25), (30, -30, -1.25), (30, 30, -1.25), (-30, 30, -1.25)], [(0, 1, 2, 3)], 'lantai', False))
+    lampu('AREA', (-3, -2, 10), 2300, '#ffe3bd', 2.5, (0, 0, 0)); lampu('AREA', (5, 6, 6), 700, '#7fa8ff', 4, (0, 0, 0)); lampu('SPOT', (5, -7, 4), 500, '#ff9f55', .5, (1, 0, 0), 60)
+def topi(bh='besi'): return putaran([(.30, .0), (.305, .012), (.215, .045), (.200, .07), (.195, .12), (.165, .18), (.09, .225), (0, .235)], bh, 40)
+def hujan(n, kotak, benih=3, miring=(.10, .0), laju=9.):
+    rs = random.Random(benih); m = pijar('hujan', '#9fc0ff', .55).m; me = putaran([(0, -1), (1, -.9), (1, .9), (0, 1)], m, 5); a, b = kotak; O = []
+    for i in range(n): o = taruh(me, sk=(.0022, .0022, rs.uniform(.10, .22))); o.rotation_euler = (0, math.atan(miring[0]), 0); o.visible_shadow = False; O.append((o, rs.uniform(a[0], b[0]), rs.uniform(a[1], b[1]), rs.random()*(b[2]-a[2]), rs.uniform(.85, 1.15)))
+    H = b[2]-a[2]
+    def hid(t):
+        r = []
+        for o, x, y, z, v in O: q = (z-laju*v*t) % H; o.location = (x+miring[0]*q, y, a[2]+q); r.append((None, o))
+        return r
+    B._HIDUP.append(hid)
+def lumpur():
+    b = Bahan('lumpur', '#15120f', .3); d = b.derau(.9, 10, .62, .4); e = b.derau(7, 8, .65); g = b.rentang(d, .44, .52); b.ke(b.campur(g, '#0a0b0e', '#2b221a'), 'Base Color'); b.ke(b.rentang(g, 0, 1, .03, .75), 'Roughness'); b.tonjol(b.mat('MULTIPLY', b.mat('ADD', e, g), g), .7, .06); return b.m
+def panji(lok, tinggi=2.6, bh='beludru', benih=0, arah=(1, .15, 0)):
+    g = kosong(lok); taruh(pipa([(0, 0, 0), (0, 0, tinggi)], .018, 'besi'), induk=g); taruh(putaran([(0, 0), (.035, .02), (.02, .08), (0, .2)], 'emas', 14), (0, 0, tinggi), induk=g); L, W = .95, .62; nu, nv = 40, 14; uu, ww = np.meshgrid(np.linspace(0, 1, nu), np.linspace(0, 1, nv), indexing='ij'); Av = np.array(arah)/np.linalg.norm(arah); S = np.array([-Av[1], Av[0], 0])
+    def btk(c, s_): lb = 1-.55*np.maximum(0, uu-.62)/.38*np.abs(ww*2-1)*0; of = .16*uu**.8*(np.cos(7*uu+ww*1.2+benih)*c+np.sin(7*uu+ww*1.2+benih)*s_); x = uu*(1-.28*np.clip(1-np.abs(ww*2-1), 0, 1)*uu**3)*L; return (Av[None, None]*x[..., None]+S[None, None]*of[..., None]+np.array([0, 0, 1.])[None, None]*(tinggi-.06-ww*W-.16*uu**2)[..., None]).reshape(-1, 3)
+    f = [(i*nv+j, (i+1)*nv+j, (i+1)*nv+j+1, i*nv+j+1) for i in range(nu-1) for j in range(nv-1)]; o = taruh(jala('panji', btk(0, 0), f, bh, True, np.stack([uu, ww], -1).reshape(-1, 2)), induk=g); o.shape_key_add(name='d'); K_ = []
+    for c in ((1, 0), (0, 1)): sk = o.shape_key_add(name='k'); sk.slider_min = -1; sk.data.foreach_set('co', btk(*c).ravel()); K_.append(sk)
+    B._HIDUP.append(lambda t: [(setattr(K_[0], 'value', math.cos(6.5*t)), K_[0]), (setattr(K_[1], 'value', math.sin(6.5*t)), K_[1])]); return g
+def pasukan(baris, kolom, jx=.92, jy=1.05, y0=0., lewati=(), tombak=True):
+    rs = random.Random(9); tp = topi(); tb = pipa([(0, 0, 0), (0, 0, 1.75)], .014, 'kayu'); uj = putaran([(0, 0), (.028, .02), (.034, .06), (0, .24)], 'besi', 4, sudut=10); O = []
+    for i in range(baris):
+        for j in range(kolom):
+            if (i, j) in lewati: continue
+            g = kosong(((j-(kolom-1)/2)*jx+rs.uniform(-.03, .03), y0+i*jy+rs.uniform(-.04, .04), 0), (0, 0, rs.uniform(-4, 4))); taruh(bidak('p'), induk=g); taruh(tp, (0, 0, .845), (rs.uniform(-5, 5), rs.uniform(-5, 5), 0), induk=g)
+            if tombak: taruh(tb, (.30, 0, 0), (rs.uniform(-2, 2), rs.uniform(-2, 2), 0), induk=g); taruh(uj, (.30, 0, 1.73), induk=g)
+            O.append((g, Vector(g.location), rs.random()))
+    return O
+def laut(besar=26, ombak=.55, benih=2, warna_='#01060b'):
+    me = bpy.data.meshes.new('laut'); o = taruh(me); m = o.modifiers.new('o', 'OCEAN'); m.geometry_mode = 'GENERATE'; m.repeat_x = m.repeat_y = 2; m.resolution = m.viewport_resolution = 11; m.spatial_size = besar; m.size = 1.; m.wave_scale = ombak; m.choppiness = 1.15; m.wind_velocity = 9.; m.wave_scale_min = .02; m.random_seed = benih; m.use_normals = False; m.wave_alignment = .35; m.wave_direction = 1.2
+    b = Bahan('laut', warna_, .05, 0., IOR=1.33); e = b.derau(9, 6, .6, .3); b.tonjol(e, .16, .05); g = b.n('ShaderNodeNewGeometry'); z = b.n('ShaderNodeSeparateXYZ'); b.nt.links.new(g.outputs['Position'], z.inputs[0]); bs = b.mat('MULTIPLY', b.rentang(z.outputs[2], .34, .70), b.rentang(b.derau(11, 10, .78, .8), .50, .66)); b.ke(b.campur(bs, warna_, '#9fb6c6'), 'Base Color'); b.ke(b.rentang(bs, 0, 1, .05, .7), 'Roughness'); me.materials.append(b.m); o.location = (-besar, -besar*.5, 0); return o, m
+def rakit(induk):
+    """Rakit satu petak papan catur, dengan lentera."""
+    b = balok((-.62, -.62, -.10), (.62, .62, 0), 'kayu', .02); b.parent = induk; q = taruh(jala('pt', [(-.55, -.55, .004), (.55, -.55, .004), (.55, .55, .004), (-.55, .55, .004)], [(0, 1, 2, 3)], 'petak_terang', False), induk=induk)
+    for x in (-.42, .42): o = taruh(pipa([(x, -.72, -.13), (x, .72, -.13)], .07, 'kayu'), induk=induk)
+    t = taruh(pipa([(.46, .44, 0), (.46, .44, .95), (.38, .36, 1.05), (.26, .25, 1.05)], .016, 'besi'), induk=induk); L = kosong((.26, .25, .86), induk=induk); taruh(putaran([(0, 0), (.06, 0), (.062, .012), (.05, .018), (.05, .02)], 'emas', 6, sudut=10), induk=L); taruh(putaran([(.066, .125), (.05, .15), (.018, .175), (0, .18)], 'emas', 6, sudut=10), induk=L); taruh(putaran([(0, .03), (.02, .04), (.026, .07), (.012, .105), (0, .12)], pijar('sumbu', '#ffb04a', 34.).m, 14), induk=L)
+    for i in range(6): a = i/6*TAU; taruh(pipa([(.05*math.cos(a), .05*math.sin(a), .015), (.056*math.cos(a), .056*math.sin(a), .13)], .004, 'emas'), induk=L)
+    l = lampu('POINT', (.26, .25, .93), 24, '#ff9a3c', .05); l.parent = induk; B._HIDUP.append(lambda t: [(setattr(l.data, 'energy', 90*(1+.16*math.sin(t*12)+.1*math.sin(t*27))), ('energy', l.data))]); return L
+def goyang_laut(t): return .18+.13*math.sin(t*1.9)+.05*math.sin(t*3.7+1), math.radians(7*math.sin(t*1.7+.6)), math.radians(6*math.sin(t*2.1))
+def suar(lok, sk, bh='putih', a0=0., kuat=.5):
+    g = kosong(lok); taruh(bidak('r', bh), induk=g, sk=sk); z = 1.12*sk; taruh(putaran([(0, 0), (.10*sk, 0), (.10*sk, .10*sk), (0, .16*sk)], pijar('suar', '#fff0cf', 45.).m, 20), (0, 0, z-.08*sk), induk=g); o, b = berkas_cahaya((0, 0, 0), (0, 14, -.6), .10*sk, 1.5, '#ffe6b8', kuat); kp = kosong((lok[0], lok[1], z)); o.parent = kp; sp = lampu('SPOT', (0, 0, 0), 2600, '#ffe6b8', .15, None, 16); sp.parent = kp; sp.rotation_euler = (math.radians(88), 0, 0)
+    def hid(t): kp.rotation_euler = (0, 0, a0+1.15*t); return [(None, kp)]
+    B._HIDUP.append(hid); return g
+def dasar_laut(s, benih=2, ombak=.55):
+    suasana(s, '#12304f', .026); langit(s, '#060d1a', '#2c5684', .65); o, m = laut(26, ombak, benih); bl = taruh(putaran([(0, -1)]+[(math.cos(q), math.sin(q)) for q in np.linspace(-1.5, 1.5, 24)]+[(0, 1)], pijar('bulan', '#dfeaff', 5.).m, 40), (-5.5, 46, 15), sk=2.4); lampu('SUN', (0, 0, 9), 2.6, '#9fc0ff', .02).rotation_euler = (math.radians(-62), math.radians(-8), 0); lampu('SPOT', (-3.2, -4.5, 3.6), 620, '#b8ceff', .4, (0, 0, .5), 34); return m
+def ladang(s):
+    suasana(s, '#e07a34', .028); langit(s, '#43204a', '#ff9440', .95, '#ffc27a'); taruh(jala('tn', [(-40, -14, 0), (40, -14, 0), (40, 80, 0), (-40, 80, 0)], [(0, 1, 2, 3)], Bahan('tanah', '#2a1a0c', .9).m, False)); rs = np.random.RandomState(1)
+    b = Bahan('rumput', '#7a6a22', .6, Subsurface_Weight=.0); c = b.n('ShaderNodeTexCoord'); z = b.n('ShaderNodeSeparateXYZ'); b.nt.links.new(c.outputs['Object'], z.inputs[0]); b.ke(b.campur(b.rentang(z.outputs[2], 0, .55), '#2c2a0e', '#d6a03a'), 'Base Color'); tl = b.n('ShaderNodeBsdfTranslucent'); tl.inputs[0].default_value = hexa('#ffb040'); mx = b.n('ShaderNodeMixShader'); mx.inputs[0].default_value = .35; b.nt.links.new(b.p.outputs[0], mx.inputs[1]); b.nt.links.new(tl.outputs[0], mx.inputs[2]); b.keluar(mx.outputs[0])
+    rumpun = []
+    for q in range(4):
+        v, f = [], []
+        for i in range(170):
+            x, y = rs.uniform(-.75, .75, 2); h = rs.uniform(.28, .62); a = rs.rand()*TAU; bn = rs.uniform(.06, .22); w = rs.uniform(.005, .011); d = np.array([math.cos(a), math.sin(a)]); s_ = np.array([-d[1], d[0]])*w; n = len(v)
+            for j, u in enumerate((0, .35, .7, 1.)): c_ = np.array([x, y])+d*bn*u*u; e = s_*(1-u*.92); v += [(*(c_-e), h*u), (*(c_+e), h*u)]
+            f += [(n+2*j, n+2*j+1, n+2*j+3, n+2*j+2) for j in range(3)]
+        rumpun.append(jala('rumput', v, f, b.m))
+    poppy = Bahan('poppy', '#e0140c', .6, Emission_Color='#ff2a10', Emission_Strength=.10).m; kl = permukaan(lambda u, w: np.stack([(.012+.06*np.sin(u*1.5))*np.cos(w*TAU)*(1+.12*np.sin(w*TAU*4+u*3)), (.012+.06*np.sin(u*1.5))*np.sin(w*TAU)*(1+.12*np.sin(w*TAU*4+u*3)), .05*u**1.6+.008*np.sin(w*TAU*4)*u], -1), 8, 40, poppy, 'poppy'); R = []
+    for i in range(-5, 6):
+        for j in range(-3, 14):
+            if abs(i) < 2 and -4 < j < 1: continue
+            o = taruh(rumpun[rs.randint(4)], (i*1.05+rs.uniform(-.2, .2), j*1.05+rs.uniform(-.2, .2), 0), (0, 0, rs.uniform(0, 360)), (1, 1, rs.uniform(.8, 1.35)*(1 if j > 1 else .55))); R.append((o, rs.rand()*6))
+    for i in range(130): x, y = rs.uniform(-4, 4), rs.uniform(-1.8, 10); h = rs.uniform(.35, .68); _ = None if abs(x) < 1.9 and y < .9 else (taruh(kl, (x, y, h), (rs.uniform(-25, 25), rs.uniform(-25, 25), 0), rs.uniform(.8, 1.4)), taruh(pipa([(x, y, 0), (x+.01, y, h)], .004, b.m)))
+    B._HIDUP.append(lambda t: [(setattr(o, 'rotation_euler', (.10*math.sin(t*2.4+p+o.location.x), .13+.09*math.sin(t*2.0+p), o.rotation_euler[2])), o) for o, p in R]); mt = taruh(putaran([(0, -1)]+[(math.cos(q), math.sin(q)) for q in np.linspace(-1.5, 1.5, 24)]+[(0, 1)], pijar('mentari', '#ffd9a0', 26.).m, 40), (3.2, 60, 4.0), sk=4.2)
+    for i in range(14): a = rs.uniform(-1, 1); taruh(putaran([(1, -.2), (.9, .12), (.6, .3), (.25, .42), (0, .45)], Bahan('bukit%d' % i, '#5a2a24', 1.).m, 40), (a*46, 44+rs.uniform(0, 22), 0), sk=(rs.uniform(9, 17), 7, rs.uniform(5, 9)))
+    l = lampu('SUN', (0, 0, 9), 5.2, '#ffb060', .02); l.rotation_euler = (math.radians(-76), math.radians(-3), 0); rendah = permukaan(lambda u, w: np.stack([(u-.5)*5, (w-.5)*4.4-1.2, -.01+.025*np.sin(u*13+w*5)*np.sin(w*9)], -1), 60, 50, Bahan('gembur', '#2a160a', 1.).m); taruh(rendah); [taruh(rumpun[i % 4], (rs.uniform(-2.2, 2.2), rs.uniform(-2.6, .8), 0), (0, 0, rs.uniform(0, 360)), (1, 1, rs.uniform(.12, .42))) for i in range(70)]; lampu('AREA', (-2.4, -3, 2.4), 150, '#a8b4ff', 2, (0, 0, .6))
+def kelopak(n, kotak, benih=2):
+    rs = np.random.RandomState(benih); m = Bahan('klp', '#d8120c', .6, Emission_Color='#ff2a10', Emission_Strength=.15).m; me = permukaan(lambda u, w: np.stack([(u-.5)*2, (w-.5)*1.6*np.sin(u*math.pi)**.6, .35*(u-.5)**2+.2*(w-.5)**2], -1), 7, 7, m); a, b = np.array(kotak); O = [(taruh(me, sk=rs.uniform(.016, .034)), rs.uniform(a, b), rs.rand()*6, rs.uniform(.6, 1.5)) for _ in range(n)]; L = b-a
+    def hid(t):
+        for o, p, ph, v in O: q = a+np.mod(p-a+np.array([1.5*v*t, -.15*t, -.30*v*t]), L); o.location = (q[0], q[1], q[2]+.10*math.sin(t*2+ph)); o.rotation_euler = (t*2.4*v+ph, t*1.7*v, ph)
+        return [(None, q[0]) for q in O]
+    B._HIDUP.append(hid)
+def pecah_bidak(me_obj, n=46, benih=3):
+    """Serpihan bidak: jala dipotong ke sel Voronoi memakai pengiris bmesh."""
+    import bmesh
+    rs = np.random.RandomState(benih); v = np.array([q.co[:] for q in me_obj.vertices]); P = v[rs.choice(len(v), n, replace=False)]*np.r_[rs.uniform(.35, .9), 1, 1]*1.; P[:, :2] *= rs.uniform(.3, .95, (n, 1)); O = []
     for i in range(n):
-        u = (i+.5)/n; d = f(min(1, u+.01))-f(max(0, u-.01)); d /= np.linalg.norm(d); e = np.cross(d, V(0, 0, 1) if abs(d[2]) < .9 else V(0, 1, 0)); e /= np.linalg.norm(e); g = np.cross(d, e); 
-        if i%2: e, g = g, -e
-        M = np.eye(4); M[:3, 0] = d*r; M[:3, 1] = e*r; M[:3, 2] = g*r; M[:3, 3] = f(u); Ms.append(M)
-    s.gambar(_mata_rantai(), np.array(Ms), b_ or bahan(warna='#8d929c', logam=1., kasar=.35))
-@lru_cache(None)
-def _gelas(): return putaran(haluskan([(0, 0), (.27, 0), (.28, .015), (.10, .05), (.035, .09), (.028, .42), (.05, .47), (.17, .54), (.245, .66), (.255, .80), (.21, 1.0), (.202, 1.0), (.245, .80), (.235, .67), (.165, .555), (0, .50)], 2), 48)
-def gelas(s, M, isi=.6, warna_='#7a0716'):
-    s.gambar(putaran_isi(round(isi, 2)), M, bahan(warna=warna_, kasar=.05, lapis=1., nyala=warna(warna_)*.25)); s.gambar(_gelas(), M, bahan(warna='#dfe8ef', kasar=.03, lapis=1., alfa=.10))
-@lru_cache(None)
-def putaran_isi(f): y = .52+.42*f; return putaran([(0, .515), (.15, .56), (.228, .68), (.240, min(y, .8)), (.235, y), (0, y)], 40)
-@lru_cache(None)
-def _gunungan(n, benih):
-    r = np.random.RandomState(benih); x = np.linspace(-1, 1, n); a = np.zeros(n)
-    for f in (1.5, 3, 7, 15, 31): a += np.interp(x, np.linspace(-1, 1, int(f*4)+2), r.rand(int(f*4)+2))/f
-    return a/a.max()
-def kota(s, z=-30, lebar=70, n=46, warna_='#0a0c14', nyala='#ffb45a', benih=5, y=0.):
-    """Siluet kota jauh dengan jendela menyala."""
-    A = _acak(n, benih, 5); x = (np.arange(n)/(n-1)-.5)*lebar; h = 3+7*A[:, 0]**2; w = lebar/n*(.8+.7*A[:, 1]); s.gambar(kotak(), np.array([susun(geser(a, y+b/2, z-3*q), besar(c, b, 1)) for a, b, c, q in zip(x, h, w, A[:, 2])]), bahan(warna=warna_, kasar=.9)); r = np.random.RandomState(benih); P = []
-    for a, b, c, q in zip(x, h, w, A[:, 2]):
-        for _ in range(int(b*1.6)): P.append((a+(r.rand()-.5)*c*.8, y+r.rand()*b*.92, z-3*q+.55))
-    s.partikel(np.array(P), .11, warna(nyala)*.9)
+        bm = bmesh.new(); bm.from_mesh(me_obj); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4); d = np.linalg.norm(P-P[i], axis=1)
+        for j in np.argsort(d)[1:16]:
+            c = (P[i]+P[j])/2; nn = P[j]-P[i]; g = bm.verts[:]+bm.edges[:]+bm.faces[:]
+            if not g: break
+            r = bmesh.ops.bisect_plane(bm, geom=g, plane_co=c, plane_no=nn, clear_outer=True); e = [q for q in r['geom_cut'] if isinstance(q, bmesh.types.BMEdge)]
+            if e: bmesh.ops.holes_fill(bm, edges=[q for q in bm.edges if q.is_boundary], sides=0)
+        if len(bm.faces) > 3:
+            m = bpy.data.meshes.new('kepingan'); bm.to_mesh(m); q = np.array([w.co[:] for w in m.vertices]); c = q.mean(0); m.transform(Matrix.Translation(Vector(-c))); m.materials.append(me_obj.materials[0]); O.append((taruh(m, tuple(c)), c))
+        bm.free()
+    return O
+def _marmer():
+    b = Bahan('marmer', '#ded6c8', .22, Coat_Weight=.4); v = b.derau(1.4, 10, .68, 2.6); ur = b.mat('SUBTRACT', 1., b.rentang(b.mat('ABSOLUTE', b.mat('SUBTRACT', v, .5)), 0, .03)); b.ke(b.campur(b.mat('MULTIPLY', ur, .5), b.campur(b.derau(.7, 8, .6), '#e6decf', '#b3a78f'), '#6d5532'), 'Base Color'); return b
+def _kaca_emas():
+    b = B._kaca()
+    for n in b.nt.nodes:
+        if n.type == 'VALTORGB':
+            for e, w in zip(n.color_ramp.elements, ('#ffb347', '#ffd98a', '#e07a22', '#fff0c8', '#c23a18', '#ffe6b0')): e.color = hexa(w)
+    return b
+def aula(s, n=5):
+    simpan = {k: A._RESEP[k] for k in ('pilar', 'batu', 'kacapatri')}; A._RESEP.update(pilar=_marmer, batu=_marmer, kacapatri=_kaca_emas); suasana(s, '#6a4a26', .022); ye = katedral(n); karpet(-4, n*3.2-6.6, .75); yt = n*3.2-5.4
+    for i in range(4): balok((-2.4+.25*i, yt-1.2+.4*i, i*.16), (2.4-.25*i, ye, (i+1)*.16), 'pilar', .02)
+    z = .64; r = taruh(bidak('k', 'putih'), (-.15, yt+.55, z), sk=2.0); q = taruh(bidak('q', 'putih'), (1.35, yt+1.1, z), sk=1.75)
+    for sx in (-1, 1):
+        for y in (.6, 3.8, 7.0): panji((sx*2.05, y, 0), 3.2, 'beludru', y+sx, (-sx, .1, 0)); taruh(bidak(('n', 'b', 'r')[int(y) % 3], 'putih'), (sx*1.75, y+1.2, 0), (0, 0, 180 if sx > 0 else 0), 1.15)
+        kandelabra((sx*1.75, yt-1.5, 0), 1.5, 7, 20., 10)
+    return simpan, r, q, yt, ye
+def garis(P, warna_, kuat, r=.03): c = pipa(P, r, pijar('grs'+warna_, warna_, kuat).m); o = taruh(c); c.bevel_factor_end = 0.; return o
+
+def lantai_uji(s):
+    """Adegan kecil untuk mengukur kecepatan komputer."""
+    suasana(s); taruh(jala('l', [(-9, -9, 0), (9, -9, 0), (9, 9, 0), (-9, 9, 0)], [(0, 1, 2, 3)], 'lantai', False)); tokoh((-.5, 0, 0)); taruh(bidak('q', 'putih'), (.6, .4, 0)); kandelabra((1.3, 1, 0), 1.3); lampu('AREA', (-2, -3, 4), 300, '#ffe0b0', 1., (0, 0, .6)); k = kamera(40); k.data.dof.use_dof = True
+    def gerak(t): k.location = (.4-t*.2, -5, 1.6); hadap(k, (0, 0, .8)); k.data.dof.focus_distance = 5; return []
+    return gerak

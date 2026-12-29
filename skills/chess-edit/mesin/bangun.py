@@ -1,0 +1,46 @@
+"""Menjalankan satu bidikan di Blender: bangun dunia, kunci gerak tiap bingkai, lalu Cycles."""
+import os, time
+from .dasar import *
+from . import benda as B
+
+def jalankan(film, i, luar, lebar, sampel, hanya=None, kabur=.5):
+    """Menggambar bidikan ke-i. hanya = daftar nomor bingkai di dalam bidikan. Bingkai yang sudah ada dilewati."""
+    segarkan(); B._HIDUP.clear(); B._BT.clear(); a = time.time(); fps = film.fps; i0, i1 = film.bingkai(i); n = i1-i0; s = bersih(); gerak = film.bd[i][2](s); s.render.fps = fps; s.frame_start = 0; s.frame_end = n-1
+    seri = range(-1, n+1) if hanya is None else sorted({f+d for f in hanya for d in (-1, 0, 1)})
+    for f in seri:
+        t = (i0+f)/fps; ob = set(gerak(t) or []); ob.add(s.camera)
+        for g in B._HIDUP:
+            for q in g(t) or []:
+                x = q[1]
+                if isinstance(x, bpy.types.ShapeKey): x.keyframe_insert('value', frame=f)
+                elif isinstance(x, tuple): x[1].keyframe_insert(x[0], frame=f)
+                else: ob.add(x)
+        for o in ob:
+            if isinstance(o, tuple): o[0].keyframe_insert(o[1], frame=f); continue
+            for q in ('location', 'rotation_euler', 'scale'): o.keyframe_insert(q, frame=f)
+            if o.type == 'CAMERA': o.data.keyframe_insert('lens', frame=f); o.data.dof.keyframe_insert('focus_distance', frame=f)
+    r = s.render; r.engine = 'CYCLES'; r.resolution_x, r.resolution_y, r.resolution_percentage = lebar, int(round(lebar*film.rasio[1]/film.rasio[0]/2)*2), 100; r.use_persistent_data = True; r.use_motion_blur = kabur > 0; r.motion_blur_shutter = kabur; r.image_settings.file_format = 'PNG'
+    c = s.cycles; c.device = perangkat(); c.samples = sampel; c.use_adaptive_sampling = True; c.adaptive_threshold = .03; c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'; c.max_bounces = 6; c.diffuse_bounces = 2; c.glossy_bounces = 3; c.transmission_bounces = 4; c.transparent_max_bounces = 12; c.sample_clamp_indirect = 4.; c.sample_clamp_direct = 20.; c.caustics_reflective = c.caustics_refractive = False; c.blur_glossy = 1.; c.use_light_tree = True
+    s.view_settings.view_transform = 'AgX'; s.view_settings.look = 'AgX - Medium High Contrast'; os.makedirs(luar, exist_ok=True); print('  dunia siap %.1f detik' % (time.time()-a), flush=True)
+    for f in (range(n) if hanya is None else hanya):
+        p = os.path.join(luar, '%04d.png' % f)
+        if os.path.exists(p): continue
+        a = time.time(); s.frame_set(f); r.filepath = p+'.sementara.png'; bpy.ops.render.render(write_still=True); os.replace(p+'.sementara.png', p); print('  bingkai %d dari %d, %.1f detik' % (f+1, n, time.time()-a), flush=True)
+
+_PR = None
+def perangkat():
+    """GPU kalau Blender menemukannya, kalau tidak prosesor."""
+    global _PR
+    if _PR: return _PR
+    _PR = 'CPU'
+    try:
+        p = bpy.context.preferences.addons['cycles'].preferences
+        for jenis in ('OPTIX', 'CUDA', 'HIP', 'METAL', 'ONEAPI'):
+            try: p.compute_device_type = jenis
+            except TypeError: continue
+            p.get_devices(); g = [d for d in p.devices if d.type == jenis]
+            if g:
+                for d in p.devices: d.use = d.type == jenis
+                _PR = 'GPU'; print('  memakai kartu grafis:', g[0].name); break
+    except Exception: pass
+    return _PR
