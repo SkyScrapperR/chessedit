@@ -40,6 +40,7 @@ python -m pip install -r requirements.txt
 python buat.py siap                           # uji Blender dan perkiraan lama render
 python buat.py cari "dark orchestral"         # kalau belum ada lagu: cari yang berlisensi bebas
 python buat.py ambil 2                        # unduh pilihan pengguna beserta kreditnya
+python buat.py saring acuan.mp3 lagu/         # urutkan calon menurut kemiripan dengan lagu acuan
 python buat.py bagian lagu-utuh.mp3           # 3 potongan terbaik, kirim ketiganya dan TUNGGU pilihan
 python buat.py dengar lagu.mp3                # ketukan, hentakan, bagian sepi
 python buat.py catur "PGN atau FEN" "langkah" # bukti posisi dan langkah
@@ -72,6 +73,14 @@ Cari partai atau jebakan sungguhan yang ceritanya cocok, lalu buktikan. Kata di 
 ## Langkah 2: lagu
 
 **Belum ada lagu.** Tanyakan sekali: mau lagu bebas pakai, atau punya lagu sendiri. Untuk yang bebas, terjemahkan suasana cerita menjadi 2 sampai 4 kata Inggris dan coba beberapa pencarian, misalnya "dark orchestral epic", "sad piano choir", "phonk drift". Buka halaman tiap calon, pastikan lisensi di sana sama dengan yang dicetak, lalu tawarkan paling banyak lima dengan judul, pembuat, dan syaratnya. Unduh hanya yang dipilih. Lisensi ND selalu ditolak. `--sa` dan `--nc` hanya kalau pengguna setuju dengan syaratnya: SA membuat videonya ikut berlisensi sama, NC melarang video yang menghasilkan uang. Lagu bebas pun bisa kena klaim otomatis di platform, jadi simpan berkas `.kredit.txt`.
+
+**"Cari yang kayak referensi".** Kerjakan sendiri, jangan mengembalikan pencarian ke pengguna:
+
+1. Kenali lagunya. Baca nama sound di halaman TikTok atau Instagram referensinya, lalu cari judul dan penyanyinya di web untuk memastikan.
+2. Tulis rasanya dalam 3 sampai 5 kata Inggris: suasana, vokal, alat musik. Contoh: "dark pop female vocal dramatic". Jangan menyederhanakan menjadi "epic" atau "orchestral": musik latar game hampir selalu dinilai jelek untuk edit.
+3. Kumpulkan paling sedikit sepuluh calon bebas pakai yang sejenis: vokal dicari kalau acuannya bervokal. Dari `cari` lalu `ambil 1 3 5 8`, dan dari halaman musik Pixabay, yang banyak punya dark pop bervokal. Pixabay tidak punya jalur unduh otomatis untuk musik, jadi unduh lewat tombol di halamannya kalau kamu memegang browser dan pengguna mengizinkan, atau beri tautannya. Catat halaman, pembuat, dan apakah ditandai buatan AI.
+4. Kalau ada berkas acuannya, jalankan `python buat.py saring acuan.mp3 lagu/`. Ia membandingkan tempo, warna suara, ayunan keras dan pelan, hening sebelum hentakan, dan kepadatan pukulan, lalu memotong bagian terbaik dari tiga yang teratas. Patokannya: di bawah 0,4 dekat, sampai 0,55 lumayan, di atas itu jauh. Dua bagian dari lagu yang sama sekitar 0,2, dan musik orkes game yang ditolak pengguna sekitar 0,75. Yang JAUH jangan dikirim sebagai pilihan.
+5. Kirim tiga potongan dengan judul, pembuat, lisensi, dan menit asalnya. Tambahkan paling banyak tiga judul berhak cipta yang paling mirip beserta tautan dengar resminya. Berkasnya tetap dari pengguna.
 
 **Mau lagu viral.** Sebut judul, penyanyi, dan kira kira menit mana yang biasa dipakai kalau kamu membacanya di sumber. Minta berkasnya. Ingatkan bahwa menempelkan sound resmi dari dalam aplikasi TikTok atau Instagram biasanya lebih aman daripada lagu yang menyatu di video. Panjang dan awal videonya dibuat sama supaya sound itu bisa dipasang tepat.
 

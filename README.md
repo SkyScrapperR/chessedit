@@ -28,6 +28,7 @@ Perlu Python 3.13, karena Blender dipasang lewat paket `bpy`. Tidak perlu memasa
 ```
 python buat.py cari "dark orchestral"     # lagu berlisensi bebas dari Openverse
 python buat.py ambil 2                    # unduh nomor 2, kreditnya ikut tercatat
+python buat.py saring acuan.mp3 lagu/     # mana yang rasanya paling dekat dengan lagu acuan
 python buat.py bagian lagu-utuh.mp3       # 3 potongan terbaik, sudah terpotong di ketukan
 python buat.py potong lagu-utuh.mp3 1:12  # atau tentukan menitnya sendiri
 ```

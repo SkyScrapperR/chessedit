@@ -99,6 +99,19 @@ def gambar(kr, k, H, n, berkas):
     for q in range(0, int(n)+1, 30): d.text((X(q)+2, T-18), mnt(q)[:-2], fill='#9aa4b2')
     im.save(berkas)
 
+# ---------- kemiripan dengan lagu acuan ----------
+PITA = ((30, 120), (120, 350), (350, 1000), (1000, 3000), (3000, 8000), (8000, 16000))
+def rasa(x, p=None):
+    """Ukuran rasa sebuah potongan: tempo, warna suara, jarak keras dan sepi, hening sebelum hentakan, kepadatan pukulan, terang."""
+    p = p or S.dengar(x); f, t, Z = signal.stft(x, S.SR, nperseg=4096, noverlap=2048, padded=False, boundary=None); P = np.abs(Z)**2; w = np.array([P[(f >= a) & (f < b)].sum() for a, b in PITA]); w = 10*np.log10(w/w.sum()+1e-5)
+    h = int(.1*S.SR); e = 10*np.log10(np.array([np.mean(x[i:i+h]**2) for i in range(0, len(x)-h, h)])+1e-9); e -= np.percentile(e, 95); fl = np.maximum(0, np.diff(np.log1p(200*np.abs(Z)), axis=1)).sum(0); at = signal.find_peaks(fl, height=np.percentile(fl, 75), distance=3)[0]
+    n = sum(1 for i in range(8, len(e)-8) if e[i:i+4].mean()-e[i-8:i].min() > 12 and e[i:i+4].mean() > -8 and e[i-1] < e[i])/max(1, len(x)/S.SR)*30
+    return dict(tempo=p['bpm'], warna=[round(float(q), 2) for q in w], ayun=round(float(np.percentile(e, 90)-np.percentile(e, 10)), 2), hening=round(float(n), 2), padat=round(len(at)/(len(x)/S.SR), 2), terang=round(float((f[:, None]*P).sum()/P.sum()), 1))
+def jarak(a, b):
+    """0 berarti rasanya sama. Tempo setengah atau dua kali dianggap sama. Mengembalikan jumlah dan rinciannya."""
+    t = min(abs(math.log2(a['tempo']/b['tempo']*k)) for k in (.5, 1, 2)); r = dict(tempo=t/.12, warna=float(np.sqrt(np.mean((np.clip(a['warna'], -35, 0)-np.clip(b['warna'], -35, 0))**2)))/5, ayun=abs(a['ayun']-b['ayun'])/5, hening=abs(a['hening']-b['hening'])/5, padat=abs(a['padat']-b['padat'])/1.2, terang=abs(math.log2(a['terang']/b['terang']))/.8)
+    b_ = dict(tempo=1., warna=1.6, ayun=1.1, hening=.7, padat=.7, terang=.8); return sum(min(3., r[q])*b_[q] for q in r)/sum(b_.values()), r
+
 # ---------- mencari lagu berlisensi bebas ----------
 API = 'https://api.openverse.org/v1/audio/'
 ARTI = dict(cc0='bebas tanpa syarat', pdm='domain publik', by='boleh dipakai, WAJIB tulis kredit', **{'by-sa': 'WAJIB kredit, dan videomu ikut berlisensi sama', 'by-nc': 'WAJIB kredit, tidak boleh untuk video yang menghasilkan uang'})

@@ -9,7 +9,7 @@ menulis apa pun. Pakai Python 3.13, pasang requirements.txt, jalankan
 "python buat.py siap", dan kirim hasilnya.
 
 Tugas: buat satu chess edit 9:16.
-Lagu: [lokasi berkas, boleh lagu utuh. Atau tulis "carikan" dan suasananya]
+Lagu: [lokasi berkas, boleh lagu utuh. Atau "carikan yang kayak" lalu tautan atau judul acuannya]
 Partai atau tema: [isi, atau tulis "pilihkan"]
 Bahasa di layar: Inggris
 
