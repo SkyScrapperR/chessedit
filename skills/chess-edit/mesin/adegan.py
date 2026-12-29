@@ -80,7 +80,7 @@ class _Ruang:
         """Pasang kata kecil dan besar. Kata besar muncul di pukulan, atau di ketukan kedua bidikan."""
         ks, bs = c.o.get('kecil'), c.o.get('besar'); K = [q for q in c.K if q >= c.a-.02] or [c.a]; t2 = c.pukul if c.pukul is not None else (K[1] if len(K) > 1 and ks and c.z-K[1] > .8 else K[0]); t1 = min(c.a, t2-.2) if ks else t2; x, y, z = lok; q = dict(pijarnya=1.1, alas=.55); q.update(k)
         if bs: c.H.append((huruf(bs, tinggi, lok, lebar=lebar, **q), max(c.a, t2)))
-        if ks: g = dict(q); g.pop('tebal', 0); g.update(warna_=k.get('warna_', '#e6dcc8'), nyala=k.get('nyala', '#ffe9c8'), pijarnya=0. if k.get('pijarnya') == 0. else 1.5); c.H.append((huruf(ks, tinggi*.95, (x+kecil[0]*lebar*.6, y, z+kecil[1]*max(tinggi, .5)*1.25), font='GreatVibes-Regular', tebal=.016, lebar=lebar*.8, **g), max(c.a, t1)))
+        if ks: g = dict(q); g.pop('tebal', 0); g.update(warna_=k.get('warna_', '#e6dcc8'), nyala=k.get('nyala', '#ffe9c8'), pijarnya=0. if k.get('pijarnya') == 0. else .55 if c.depan else 1.5); c.H.append((huruf(ks, tinggi*.95, (x+kecil[0]*lebar*.6, y, z+kecil[1]*max(tinggi, .5)*1.25), font='GreatVibes-Regular', tebal=.010, lebar=lebar*.8, **g), max(c.a, t1)))
     def kata(c, t): return [muncul(h, t, a) for h, a in c.H]
     def jaga(c, k, t):
         """Kata digeser secukupnya supaya selalu utuh di layar, seberapa pun panjangnya dan ke mana pun kameranya."""
@@ -89,7 +89,7 @@ class _Ruang:
         if c.depan:   # adegan tanpa tempat kata sendiri: kata menempel di sepertiga atas layar
             D = max(1.2, .82*k.data.dof.focus_distance); q = D*tg/1.7
             for h, _ in c.H:
-                if h.name not in c.dasar: c.dasar[h.name] = h.location.copy()
+                if h.name not in c.dasar: d_ = h.dimensions if h.scale.x > .99 else Vector((1.2, 0, 0)); c.dasar[h.name] = h.location.copy(); c.dasar[h.name].x = max(-.84+d_.x/2, min(.84-d_.x/2, c.dasar[h.name].x))
                 L = c.dasar[h.name]; h.rotation_euler = k.rotation_euler; h.location = k.location-bl*D+at*(D*tg*.52+L.z*q)+kn*(L.x*q); h.scale = tuple(v*q for v in h.scale); h['ukur'] = q
             return
         for h, _ in c.H:
@@ -117,10 +117,10 @@ def adegan(kuat=.5):
             if asing: raise ValueError('Adegan %s tidak kenal pilihan %s. Yang ada: %s' % (fn.__name__, ', '.join(asing), ', '.join(sorted(kenal))))
             def bid(s):
                 c = _Ruang(film, dari, sampai, o); g = fn(c, s); k = s.camera
-                if not c.H and (o.get('besar') or o.get('kecil')): c.tulis((0, 0, 0), .5, 1.6, alas=.8); c.depan = True
+                if not c.H and (o.get('besar') or o.get('kecil')): c.depan = True; c.tulis((0, 0, 0), .5, 1.6, alas=.8, tebal=.03)
                 def aman(t): R = g(t)+(c.kata(t) if c.depan else []); c.jaga(k, t); return R
                 return aman
-            bid.__name__ = '%s%d' % (fn.__name__, 1+sum(q[2].__name__.rstrip('0123456789') == fn.__name__ for q in film.bd)); bid.resep = (inspect.getsource(fn), sorted(o.items()), repr(film.tokoh), repr(film.permainan), inspect.getsource(Tokoh), inspect.getsource(_Ruang)); film.bidikan(dari, sampai)(bid)
+            bid.__name__ = '%s%d' % (fn.__name__, 1+sum(q[2].__name__.rstrip('0123456789') == fn.__name__ for q in film.bd)); bid.resep = (inspect.getsource(fn), sorted(o.items()), repr(film.tokoh), repr(film.permainan), fn.__name__, inspect.getsource(Tokoh), inspect.getsource(_Ruang)); film.bidikan(dari, sampai)(bid)
             if o.get('pukul') is not None: film.kilat(o['pukul'], o.get('kuat', kuat))
             if o.get('masuk'): film.sapu(dari, o['masuk'])
             return bid
@@ -480,3 +480,4 @@ def rebah(c, s):
 if bpy is not None:
     from . import dunia as _W, benda as _N
     _ladang, _aula, _katedral = _W.ladang, _W.aula, _N.katedral
+from .gagasan import *   # adegan gagasan ikut terdaftar di sini

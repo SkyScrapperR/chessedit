@@ -1,6 +1,8 @@
 # Membuat dunia dan bidikan sendiri
 
-Adegan siap pakai dan bidikan buatan sendiri boleh dicampur dalam satu naskah. Tambahkan bidikan buatanmu dengan `@film.bidikan(dari, sampai)`, di detik yang belum dipakai adegan lain. Contoh lengkap satu film: `contoh/pion_menolak_mahkota.py`. Contoh dunia yang ringkas: fungsi `salju`, `bara`, dan `jam` di `mesin/adegan.py`.
+Baca ini hanya kalau `dunia` rakitan lima kata dan adegan gagasan di `SKILL.md` belum cukup.
+
+Adegan siap pakai dan bidikan buatan sendiri boleh dicampur dalam satu naskah. Tambahkan bidikan buatanmu dengan `@film.bidikan(dari, sampai)`, di detik yang belum dipakai adegan lain. Contoh lengkap satu film: `contoh/pion_menolak_mahkota.py`. Contoh dunia yang ringkas: fungsi `salju`, `bara`, dan `jam` di `mesin/adegan.py`, dan semua isi `mesin/gagasan.py`.
 
 Supaya tokoh sama dengan adegan lain, pakai `film.tokoh.buat((x, y, z), putar)`. Hasilnya setinggi pion dan sudah membawa cirinya.
 

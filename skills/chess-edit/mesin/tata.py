@@ -3,7 +3,7 @@ import math, numpy as np
 from .dasar import *
 from . import benda as B
 from bpy_extras.object_utils import world_to_camera_view as layar
-TEMBUS = ('berkas', 'debu', 'hujan', 'kelopak', 'alas', 'kaca', 'awan', 'langit', 'petir', 'cahaya', 'serbuk', 'tetes', 'bulir', 'kabut')
+TEMBUS = ('berkas', 'debu', 'hujan', 'kelopak', 'alas', 'kaca', 'awan', 'langit', 'petir', 'cahaya', 'serbuk', 'tetes', 'bulir', 'kabut', 'retak')
 def _titik(o): return [o.matrix_world @ Vector(q) for q in o.bound_box]
 def _keturunan(o): return [q for c in o.children for q in [c]+_keturunan(c)]
 def _kotak(s, k, P): L = [layar(s, k, q) for q in P]; return min(q.x for q in L), max(q.x for q in L), min(q.y for q in L), max(q.y for q in L), min(q.z for q in L)
@@ -15,7 +15,7 @@ def _tertutup(s, dg, k, P, sendiri):
         for _ in range(12):
             kena, lok, _n, _i, o, _m = s.ray_cast(dg, a, d, distance=max(.01, jauh-(a-K).length))
             if not kena: break
-            if o.name.split('.')[0].startswith(TEMBUS) or o in sendiri or len(o.data.polygons if o.type == 'MESH' else ()) and max(o.dimensions) < .05: a = lok+d*.01; continue
+            if not o.visible_camera or o.name.split('.')[0].startswith(TEMBUS) or o in sendiri or len(o.data.polygons if o.type == 'MESH' else ()) and max(o.dimensions) < .05: a = lok+d*.01; continue
             n += 1; q = o.name.split('.')[0]; siapa[q] = siapa.get(q, 0)+1; break
     return n/max(1, len(P)), max(siapa, key=siapa.get) if siapa else ''
 def periksa(film, i):

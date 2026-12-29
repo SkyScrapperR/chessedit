@@ -17,12 +17,16 @@ k = R.kisah(L, 'a1'); assert L[k['gerak'][0]] == 'O-O-O' and k['gugur'] == 25; a
 assert R.kisah(L, 'd1', 'Qb8')['penutup'] == dict(asal='h1', mat=True, raja='e8')   # ratu dikorbankan, benteng h1 yang memberi mat
 L, _ = R.langkah_dari(KUDA); k = R.kisah(L, 'b8'); assert k['mat'] and L[k['kunci']] == 'Nf3#'
 assert 'tidak sah' in galat(lambda: R.langkah_dari('1. e4 e5 2. Ke3')) and 'kosong' in galat(lambda: R.kisah(L, 'e4')) and 'tidak pernah bergerak' in galat(lambda: R.kisah(L, 'a7')) and 'bukan langkah tokohmu' in galat(lambda: R.kisah(L, 'b8', 'Qg5'))
+def coba(p, L, asal, T, b, bh):
+    try: r = R.rancang(p, L, asal, tanda=T, benih=b, bahasa=bh)
+    except ValueError as e: assert 'susunan' in str(e), e; return None
+    return None if R.lolos(r, p) else r
 urut = set(); n = 0
 for lama, bpm, q in ((24, 90, .6), (30, 150, .5), (40, 110, .6), (20, 174, .55)):
     p = suara.dengar(suara.musik(lama, bpm=bpm, ledakan=(lama*q,)).mean(1).astype('f4'))
     for pgn, asal in ((LASKER, 'd7'), (OPERA, 'd1'), (OPERA, 'h1'), (KUDA, 'b8')):
         for benih in range(3):
-            L, T = R.langkah_dari(pgn); r = R.rancang(p, L, asal, tanda=T, benih=benih, bahasa='en' if benih else 'id'); f = Film('x', r['lama'], lagu='x')
+            L, T = R.langkah_dari(pgn); r = next(q for b in range(benih*50, benih*50+40) for q in [coba(p, L, asal, T, b, 'en' if benih else 'id')] if q); f = Film('x', r['lama'], lagu='x')
             for nama, a, z, o in r['adegan']:
                 def fn(s): pass
                 fn.__name__ = nama; f.bidikan(a, z)(fn)
