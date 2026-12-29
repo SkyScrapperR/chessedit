@@ -20,7 +20,7 @@ python -m pip install -r requirements.txt
 python buat.py siap
 ```
 
-Berhasil kalau baris terakhirnya `SIAP`. Baris sebelumnya memberi perkiraan lama render di komputer ini. Sampaikan ke pengguna.
+Berhasil kalau baris terakhirnya `SIAP`. Peringatan CUEW atau HIPEW cuma berarti tidak ada kartu grafis yang cocok, abaikan. Baris sebelumnya memberi perkiraan lama render di komputer ini. Sampaikan ke pengguna.
 
 **2. Lagu.** Harus berkas milik pengguna, 15 sampai 40 detik.
 - Lagunya utuh: `python buat.py bagian lagu.mp3`, kirim ketiga potongannya, tunggu pilihan.
@@ -40,7 +40,7 @@ Langkah yang tidak sah langsung ditolak. Tokoh terbaik adalah buah yang membuat 
 python buat.py rancang kuda.py --lagu lagu.mp3 --pgn "1. e4 e5 ..." --asal b8 --kunci "Nf3#" --ciri jubah --warna "#1f6fe0" --judul "The knight they laughed at" --benih 3
 ```
 
-`--ciri` satu dari syal, jubah, lentera, panji, mahkota. `--benih` angka apa saja, tiap angka memberi urutan dunia lain. Coba tiga benih, pilih yang urutannya paling cocok dengan ceritamu.
+`--ciri` satu dari syal, jubah, lentera, panji, mahkota. `--lawan q` memilih buah musuh yang muncul besar, bawaannya buah termahal yang dimakan atau diserang tokoh. `--benih` angka apa saja, tiap angka memberi urutan dunia lain. Coba tiga benih, pilih yang urutannya paling cocok dengan ceritamu.
 
 **5. Ganti katanya.** Buka naskahnya. Kata bawaan cuma pengisi. Tulis ceritamu di `kecil=` dan `besar=`, lihat bagian Kata di bawah.
 
@@ -51,7 +51,7 @@ python buat.py cek kuda.py       partai, ketukan, panjang bidikan
 python buat.py tata kuda.py      kata terpotong atau tertutup, tokoh hilang, kamera diam. Sekitar 1 menit
 ```
 
-**7. Lihat.** `python buat.py lembar kuda.py` lalu buka `kerja/kuda/lembar.png`. Kalau kamu bisa melihat gambar, jawab daftar di bagian Mata. Kalau tidak bisa, kirim lembar itu ke pengguna dan minta pendapatnya.
+**7. Lihat.** `python buat.py lembar kuda.py` lalu buka `kerja/kuda/lembar.png`. Sekitar 3 sampai 5 menit, sesudahnya hanya adegan yang berubah yang digambar lagi. Kalau kamu bisa melihat gambar, jawab daftar di bagian Mata. Kalau tidak bisa, kirim lembar itu ke pengguna dan minta pendapatnya.
 
 **8. Cuplikan dulu.** `python buat.py video kuda.py --pilih papan_kunci1,bara1 --mutu cepat`, atau `python buat.py coba kuda.py` untuk pratinjau kecil seluruh film dengan suara. Kirim, tunggu pendapat.
 
@@ -81,7 +81,7 @@ Dua angka pertama adalah detik mulai dan selesai. Adegan harus bersambung tanpa 
 | `kecil`, `besar` | kata sambung kecil dan kata utama. Boleh salah satu atau tidak sama sekali |
 | `pukul` | detik hantaman. Kilat, hentakan lensa, dan kata ikut ke situ. Harus di ketukan lagu |
 | `masuk` | `'kiri'` `'kanan'` `'atas'` `'bawah'`: sapuan cepat dari adegan sebelumnya |
-| `balik=True` | cermin kiri kanan, supaya dua adegan sejenis tidak kembar |
+| `balik=True` | cermin kiri kanan. Hanya di barisan, maju, laut, salju, bara, jam, aula, katedral, wajah, bangkit. Di `papan_dekat` dan `papan_kunci` sisi kamera dipilih otomatis, `balik=True` atau `False` memaksanya |
 | `kuat` | kuat hantaman, 0 sampai 1 |
 
 ### Adegan yang tersedia
@@ -89,15 +89,15 @@ Dua angka pertama adalah detik mulai dan selesai. Adegan harus bersambung tanpa 
 | Adegan | Isi | Pakai untuk |
 |---|---|---|
 | `papan_atas` | seluruh papan dari atas, kata besar di seberangnya | pembuka |
-| `papan_dekat` | kamera rendah mengikuti tokoh di papan | langkah tokoh |
-| `papan_kunci` | petak menyala, garis serangan ke `ke='e2 d1'`, lencana `tanda='!!'` | langkah kunci |
+| `papan_dekat` | kamera rendah mengikuti tokoh di papan. `jarak=` .8 dekat sampai 1.4 jauh | langkah tokoh |
+| `papan_kunci` | petak menyala, garis serangan ke `ke='e2 d1'`, lencana `tanda='!!'`. `ikut='h1'` mengikuti buah lain yang berangkat dari petak itu | langkah kunci, dan mat oleh buah lain |
 | `barisan` | ribuan pion berhelm di hujan, petir | satu dari banyak |
 | `maju` | barisan melompat serempak tiap ketukan | sambungan pendek sesudah `barisan` |
 | `salju` | nisan bidak di salju, cahaya utara | yang sudah gugur |
 | `laut` | rakit satu petak di laut malam | sendirian |
 | `raksasa` | buah lawan raksasa bangkit dari laut, `buah='q'` | ancaman datang |
 | `jam` | mesin jam raksasa berputar per ketukan | waktu habis, menunggu |
-| `ladang` lalu `tebas` | berhadapan saat senja, lalu lawan pecah | memakan buah |
+| `ladang` lalu `tebas` | berhadapan saat senja, lalu lawan pecah. `pukul` tebas di paruh kedua adegannya | memakan buah |
 | `aula` lalu `bahu_raja` | raja lawan di istana emas, lalu dari balik bahunya | skak, pengadilan |
 | `katedral` | mahkota di altar, `benda='q'` untuk buah lain | tawaran besar |
 | `turun`, `wajah` | mahkota turun pelan, mahkota di atas kepala tokoh | sepi sebelum hentakan |
@@ -108,13 +108,15 @@ Dua angka pertama adalah detik mulai dan selesai. Adegan harus bersambung tanpa 
 | `rebah` | tokoh gugur, pertanyaan di atasnya | penutup |
 | `putar` | partai mundur ke susunan awal | paling akhir, supaya videonya berputar |
 
-`python buat.py adegan` mencetak daftar yang sama beserta pilihan khususnya. `aula`, `raksasa`, dan `pecah` mulai tepat di hantaman, jadi `pukul` sama dengan detik mulainya. Kalau menggeser potongan, ambil detiknya dari `python buat.py dengar lagu.mp3`.
+`python buat.py adegan` mencetak daftar yang sama beserta pilihan khususnya. `aula`, `raksasa`, dan `pecah` mulai tepat di hantaman, jadi `pukul` sama dengan detik mulainya. Adegan tanpa kata bawaan tetap menerima `kecil` dan `besar`. Kalau menggeser potongan, ambil detiknya dari `python buat.py dengar lagu.mp3`.
+
+**Tokohnya dikorbankan?** `rancang` otomatis menutup dengan `papan_kunci` yang mengikuti buah yang memberi mat. Sesudah tokoh gugur di papan, jangan tampilkan ia hidup lagi di dunia lain, kecuali ceritanya memang kenangan. Pakai `rebah`.
 
 **Dunia sendiri.** Kalau ceritanya butuh tempat yang belum ada, tulis satu atau dua bidikan sendiri. Caranya di `panduan/dunia-baru.md`. Ini yang membedakan video bagus dari video hebat, tapi kerjakan sesudah versi dari `rancang` lolos.
 
 ## Kata
 
-Dibaca berurutan, semua kata harus jadi satu cerita tentang manusia, bukan keterangan catur. Total 15 sampai 30 kata, `besar` paling banyak 12 huruf. Bahasa Inggris kecuali diminta lain (`--bahasa id` saat `rancang`).
+Dibaca berurutan, semua kata harus jadi satu cerita tentang manusia, bukan keterangan catur. `cek` mencetaknya berurutan, baca keras keras. Total 15 sampai 30 kata, `besar` paling banyak 12 huruf. Bahasa Inggris kecuali diminta lain (`--bahasa id` saat `rancang`).
 
 Jawab dulu: apa yang orang remehkan dari tokoh ini, apa yang ditawarkan kepadanya, apa yang ia pilih, dan pertanyaan apa yang ditinggalkan.
 

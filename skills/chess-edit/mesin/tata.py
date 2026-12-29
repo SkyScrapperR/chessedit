@@ -26,7 +26,7 @@ def periksa(film, i):
     for u in (.12, .3, .5, .7, .9):
         t = a+L*u; gerak(t); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); kam.append(np.array([*k.location, *(5*q for q in k.rotation_euler)]))
         for o in s.objects:
-            if o.type != 'FONT' or o.matrix_world.to_scale().x < .9: continue
+            if o.type != 'FONT' or o.matrix_world.to_scale().x < .9*o.get('ukur', 1.): continue
             q = o.data.body.strip(); muncul[q] = muncul.get(q, 0)+1; x0, x1, y0, y1, dz = _kotak(s, k, _titik(o))
             if dz <= 0: catat('Kata "%s" ada di belakang kamera' % q, t); continue
             if x0 < .015 or x1 > .985: catat('Kata "%s" terpotong tepi %s. Kecilkan, pendekkan, atau geser' % (q, 'kiri' if x0 < .015 else 'kanan'), t)

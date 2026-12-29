@@ -11,7 +11,7 @@ Semua adegan menerima: film, dari, sampai, kecil (kata sambung), besar (kata uta
 dihentakkan dan dikilatkan), masuk ('kiri' 'kanan' 'atas' 'bawah' untuk sapuan dari bidikan sebelumnya), balik (cermin kiri kanan).
 Tokoh selalu diskala setinggi pion di luar papan, jadi susunan kameranya pas untuk buah apa pun.
 """
-import math, inspect
+import math, inspect, re
 import numpy as np
 try: import bpy
 except ImportError: bpy = None
@@ -52,7 +52,7 @@ class Tokoh:
             for P in ([(0, 0), (.066, 0), (.068, .012), (.05, .02)], [(.07, .15), (.05, .18), (.018, .205), (0, .21)]): taruh(putaran(P, 'emas', 6, sudut=10), induk=L)
             taruh(putaran([(0, .03), (.024, .045), (.032, .08), (.014, .125), (0, .145)], pijar('nyala'+s.warna, s.warna, 30.).m, 14), induk=L)
             for i in range(6): a = i/6*TAU; taruh(pipa([(.055*math.cos(a), .055*math.sin(a), .015), (.062*math.cos(a), .062*math.sin(a), .155)], .0045, 'emas'), induk=L)
-            l = lampu('POINT', (x, -.20, z-.02), 30, s.warna, .06); l.parent = g; B._HIDUP.append(lambda t: [(setattr(L, 'rotation_euler', (.16*math.sin(t*3.1), .16*math.sin(t*2.3+1), 0)), L), (setattr(l.data, 'energy', 34*(1+.14*math.sin(t*12)+.08*math.sin(t*27))), ('energy', l.data))])
+            l = lampu('POINT', (x, -.20, z-.02), 30, s.warna, .06); l.parent = g; B._HIDUP.append(lambda t: [(setattr(L, 'rotation_euler', (.16*math.sin(t*3.1), .16*math.sin(t*2.3+1), 0)), L), (setattr(l.data, 'energy', 22*(1+.14*math.sin(t*12)+.08*math.sin(t*27))), ('energy', l.data))])
         return g
     def buat(s, lok=(0, 0, 0), rot=0., angin=(.9, .1, .22), simpul=(.7, -.8), ayun=1.3, jadi=False, tinggi=1.05):
         """Tokoh lengkap dengan cirinya. jadi=True memakai wujud barunya."""
@@ -66,7 +66,7 @@ class Tokoh:
 
 class _Ruang:
     """Yang diterima tiap adegan: waktu, ketukan, tokoh, kata."""
-    def __init__(c, film, a, z, o): c.film, c.a, c.z, c.o = film, a, z, o; c.T = film.tokoh; c.pukul = o.get('pukul'); c.m = -1 if o.get('balik') else 1; c.K = film.ketukan(); c.H = []; c.dasar = {}
+    def __init__(c, film, a, z, o): c.film, c.a, c.z, c.o = film, a, z, o; c.T = film.tokoh; c.pukul = o.get('pukul'); c.m = -1 if o.get('balik') else 1; c.K = film.ketukan(); c.H = []; c.dasar = {}; c.depan = False
     def u(c, t): return (t-c.a)/(c.z-c.a)
     def masuk(c, t, d=.4, p=3): return keluar((t-c.a)/d, p)
     def lompat(c, t, tinggi=.18, lebar=.55):
@@ -80,12 +80,18 @@ class _Ruang:
         """Pasang kata kecil dan besar. Kata besar muncul di pukulan, atau di ketukan kedua bidikan."""
         ks, bs = c.o.get('kecil'), c.o.get('besar'); K = [q for q in c.K if q >= c.a-.02] or [c.a]; t2 = c.pukul if c.pukul is not None else (K[1] if len(K) > 1 and ks and c.z-K[1] > .8 else K[0]); t1 = min(c.a, t2-.2) if ks else t2; x, y, z = lok; q = dict(pijarnya=1.1, alas=.55); q.update(k)
         if bs: c.H.append((huruf(bs, tinggi, lok, lebar=lebar, **q), max(c.a, t2)))
-        if ks: g = dict(q); g.pop('tebal', 0); g.update(warna_=k.get('warna_', '#e6dcc8'), nyala=k.get('nyala', '#ffe9c8'), pijarnya=0. if k.get('pijarnya') == 0. else 1.5); c.H.append((huruf(ks, tinggi*.72, (x+kecil[0]*lebar*.6, y, z+kecil[1]*max(tinggi, .5)*1.15), font='GreatVibes-Regular', tebal=.016, lebar=lebar*.8, **g), max(c.a, t1)))
+        if ks: g = dict(q); g.pop('tebal', 0); g.update(warna_=k.get('warna_', '#e6dcc8'), nyala=k.get('nyala', '#ffe9c8'), pijarnya=0. if k.get('pijarnya') == 0. else 1.5); c.H.append((huruf(ks, tinggi*.95, (x+kecil[0]*lebar*.6, y, z+kecil[1]*max(tinggi, .5)*1.25), font='GreatVibes-Regular', tebal=.016, lebar=lebar*.8, **g), max(c.a, t1)))
     def kata(c, t): return [muncul(h, t, a) for h, a in c.H]
     def jaga(c, k, t):
         """Kata digeser secukupnya supaya selalu utuh di layar, seberapa pun panjangnya dan ke mana pun kameranya."""
         if not c.H: return
         M = k.rotation_euler.to_matrix(); kn, at, bl = (M.col[i] for i in range(3)); tg = math.tan(k.data.angle_y/2) if k.data.sensor_fit == 'VERTICAL' else math.tan(k.data.angle/2); rx = c.film.rasio[0]/c.film.rasio[1]
+        if c.depan:   # adegan tanpa tempat kata sendiri: kata menempel di sepertiga atas layar
+            D = max(1.2, .82*k.data.dof.focus_distance); q = D*tg/1.7
+            for h, _ in c.H:
+                if h.name not in c.dasar: c.dasar[h.name] = h.location.copy()
+                L = c.dasar[h.name]; h.rotation_euler = k.rotation_euler; h.location = k.location-bl*D+at*(D*tg*.52+L.z*q)+kn*(L.x*q); h.scale = tuple(v*q for v in h.scale); h['ukur'] = q
+            return
         for h, _ in c.H:
             if h.type != 'FONT': continue
             if h.name not in c.dasar: d = h.dimensions if h.scale.x > .99 else None; q = [Vector(v) for v in h.bound_box]; c.dasar[h.name] = (h.location.copy(), min(v.x for v in q), max(v.x for v in q), max(v.y for v in q))
@@ -107,16 +113,18 @@ def adegan(kuat=.5):
         def panggil(film, dari, sampai, **o):
             if film.tokoh is None: raise ValueError('Isi dulu film.tokoh = Tokoh(...)')
             kenal = {'kecil', 'besar', 'pukul', 'masuk', 'balik', 'kuat'} | set(getattr(fn, 'pilihan', ())); asing = set(o)-kenal
+            if o.get('balik') is not None and not panggil.cermin: raise ValueError('Adegan %s tidak punya cermin. Hapus balik=' % fn.__name__)
             if asing: raise ValueError('Adegan %s tidak kenal pilihan %s. Yang ada: %s' % (fn.__name__, ', '.join(asing), ', '.join(sorted(kenal))))
             def bid(s):
                 c = _Ruang(film, dari, sampai, o); g = fn(c, s); k = s.camera
-                def aman(t): R = g(t); c.jaga(k, t); return R
+                if not c.H and (o.get('besar') or o.get('kecil')): c.tulis((0, 0, 0), .5, 1.6, alas=.8); c.depan = True
+                def aman(t): R = g(t)+(c.kata(t) if c.depan else []); c.jaga(k, t); return R
                 return aman
             bid.__name__ = '%s%d' % (fn.__name__, 1+sum(q[2].__name__.rstrip('0123456789') == fn.__name__ for q in film.bd)); bid.resep = (inspect.getsource(fn), sorted(o.items()), repr(film.tokoh), repr(film.permainan), inspect.getsource(Tokoh), inspect.getsource(_Ruang)); film.bidikan(dari, sampai)(bid)
             if o.get('pukul') is not None: film.kilat(o['pukul'], o.get('kuat', kuat))
             if o.get('masuk'): film.sapu(dari, o['masuk'])
             return bid
-        panggil.__name__ = fn.__name__; panggil.khusus = getattr(fn, 'pilihan', ()); panggil.__doc__ = fn.__doc__; DAFTAR[fn.__name__] = panggil; return panggil
+        panggil.__name__ = fn.__name__; panggil.khusus = getattr(fn, 'pilihan', ()); panggil.cermin = bool(re.search(r'\bc\.m\b|_bebas', inspect.getsource(fn))); panggil.__doc__ = fn.__doc__; DAFTAR[fn.__name__] = panggil; return panggil
     return d
 def pilihan(*n):
     def d(fn): fn.pilihan = n; return fn
@@ -138,6 +146,7 @@ def _papan(c):
     for i, J in P.jejak.items():
         if J[0][1] == a and J[0][2] == 1.: P.tokoh = P.obj[i]; P.jalan = J
     if P.tokoh is None: raise ValueError('Tidak ada buah di petak asal '+G['asal'])
+    P.jenis = {i: st['j'][i] for i in P.obj}
     def pasang(o, *k):
         if T.ciri in ('lentera', 'panji'): o = kosong(rot=(0, 0, -math.degrees(o.rotation_euler.z)-(180 if G['balik'] else 0)), induk=o)   # benda di tangan selalu di sisi kamera
         T.pasang(o, *k)
@@ -147,6 +156,13 @@ def _papan(c):
     for q in (P.tokoh, P.jadi):
         if q is not None: q['tokoh'] = 1
     m = -1 if G['balik'] else 1
+    if c.o.get('ikut'):   # kamera mengikuti buah lain, tokohnya boleh sudah tidak ada
+        b = titik(chess.parse_square(c.o['ikut'])); F = [i for i, J in P.jejak.items() if J[0][1] == b and J[0][2] == 1.]
+        if not F: raise ValueError('Tidak ada buah di petak %s di posisi awal' % c.o['ikut'])
+        for q in (P.tokoh, P.jadi):
+            if q is not None: q['tokoh'] = 0
+        P.jalan, P.jadi, P.fokus = P.jejak[F[0]], None, P.obj[F[0]]; P.fokus['tokoh'] = 1
+    else: P.fokus = P.tokoh
     def tempat(t):
         J = P.jalan if not (P.jadi and t >= P.jejak_jadi[1][0]) else P.jejak_jadi; p = J[0][1]
         for ta, q, _ in J[1:]:
@@ -160,14 +176,16 @@ def _bebas(c, P, kam, T):
         for h in (0., .7, 1.5):
             n = .16*h
             for t in T:
-                K = np.array(kam(t, m, h)); x, y = P.tempat(t); S = np.array([x, y, .75])
+                K = np.array(kam(t, m, h)); x, y = P.tempat(t)
                 for i, J in P.jejak.items():
                     p = None
                     for ta, q, sk in J:
                         if ta <= t: p = q if sk else None
-                    if p is None or P.obj[i] in (P.tokoh, P.jadi): continue
-                    p = np.array([p[0]*mb, p[1]*mb]); d = S-K; u = float(np.dot(p-K[:2], d[:2])/np.dot(d[:2], d[:2]))
-                    if 0 < u < .95 and np.linalg.norm(K[:2]+u*d[:2]-p) < .42 and K[2]+u*d[2] < 1.45: n += 1.6-u
+                    if p is None or P.obj[i] in (P.fokus, P.jadi): continue
+                    p = np.array([p[0]*mb, p[1]*mb]); tt = TINGGI[P.jenis[i]]
+                    for z in (.35, .75, 1.15):
+                        d = np.array([x, y, z])-K; u = float(np.dot(p-K[:2], d[:2])/np.dot(d[:2], d[:2])); s = np.linalg.norm(K[:2]+u*d[:2]-p)
+                        if 0 < u < .95 and s < .60 and K[2]+u*d[2] < tt+.1: n += (1.6-u)*(1 if s < .42 else .45)/2
             hasil.append((n, len(hasil), m, h))
     return min(hasil)[2:]
 def _ikut(c, y):
@@ -178,8 +196,8 @@ def _ikut(c, y):
     return geser
 def _judul(c, m=1):
     lampu('SPOT', (0, 2, 9), 900, '#ffe0b0', .6, (0, 6.4, 0), 46); H = []; q = [k for k in c.K if k > c.a+.05] or [c.a+.3]
-    if c.o.get('kecil'): H.append((huruf(c.o['kecil'], 1.25, (-1.9, 7.55, -.2), (28, 0, 0), 2.6, 'GreatVibes-Regular', .02, nyala='#ffe2b0', warna_='#f0d8a8', lebar=4.2), c.a))
-    if c.o.get('besar'): H.append((huruf(c.o['besar'], 1.8, (-.15, 5.75, -.2), (28, 0, 0), 1.1, lebar=6.2), q[0]))
+    if c.o.get('kecil'): H.append((huruf(c.o['kecil'], 1.9, (-1.6, 8.0, -.2), (28, 0, 0), 2.6, 'GreatVibes-Regular', .03, nyala='#ffe2b0', warna_='#f0d8a8', lebar=5.), c.a))
+    if c.o.get('besar'): H.append((huruf(c.o['besar'], 2.3, (-.15, 5.7, -.2), (28, 0, 0), 1.2, lebar=7.4), q[0]))
     c.H = H
 @adegan(.3)
 def papan_atas(c, s):
@@ -196,7 +214,7 @@ def putar(c, s):
         u = min(1, (t-c.a)/L); x = (1-(u*u*(3-2*u)*.55+u*.45))*(len(T)-1); q = 1-halus(u*1.02); k.location = (ox-1.9+2.2*q, -7.6-.2*q, 14.6-8.6*q); hadap(k, (ox-.1+.5*q, 1.15-2.65*q, 0), -11+82*q*q); k.data.dof.focus_distance = 16.4-8*q; return P.gerak(float(np.interp(x, range(len(T)), T)))
     return gerak
 @adegan(.4)
-@pilihan('jarak')
+@pilihan('jarak', 'ikut')
 def papan_dekat(c, s):
     """Kamera rendah mengikuti tokoh di papan sungguhan saat langkahnya jatuh. Untuk langkah penting."""
     suasana_papan(s); P = _papan(c); k = _lensa(38, 3.2); r = c.o.get('jarak', 1.); xe, ye = P.tempat(c.z); T = [c.a+(c.z-c.a)*q for q in (.1, .35, .6, .85)]
@@ -208,7 +226,7 @@ def papan_dekat(c, s):
         u = c.u(t); a = c.masuk(t, .5); p = titik_(t); K = kam(t, m, h); S = (p[0]*.92, p[1]+.3, .85-.05*h); k.location = (K[0], K[1], K[2]+c.getar(t)); hadap(k, S, m*(9-6*a-7*u)); k.data.dof.focus_distance = (Vector(k.location)-Vector((p[0], p[1], .6))).length; return P.gerak(t)+c.kata(t)+(ik(K, S) if ik else [])
     return gerak
 @adegan(.6)
-@pilihan('ke', 'tanda', 'warna')
+@pilihan('ke', 'tanda', 'warna', 'ikut')
 def papan_kunci(c, s):
     """Langkah kunci: buah mendarat, petak menyala, garis serangan menjalar ke sasaran, lencana muncul. ke='e2 d1' petak yang diserang, tanda='!!'."""
     suasana_papan(s); P = _papan(c); k = _lensa(40, 5.); w = c.o.get('warna', '#ff2a1a'); tp = c.pukul if c.pukul is not None else c.a; x, y = P.tempat(max(tp, c.a)+.15); g = -1 if c.film.permainan['balik'] else 1; S = [(titik(chess.parse_square(q))[0]*g, titik(chess.parse_square(q))[1]*g) for q in (c.o.get('ke') or '').split()]; L = []
@@ -217,8 +235,8 @@ def papan_kunci(c, s):
     cx, cy = (np.mean([(x, y)]*2+S, 0) if S else (x, y)); q = 1+.10*len(S); ik = None
     def kam(t, m, h): u = c.u(t); a = c.masuk(t, .5); b = halus((t-tp-.15)/.7); return (cx+m*(2.8-1.0*a-2.6*b*.7-.4*u)*q, cy-(5.6-.8*a+.5*b-.35*h)*q, 2.5-.8*a+.55*b+h)
     m, h = _bebas(c, P, kam, [c.a+(c.z-c.a)*v for v in (.15, .4, .65, .9)])
-    if c.o.get('besar') or c.o.get('kecil'): c.tulis((0, 0, 3.0-.55*h), .85, 3.1, alas=.85); ik = _ikut(c, y+3.2)
-    if c.o.get('tanda'): cc = kosong((x+m*.15, y+.1, 2.25)); taruh(putaran([(0, 0), (.30, 0), (.33, .02), (.33, .07), (.30, .09), (0, .09)], Bahan('lencana', w, .25, 0., Emission_Color=w, Emission_Strength=.7).m, 48), (0, 0, 0), (90, 0, 0), induk=cc); huruf(c.o['tanda'], .46, (0, -.10, -.16), (90, 0, 0), 1., 'BebasNeue-Regular', .012, warna_='#ffffff', nyala='#ffffff').parent = cc; c.H.append((cc, tp))
+    if c.o.get('besar') or c.o.get('kecil'): c.tulis((0, 0, 3.2-.55*h), .85, 3.1, alas=.85); ik = _ikut(c, y+3.2)
+    if c.o.get('tanda'): cc = kosong((x+m*.15, y+.1, 2.08)); taruh(putaran([(0, 0), (.30, 0), (.33, .02), (.33, .07), (.30, .09), (0, .09)], Bahan('lencana', w, .25, 0., Emission_Color=w, Emission_Strength=.7).m, 48), (0, 0, 0), (90, 0, 0), induk=cc); huruf(c.o['tanda'], .46, (0, -.10, -.16), (90, 0, 0), 1., 'BebasNeue-Regular', .012, warna_='#ffffff', nyala='#ffffff').parent = cc; c.H.append((cc, tp))
     def gerak(t):
         u = c.u(t); a = c.masuk(t, .5); b = halus((t-tp-.15)/.7); K = kam(t, m, h); xt, yt = P.tempat(t) if t < tp-.12 else (x, y); w = halus((tp-.12-t)/.18)*.92; Q = (cx+(x-cx)*(1-.55*b)+(xt-x)*w, cy+(y-cy)*(1-.55*b)+.2+(yt-y)*w, .95+.25*b-.05*h); k.location = (K[0], K[1], K[2]+c.getar(t, .05)); hadap(k, Q, m*(10-7*a-8*b)); k.data.dof.focus_distance = (Vector(k.location)-Vector((x, y, .6))).length; kl.data.energy = 240*c.nyala(t); R = P.gerak(t)+c.kata(t)+[(kl.data, 'energy')]+(ik(K, Q) if ik else [])
         for l in L: l.data.bevel_factor_end = halus((t-tp-.22)/.25); R.append((l.data, 'bevel_factor_end'))
@@ -255,7 +273,7 @@ def maju(c, s):
 @adegan(.35)
 def laut(c, s):
     """Tokoh di rakit satu petak di laut malam, benteng raksasa jadi mercusuar. Untuk rasa sendirian."""
-    m = dasar_laut(s); v = c.T.musuh; suar((2.9*c.m, 17, -.9), 4.3, v, 1.2, .5); suar((-4.6*c.m, 25, -.9), 5.2, v, 3.6, .4); g = .16 if v == 'putih' else 1.; lampu('SPOT', (-3*c.m, 8, 1.), 5200*g, '#a8c4ff', .6, (2.9*c.m, 17, 2.6), 34); lampu('SPOT', (3*c.m, 12, 1.), 9000*g, '#a8c4ff', .8, (-4.6*c.m, 25, 3.), 34); G = kosong(); rakit(G); p = c.T.buat((-.08, 0, 0), 0, (.9*c.m, -.15, .3), (.7*c.m, -.8)); p.parent = G; hujan(260, ((-3, -4, 0), (3, 5, 5)), 6, (.35, 0)); petir((-9, 44, 22), (-6, 44, 1), [c.pukul if c.pukul is not None else c.a+.45], 5, 60., .10); c.tulis((0, 3.2, 2.5), .62, 2.9, kecil=(-.35, 1.0)); k = _lensa(40, 5.); q = c.m
+    m = dasar_laut(s); v = c.T.musuh; suar((2.9*c.m, 17, -.9), 4.3, v, 1.2, .5); suar((-4.6*c.m, 25, -.9), 5.2, v, 3.6, .4); g = .16 if v == 'putih' else 1.; lampu('SPOT', (-3*c.m, 8, 1.), 5200*g, '#a8c4ff', .6, (2.9*c.m, 17, 2.6), 34); lampu('SPOT', (3*c.m, 12, 1.), 9000*g, '#a8c4ff', .8, (-4.6*c.m, 25, 3.), 34); G = kosong(); rakit(G); p = c.T.buat((-.08, 0, 0), 0, (.9*c.m, -.15, .3), (.7*c.m, -.8)); p.parent = G; hujan(260, ((-3, -4, 0), (3, 5, 5)), 6, (.35, 0)); petir((-9, 44, 22), (-6, 44, 1), [c.pukul if c.pukul is not None else c.a+.45], 5, 60., .10); c.tulis((0, 3.2, 2.95), .62, 2.9, kecil=(-.35, .95)); k = _lensa(40, 5.); q = c.m
     def gerak(t):
         u = c.u(t); a = c.masuk(t, .7, 2); m.time = t*1.5; z, rx, ry = goyang_laut(t); G.location = (0, .6*u, z); G.rotation_euler = (rx, ry, .12); k.location = (q*(2.2-2.0*a-1.0*u), -5.6+.8*u, 1.75+.10*a+.14*math.sin(t*2.6)); hadap(k, (0, 3, 1.50), q*(7*math.sin(t*2.2)+7*(1-a))); k.data.dof.focus_distance = 5.; return [G, (m, 'time')]+c.kata(t)
     return gerak
@@ -265,7 +283,7 @@ def raksasa(c, s):
     """Buah lawan raksasa bangkit dari laut di depan tokoh. Untuk ancaman yang datang tiba tiba. Mulai tepat di hantaman."""
     m = dasar_laut(s, 4, .62); j = c.o.get('buah', c.T.lawan if c.T.lawan != 'p' else 'b'); g = kosong((.55, 6.2, -6.)); b = c.T.musuhnya(j=j, tinggi=7.6); b.parent = g; G = kosong(); rakit(G); p = c.T.buat((-.08, 0, 0), 0, (-.9, -.35, .25), (-.7, -.8), 1.5); p.parent = G; hujan(260, ((-3, -4, 0), (3, 5, 6)), 6, (.35, 0)); kt = lampu('AREA', (-4, 11, 9), 0, '#dfeaff', (5, 5), (.5, 6, 3)); lampu('SPOT', (-5, 0, 5), 1500, '#8fb4ff', .5, (.5, 6, 3.4), 50); lampu('SPOT', (4, 1.5, .8), 420, '#ffb878', .4, (.5, 6, 3.4), 60)
     rs = np.random.RandomState(4); tt = pijar('tetes', '#cfe2ff', 1.1).m; D = [(taruh(putaran([(0, -1), (.8, -.5), (.95, 0), (.8, .5), (0, 1)], tt, 7), sk=rs.uniform(.010, .034)), rs.rand()*TAU, rs.uniform(1.0, 2.6), rs.uniform(2.5, 6.5), rs.uniform(0, .5)) for _ in range(150)]; k = _lensa(44, 6.); c.film.guncang(c.a, min(c.z, c.a+1.1), .8)
-    if c.o.get('besar') or c.o.get('kecil'): c.tulis((-.1, 2.6, 2.9), .6, 2.3)
+    if c.o.get('besar') or c.o.get('kecil'): c.tulis((-.1, 2.6, 3.05), .6, 2.3, alas=.8)
     def gerak(t):
         w = t-c.a; u = c.u(t); m.time = t*1.5; n = keluar(w/.95, 3); g.location.z = -7.4+6.1*n; g.rotation_euler = (math.radians(6*(1-n)), 0, math.radians(10*u)); z, rx, ry = goyang_laut(t); G.location = (-.35, 0-.5*n, z+.42*math.exp(-((w-.55)/.35)**2)); G.rotation_euler = (rx-math.radians(16)*math.exp(-((w-.5)/.3)**2), ry, -.1); kt.data.energy = 1500*(3.2*math.exp(-max(0, w)/.10)+(4*math.exp(-(w-.94)/.10) if w >= .94 else 0))
         for o, a, r, v, d in D: x = max(0, w-d); q = 1.1+r*x*.8; o.location = (.55+q*math.cos(a), 6.2+q*math.sin(a), .1+v*x-4.6*x*x if x > 0 else -5)
@@ -286,7 +304,7 @@ def tebas(c, s):
         u = c.u(t); w = max(0, t-T0); x = .8*keluar(w/.16, 2)*.42+.5*w; j = max(0, min(1, (t-T0+.53)/.53))**2.4; p.location = (-.95+.97*j+.35*keluar(w/.3, 2), 0, .275*math.sin(math.pi*min(1, j))); p.rotation_euler = (0, math.radians(-14*halus((t-c.a-.05)/.3)*(1-j)+26*j*(1-halus(w/.4))), math.radians(90))
         for (o, q), (r, v) in zip(S, J): d = q-np.array([-.2, 0, .55]); d = d/(np.linalg.norm(d)+.15); o.location = tuple(X+q+(d*np.array([1.5, 1.1, 1.0])+[1.25, 0, .35])*x*v+np.array([0, 0, -1.3*w*w])); o.rotation_euler = tuple(r*x*2.6)
         for o, r, v, z in D: o.location = (X[0]+.1+(abs(r[0])*.8+.2)*v*x*.7, r[1]*v*x*.4, z+r[2]*x*.4) if w > 0 else (0, 0, -3)
-        kl.data.energy = 260*math.exp(-w/.08)*(t >= T0-.01); g = math.exp(-w/.12)*(w > 0)*.04; k.location = (-.9+1.0*u+g*math.sin(t*90), -4.9-.1*u, .42+.12*u+g*math.cos(t*80)); hadap(k, (-.48+.98*u, 0, .78), 6-9*u); k.data.dof.focus_distance = 4.9; return [p, (kl.data, 'energy')]+[o for o, _ in S]+[q[0] for q in D]+c.kata(t)
+        kl.data.energy = 260*math.exp(-w/.08)*(t >= T0-.01); g = math.exp(-w/.12)*(w > 0)*.04; k.location = (-.55+.75*u+g*math.sin(t*90), -5.3+.2*u, .42+.12*u+g*math.cos(t*80)); hadap(k, (-.16+.66*u, 0, .82), 6-9*u); k.data.dof.focus_distance = 5.2; return [p, (kl.data, 'energy')]+[o for o, _ in S]+[q[0] for q in D]+c.kata(t)
     return gerak
 def _salju():
     b = Bahan('salju', '#dfe9f5', .7, Subsurface_Weight=.15); d = b.derau(1.2, 9, .6); b.ke(b.campur(b.rentang(d, .35, .7), '#e8f0fa', '#9db4d0'), 'Base Color'); b.tonjol(b.derau(9, 8, .7), .35, .03); return b.m
@@ -296,7 +314,7 @@ def salju(c, s):
     """Padang salju dini hari dengan nisan bidak yang sudah gugur dan cahaya utara di langit. Untuk kehilangan dan kesepian. Warna biru hijau pucat."""
     suasana(s, '#6f93b8', .030); langit(s, '#0a1c34', '#7fb0cf', .9, '#2fd6a0'); _tanah(_salju()); rs = np.random.RandomState(7); m = c.m; bs = _salju()
     taruh(permukaan(lambda u, w: np.stack([(u-.5)*16, (w-.2)*18, .10*np.sin(u*17+w*4)*np.sin(w*11)+.05*np.sin(u*41)], -1), 90, 90, bs, 'gundukan'))
-    for i in range(c.o.get('nisan', 26)): x, y = rs.uniform(-5, 5), rs.uniform(1.2, 13); j = 'pppnbrq'[rs.randint(7)]; abs(x) < .7 and y < 4 or taruh(bidak(j, 'hitam' if rs.rand() < .5 else 'putih'), (x, y, -.22), (rs.uniform(-24, 24), rs.uniform(-24, 24), rs.uniform(0, 360)), rs.uniform(.9, 1.15))
+    for i in range(c.o.get('nisan', 26)): x, y = rs.uniform(-5, 5), rs.uniform(1.2, 13); j = 'pppnbr'[rs.randint(6)]; abs(x) < .9 and y < 4 or j == c.T.buah != 'p' or taruh(bidak(j, 'hitam' if rs.rand() < .5 else 'putih'), (x, y, -.22), (rs.uniform(-24, 24), rs.uniform(-24, 24), rs.uniform(0, 360)), rs.uniform(.9, 1.15))
     for i in range(9): a = rs.uniform(-1, 1); taruh(putaran([(1, 0), (.7, .30), (.42, .55), (.2, .82), (0, 1)], bs, 9, sudut=20, fr=lambda T, Z, R, i=i: 1+.18*np.sin(T*3+i)+.10*np.sin(T*7+i*2)), (a*34, 40+rs.uniform(0, 14), -.5), sk=(rs.uniform(9, 15), 8, rs.uniform(9, 16)))
     p = c.T.buat((0, 0, 0), 0, (.95*m, .2, .16), (.7*m, -.8), 1.5); debu(420, ((-3, -3.6, 0), (3, 6, 4.2)), '#ffffff', 1.6, (.006, .016), -.55, 4); lampu('SUN', (0, 0, 9), 2.2, '#bfe0ff', .05).rotation_euler = (math.radians(-58), math.radians(22), 0); lampu('AREA', (-2.2*m, -2.4, 1.6), 60, '#ffd2a0', 1., (0, 0, .6)); lampu('AREA', (2.4*m, 1.6, 2.2), 160, '#7fe0d0', 1.2, (0, 0, .6)); c.tulis((0, 2.8, 2.35), .85, 2.3, warna_='#dff4ff', nyala='#c8f0ff', alas=.35); k = _lensa(38, 3.2)
     def gerak(t): u = c.u(t); a = c.masuk(t, .8); k.location = (m*(2.4-1.9*a-.9*u), -3.2-2.0*a+.9*u, .45+.45*a+.25*u); hadap(k, (0, .2, .95+.35*a), m*(8-6*a-4*u)); k.data.dof.focus_distance = -k.location.y; p.rotation_euler = (math.radians(-4*math.sin(t*2)), 0, 0); return [p]+c.kata(t)
@@ -305,7 +323,7 @@ def salju(c, s):
 def bara(c, s):
     """Papan terbakar: tokoh berjalan di antara reruntuhan benteng, bara beterbangan. Untuk serangan balik. Warna merah hitam."""
     suasana(s, '#3a0f08', .050); langit(s, '#120406', '#8a2410', .8, '#ff6a1c'); b = Bahan('arang', '#0d0a09', .75); r = b.derau(2.2, 9, .7, 1.2); q = b.rentang(b.mat('ABSOLUTE', b.mat('SUBTRACT', r, .5)), .0, .022, 1., 0.); b.atur('Emission Color', hexa('#ff5a14')); b.ke(b.mat('MULTIPLY', q, 3.2), 'Emission Strength'); b.tonjol(b.derau(6, 8), .5, .05); _tanah(b.m); rs = np.random.RandomState(3); m = c.m
-    for i in range(20): x, y = rs.uniform(-4.5, 4.5), rs.uniform(1., 12); abs(x) < 1. and y < 5 or taruh(bidak('rrpbq'[rs.randint(5)], 'hitam' if rs.rand() < .6 else 'putih'), (x, y, -.15), (rs.uniform(-50, 50), rs.uniform(-50, 50), rs.uniform(0, 360)), rs.uniform(1., 2.1))
+    for i in range(20): x, y = rs.uniform(-4.5, 4.5), rs.uniform(1., 12); abs(x) < 1. and y < 5 or (j := 'rrpbn'[rs.randint(5)]) == c.T.buah or taruh(bidak(j, 'hitam' if rs.rand() < .6 else 'putih'), (x, y, -.15), (rs.uniform(-50, 50), rs.uniform(-50, 50), rs.uniform(0, 360)), rs.uniform(.9, 1.7))
     api = pijar('lidah', '#ff7a1e', 14.).m; F = []
     for i in range(70): x, y = rs.uniform(-4.5, 4.5), rs.uniform(.8, 11); abs(x) < .9 and y < 3 or F.append((taruh(putaran([(0, 0), (.05, .06), (.07, .16), (.045, .34), (.015, .52), (0, .6)], api, 8), (x, y, 0), sk=rs.uniform(.5, 1.8)), rs.rand()*9, rs.uniform(.7, 1.4)))
     p = c.T.buat((0, 0, 0), 0, (.9*m, .3, .35), (.7*m, -.8), 1.6); debu(330, ((-2.6, -3.2, .02), (2.6, 6, 4.2)), '#ff8a32', 18., (.003, .009), .9, 7); lampu('AREA', (0, 6, 2.2), 420, '#ff6a24', (6, 3), (0, 0, .6)); lampu('AREA', (-2*m, -2.6, 1.8), 70, '#ffb27a', .9, (0, 0, .6)); lampu('AREA', (2.4*m, 1., 2.6), 140, '#6f8cff', 1., (0, 0, .8)); kl = lampu('POINT', (0, 1.5, 1.2), 0, '#ffd0a0', .4); c.tulis((0, 2.6, 2.35), .95, 2.3, nyala='#ff9a3a'); k = _lensa(38, 3.4)
@@ -342,7 +360,7 @@ def aula(c, s):
     """Aula marmer emas, raja lawan raksasa di ujung karpet. Mulai tepat di hantaman. Untuk skak, ancaman, atau pengadilan."""
     sm, r, q, yt, ye = globals()['_aula'](s)
     if c.T.musuh == 'hitam':
-        for o in (r, q): o.data.materials[0] = bahan('hitam')
+        for o in (r, q): o.data = o.data.copy(); o.data.materials[0] = bahan('hitam')   # disalin, supaya tokoh putih tidak ikut hitam
     p = c.T.buat((0, 0, 0), 0, (.8*c.m, -.35, .4), (.8*c.m, -.7), 1.4); lampu('AREA', (0, ye-1, 6), 700, '#ffd9a0', (4, 4), (0, 2, 1)); lampu('SPOT', (-2.6, yt-4, 5), 900, '#fff0d8', .3, (0, yt+.6, 2.2), 40); lampu('SPOT', (-2.4, -2.4, 3.4), 200, '#cfdcff', .3, (0, 0, .5), 34); berkas_cahaya((2.6, yt-2, 7), (0, yt+.4, .6), .4, 1.6, '#ffe2ae', .35); debu(140, ((-2, -1, .1), (2, 9, 4)), '#fff0cf', 5., (.003, .006)); kl = lampu('AREA', (0, 3, 6), 0, '#fff4e0', (3, 3), (0, 0, 0)); c.tulis((0, yt-1.6, 4.35), 1.15, 3.7, warna_='#c20d16', nyala='#e01018', alas=.72, logam=0., pijarnya=.9, tebal=.10); k = _lensa(42, 5.); m = c.m
     def gerak(t):
         w = t-c.a; u = c.u(t); a = c.masuk(t, .5); kl.data.energy = 330*math.exp(-w/.10); r.rotation_euler = (math.radians(-7*halus((w-.3)/.5)), 0, 0); p.location.z = .5*(1-min(1, w/.09+.35)); k.location = (m*(1.3-1.5*a+.55*u), -1.5-2.4*a+1.25*u, .30+.95*a+.2*u); hadap(k, (0, 5, 1.85-.25*a), m*(-6*(1-a)+2*u)); k.data.dof.focus_distance = .8-k.location.y; return [p, r, (kl.data, 'energy')]+c.kata(t)
@@ -352,7 +370,7 @@ def bahu_raja(c, s):
     """Dari balik bahu raja raksasa: tokoh kecil maju, raja mundur, cahaya padam. Akhiri di bagian sepi lagu."""
     sm, r, q, yt, ye = globals()['_aula'](s, 5); q.location = (2.0, yt+.9, .64); p = c.T.buat((0, yt-3.4, 0), 180, (.8, .3, .35), (.8, -.7), 1.5); sp = lampu('SPOT', (0, yt-5.4, 5.2), 900, '#ffe9c4', .15, (0, yt-3.4, .3), 20); lampu('AREA', (-2.6, yt+1.6, 4), 420, '#ffd9a0', 1.5, (0, yt, 1.8)); lampu('AREA', (0, -2, 5.4), 500, '#ffc27a', (4, 3), (0, 6, .6)); berkas_cahaya((0, yt-5.0, 7), (0, yt-3.4, 0), .22, .95, '#ffe6b8', .5); debu(120, ((-1.8, yt-6, .1), (1.8, yt, 3.4)), '#fff0cf', 5., (.003, .006)); k = _lensa(44, 5.); L = [(l, l.data.energy) for l in bpy.context.scene.objects if l.type == 'LIGHT' and l is not sp]; K = [q for q in c.K if q > c.a+.1] or [c.a+.4]; t1 = K[0]; t2 = K[min(3, len(K)-1)]
     if c.T.musuh == 'hitam':
-        for o in (r, q): o.data.materials[0] = bahan('hitam')
+        for o in (r, q): o.data = o.data.copy(); o.data.materials[0] = bahan('hitam')   # disalin, supaya tokoh putih tidak ikut hitam
     def gerak(t):
         u = c.u(t); m = halus((t-t1-.1)/.24)*.45+halus((t-t2)/.3)*.25; r.location = (-.42-.25*m, yt+.55+.9*m, .64); f = 1-.985*halus((t-c.z+.65)/.5); R = [r, p, sp]
         for l, e in L:

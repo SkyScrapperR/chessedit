@@ -5,7 +5,7 @@
   python buat.py nilai "PGN" --mesin stockfish      mutu tiap langkah, kalau Stockfish terpasang
   python buat.py ide ["tema"]               kartu ide acak supaya video tidak meniru contoh
   python buat.py rancang judul.py --lagu l.mp3 --pgn "1. e4 ..." --asal d7   NASKAH LENGKAP otomatis, tinggal poles katanya
-                                            pilihan: --kunci "Bxf2+" --ciri syal|jubah|lentera|panji|mahkota --warna "#d3141a" --judul --benih 3 --fen
+                                            pilihan: --kunci "Bxf2+" --ciri syal|jubah|lentera|panji|mahkota --warna "#d3141a" --judul --lawan q --benih 3 --fen
   python buat.py adegan                     daftar adegan siap pakai dan kegunaannya
   python buat.py baru naskah.py             kerangka naskah kosong
   python buat.py bagian  lagu-utuh.mp3      3 potongan terbaik dari lagu utuh, siap dengar dan siap pakai (--lama 30)
@@ -140,7 +140,7 @@ def rancang(a):
     n = os.path.splitext(a.lagu)[0]+'.peta.json'
     if not os.path.exists(n): json.dump(suara.dengar(suara.baca(a.lagu)), open(n, 'w'))
     p = json.load(open(n)); bh = a.bahasa or 'en'; g = open(a.pgn, encoding='utf-8').read() if a.pgn.lower().endswith('.pgn') else a.pgn
-    try: L, T = R.langkah_dari(g, a.fen); r = R.rancang(p, L, a.asal, None, T, a.kunci, a.fen, a.ciri, a.warna, a.benih or 0, bh)
+    try: L, T = R.langkah_dari(g, a.fen); r = R.rancang(p, L, a.asal, None, T, a.kunci, a.fen, a.ciri, a.warna, a.benih or 0, bh, a.lawan)
     except ValueError as e: sys.exit('Belum bisa dirancang. '+str(e))
     lg = os.path.relpath(os.path.abspath(a.lagu), os.path.dirname(os.path.abspath(a.naskah))).replace(os.sep, '/'); open(a.naskah, 'w', encoding='utf-8').write(R.tulis(r, a.judul or os.path.splitext(os.path.basename(a.naskah))[0].replace('-', ' ').replace('_', ' '), lg, p['bpm'], bh)); print('Jadi: %s, %d adegan, puncak di detik %s' % (a.naskah, len(r['adegan']), r['puncak'])); a.lagu = a.bahasa = None; cek(a); print('Berikutnya: ganti kata kata bawaannya dengan ceritamu, lalu python buat.py lembar '+a.naskah)
 def adegan_(a):
@@ -152,6 +152,9 @@ def cek(a, f=None):
     for g in f.pt: print(g.laporan())
     from mesin.bantu import mirip; c = mirip(a.naskah)
     if c: M.append('Naskah ini menyalin %s. Tulis dunia, kata, dan urutan sendiri.' % c)
+    KT = [' / '.join(str(dict(q[2].resep[1]).get(n)) for n in ('kecil', 'besar') if dict(q[2].resep[1]).get(n)) for q in f.bd if getattr(q[2], 'resep', None)]; KT = [q for q in KT if q]; n = sum(len(q.replace(' / ', ' ').split()) for q in KT)
+    if KT: I.append('%d kata di layar. Dibaca berurutan: %s' % (n, ' | '.join(KT)))
+    if n > 34: M.append('%d kata di layar terlalu banyak. Paling banyak sekitar 30' % n)
     for i in I: print(' ', i)
     for i, (x, z, fn) in enumerate(f.bd): print('   %6.2f sampai %6.2f  %s' % (x, z, fn.__name__))
     for m in M: print('  BAIKI:', m)
@@ -208,7 +211,7 @@ def status(a):
     for i in range(len(f.bd)): x, z = f.bingkai(i); n = len(glob.glob(os.path.join(k, f.nama(i)+'-'+f.sidik(i), '????.png'))); J += n; T += z-x; print('  %-24s %3d dari %3d' % (f.nama(i), n, z-x))
     print('%d dari %d gambar selesai' % (J, T))
 if __name__ == '__main__':
-    P = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); P.add_argument('perintah'); P.add_argument('naskah', nargs='?', default='naskah.py'); P.add_argument('lain', nargs='*'); [P.add_argument('--'+q) for q in ('pgn', 'asal', 'kunci', 'fen', 'ciri', 'warna', 'judul')]; P.add_argument('--benih', type=int); P.add_argument('--dari', type=float); P.add_argument('--sampai', type=float); P.add_argument('--kolom', type=int, default=6); P.add_argument('--lebar', type=int); P.add_argument('--sampel', type=int); P.add_argument('--mutu', default='sedang', choices=list(MUTU)); P.add_argument('--mesin'); P.add_argument('--mulai', type=int, default=0); P.add_argument('--laju', type=int, default=12000, help='kbit per detik video jadi'); P.add_argument('--keluar'); P.add_argument('--bahasa'); P.add_argument('--lagu'); P.add_argument('--lagu-mulai', type=float); P.add_argument('--pilih'); P.add_argument('--ulang'); P.add_argument('--paksa', action='store_true'); P.add_argument('--lama', type=float, default=30.); P.add_argument('--sa', action='store_true'); P.add_argument('--nc', action='store_true'); P.add_argument('--api', help=argparse.SUPPRESS); a = P.parse_args()
+    P = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); P.add_argument('perintah'); P.add_argument('naskah', nargs='?', default='naskah.py'); P.add_argument('lain', nargs='*'); [P.add_argument('--'+q) for q in ('pgn', 'asal', 'kunci', 'fen', 'ciri', 'warna', 'judul', 'lawan')]; P.add_argument('--benih', type=int); P.add_argument('--dari', type=float); P.add_argument('--sampai', type=float); P.add_argument('--kolom', type=int, default=6); P.add_argument('--lebar', type=int); P.add_argument('--sampel', type=int); P.add_argument('--mutu', default='sedang', choices=list(MUTU)); P.add_argument('--mesin'); P.add_argument('--mulai', type=int, default=0); P.add_argument('--laju', type=int, default=12000, help='kbit per detik video jadi'); P.add_argument('--keluar'); P.add_argument('--bahasa'); P.add_argument('--lagu'); P.add_argument('--lagu-mulai', type=float); P.add_argument('--pilih'); P.add_argument('--ulang'); P.add_argument('--paksa', action='store_true'); P.add_argument('--lama', type=float, default=30.); P.add_argument('--sa', action='store_true'); P.add_argument('--nc', action='store_true'); P.add_argument('--api', help=argparse.SUPPRESS); a = P.parse_args()
     from mesin import bantu
     c = dict(siap=siap, catur=catur_, nilai=bantu.nilai, ide=bantu.ide, baru=bantu.baru, dengar=dengar, bagian=bagian, rancang=rancang, adegan=adegan_, potong=potong, cari=cari, ambil=ambil, saring=saring, cek=cek, lembar=lembar, gambar=gambar, coba=lambda a: video(a, True), video=video, status=status, tata=tata, _tata=_tata, _satu=_satu).get(a.perintah)
     if c is None: sys.exit(__doc__)

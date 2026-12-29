@@ -24,7 +24,7 @@ def ide(a):
     for i in range(6):
         print('\nKartu %d' % (i+1))
         for k, v in K.items(): print('  %-15s %s' % (k, r.choice(v)))
-    print('\nTulis satu kalimat cerita untuk tiap kartu, nilai dengan Langkah 1 di SKILL.md, pilih satu, lalu ubah sampai terasa milikmu.')
+    print('\nTulis satu kalimat cerita untuk tiap kartu, jawab empat pertanyaan di bagian Kata di SKILL.md, pilih satu, lalu ubah sampai terasa milikmu.')
 
 KERANGKA = '''"""JUDUL. Cerita dalam satu kalimat: ...  Sumber partai: ..."""
 import sys
