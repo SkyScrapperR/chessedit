@@ -97,12 +97,12 @@ def berkas_cahaya(dari, ke, r0, r1, warna='#8fb4ff', kuat=.25, n=48):
     """Berkas cahaya kerucut lembut, tanpa volume, jadi tidak berbintik."""
     b = Bahan('berkas', '#000'+'000', 1.); lw = b.n('ShaderNodeLayerWeight'); lw.inputs[0].default_value = .5; f = b.mat('POWER', b.mat('SUBTRACT', 1., lw.outputs['Facing']), 2.6); c = b.n('ShaderNodeTexCoord'); s = b.n('ShaderNodeSeparateXYZ'); b.nt.links.new(c.outputs['UV'], s.inputs[0]); v = s.outputs[1]; g = b.mat('MULTIPLY', b.rentang(v, 0, .12), b.rentang(v, 1., .35)); d = b.rentang(b.derau(1.4, 4, .6, koor=b.koor('Object', (1.6, 1.6, .35))), .25, .75, .45, 1.2); q = b.mat('MULTIPLY', b.mat('MULTIPLY', f, g), b.mat('MULTIPLY', d, kuat))
     e = b.n('ShaderNodeEmission'); e.inputs[0].default_value = hexa(warna); b.nt.links.new(q, e.inputs[1]); t = b.n('ShaderNodeBsdfTransparent'); ad = b.n('ShaderNodeAddShader'); b.nt.links.new(e.outputs[0], ad.inputs[0]); b.nt.links.new(t.outputs[0], ad.inputs[1]); lp = b.n('ShaderNodeLightPath'); mx = b.n('ShaderNodeMixShader'); b.nt.links.new(lp.outputs['Is Camera Ray'], mx.inputs[0]); t2 = b.n('ShaderNodeBsdfTransparent'); b.nt.links.new(t2.outputs[0], mx.inputs[1]); b.nt.links.new(ad.outputs[0], mx.inputs[2]); b.nt.links.new(mx.outputs[0], b.o.inputs[0])
-    A, B = Vector(dari), Vector(ke); L = (B-A).length; me = putaran([(r0+(r1-r0)*i/20, L*i/20) for i in range(21)], b.m, n); o = taruh(me, dari); o.rotation_euler = (B-A).to_track_quat('Z', 'Y').to_euler(); o.visible_shadow = False; o.visible_glossy = False; o.visible_diffuse = False; return o, b
+    A, B = Vector(dari), Vector(ke); L = (B-A).length; me = putaran([(r0+(r1-r0)*i/20, L*i/20) for i in range(21)], b.m, n); o = taruh(me, dari, nama='berkas'); o.rotation_euler = (B-A).to_track_quat('Z', 'Y').to_euler(); o.visible_shadow = False; o.visible_glossy = False; o.visible_diffuse = False; return o, b
 
 def debu(n, kotak, warna='#ffd9a0', kuat=5., ukur=(.003, .008), naik=.12, benih=1, bh=None):
     rs = random.Random(benih); m = bh or pijar('debu%d' % benih, warna, kuat).m; me = putaran([(0, -1), (.8, -.5), (.8, .5), (0, 1)], m, 6); O = []
     for i in range(n):
-        p = [rs.uniform(a, b) for a, b in zip(*kotak)]; o = taruh(me, p, sk=rs.uniform(*ukur)); o.visible_shadow = False; O.append((o, p, rs.random()*9, rs.uniform(.4, 1.5)))
+        p = [rs.uniform(a, b) for a, b in zip(*kotak)]; o = taruh(me, p, sk=rs.uniform(*ukur), nama='debu'); o.visible_shadow = False; O.append((o, p, rs.random()*9, rs.uniform(.4, 1.5)))
     a, b = kotak
     def hid(t):
         r = []
