@@ -15,4 +15,4 @@ if bpy is not None:
     from .dunia import *
     from . import benda as B, dasar as A
     from mathutils import Vector, Matrix, Euler
-VERSI = '2.2'
+VERSI = '2.3'

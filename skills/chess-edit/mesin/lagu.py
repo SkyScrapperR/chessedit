@@ -120,6 +120,10 @@ def _buka(u, batas=None, waktu=40):
     if not h.geturl().startswith(('https://', 'http://127.0.0.1')): h.close(); raise ValueError('Alamatnya tidak aman')
     if batas and int(h.headers.get('Content-Length') or 0) > batas: h.close(); raise ValueError('Berkasnya terlalu besar')
     return h
+BUATAN_AI = re.compile(r'\b(ai[ _-]?(generated|music|song|made|created|vocals?|singer)|(generated|made|created) (by|with) ai|suno|udio|musicgen|riffusion|stable audio)\b', re.I)
+def buatan_ai(r):
+    """Benar kalau judul, pembuat, tag, atau genrenya menyebut lagu ini buatan AI. Yang tidak menyebut tetap harus diperiksa di halamannya."""
+    t = [q.get('name') if isinstance(q, dict) else q for q in (r.get('tags') or [])]; return bool(BUATAN_AI.search(' | '.join(str(q) for q in [r.get('title'), r.get('creator'), *t, *(r.get('genres') or [])] if q)))
 def lisensi_boleh(l, sa=False, nc=False): return l in ('cc0', 'pdm', 'by') or (sa and l == 'by-sa') or (nc and l == 'by-nc')
 def cari(kata, sa=False, nc=False, api=None, banyak=20):
     """Lagu berlisensi bebas dari Openverse. ND selalu ditolak: memasang lagu ke video dihitung mengubah karya."""
@@ -128,7 +132,7 @@ def cari(kata, sa=False, nc=False, api=None, banyak=20):
     o = []
     for r in d.get('results', []):
         s = (r.get('duration') or 0)/1000
-        if not r.get('url') or not lisensi_boleh(r.get('license'), sa, nc) or not (45 <= s <= 900 or not s): continue
+        if not r.get('url') or not lisensi_boleh(r.get('license'), sa, nc) or not (45 <= s <= 900 or not s) or buatan_ai(r): continue
         o.append({q: r.get(q) for q in ('id', 'title', 'creator', 'license', 'license_version', 'license_url', 'foreign_landing_url', 'url', 'attribution', 'genres', 'source', 'filetype')} | dict(lama=s))
     return o
 def ambil(r, folder, sa=False, nc=False, api=None, batas=60_000_000):

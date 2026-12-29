@@ -11,6 +11,7 @@ menulis apa pun. Pakai Python 3.13, pasang requirements.txt, jalankan
 Tugas: buat satu chess edit 9:16.
 Lagu: [lokasi berkas, boleh lagu utuh. Atau "carikan yang kayak" lalu tautan atau judul acuannya]
 Partai atau tema: [isi, atau tulis "pilihkan"]
+Jangan pakai lagu buatan AI.
 Bahasa di layar: Inggris
 
 Jangan meniru contoh/pion_menolak_mahkota.py, jangan mengganti mesinnya, dan jangan
