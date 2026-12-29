@@ -18,4 +18,5 @@ assert gagal(lambda: Partai(langkah='e5')) and gagal(lambda: Partai(fen='8/8/8/8
 g = Partai(pgn='1. f3 e5 2. g4 Qh4#'); assert g.langkah[-1]['mat'] and g.langkah[-1]['jalur'] == ['d8', 'e7', 'f6', 'g5', 'h4'] and g.mat_dalam(1, 3) == ['Qh4#']
 for bpm in (84, 100, 128, 140):
     m = suara.dengar(suara.musik(16, bpm=bpm, ledakan=(4*60/bpm*2,), sepi=()).mean(1).astype('f4')); r = m['bpm']/bpm; assert min(abs(r-x) for x in (.5, 1, 2)) < .02, (bpm, m['bpm'])
+import json; json.dumps(m)
 print('SEMUA LULUS')

@@ -32,7 +32,7 @@ def dengar(x):
     K = np.array(K[::-1]); kt = t[K]; e = np.sqrt(np.convolve(x**2, np.ones(4800)/4800, 'same'))[::4800]; e = e/(e.max()+1e-9)
     ph = int(np.argmax([lo[K[q::4]].mean() if len(K[q::4]) else 0 for q in range(4)])); n = len(x)/SR; J = [(np.log10((e[int(q*10):int(q*10)+12]**2).mean()+1e-4)-np.log10((e[max(0, int(q*10)-12):int(q*10)]**2).mean()+1e-4), q) for q in kt if 1.2 < q < n-1.2]
     kuat = sorted(((float(o[k]), float(t[k])) for k in signal.find_peaks(o, distance=int(fps*.18))[0]), reverse=True)[:max(8, int(n*1.2))]
-    return dict(lama=round(n, 3), bpm=round(60*fps/pp, 2), ketukan=[round(float(q), 3) for q in kt], birama=[round(float(q), 3) for q in kt[ph::4]], ledakan=round(float(max(J)[1]), 3) if J else None, hentakan=sorted(round(q, 3) for _, q in kuat), energi=[round(float(q), 3) for q in e])
+    return dict(lama=round(n, 3), bpm=round(float(60*fps/pp), 2), ketukan=[round(float(q), 3) for q in kt], birama=[round(float(q), 3) for q in kt[ph::4]], ledakan=round(float(max(J)[1]), 3) if J else None, hentakan=sorted(round(float(q), 3) for _, q in kuat), energi=[round(float(q), 3) for q in e])
 
 # ---------- bunyi buatan ----------
 _r = lambda n, b=0: np.random.RandomState(b).randn(n)
