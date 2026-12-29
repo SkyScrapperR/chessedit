@@ -25,7 +25,7 @@ def dengar(x):
     C = np.zeros(len(o)); P = -np.ones(len(o), int)                      # pelacakan ketukan
     for i in range(len(o)):
         j0, j1 = int(i-2*pp), int(i-pp/2)
-        if j1 > 0: j = np.arange(max(0, j0), j1); q = C[j]-60*np.log(np.maximum(1, i-j)/pp)**2/10; k = int(np.argmax(q)); C[i] = o[i]+max(0, q[k]); P[i] = j[k] if q[k] > 0 else -1
+        if j1 > 0: j = np.arange(max(0, j0), j1); q = C[j]-100*np.log(np.maximum(1, i-j)/pp)**2; k = int(np.argmax(q)); C[i] = o[i]+max(0, q[k]); P[i] = j[k] if q[k] > 0 else -1
         else: C[i] = o[i]
     i = int(len(C)-pp+np.argmax(C[int(len(C)-pp):])) if len(C) > pp else int(np.argmax(C)); K = []
     while i >= 0: K.append(i); i = P[i]

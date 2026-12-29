@@ -17,6 +17,6 @@ assert p.jenis(i, .5) == 'p' and p.jenis(i, 1.) == 'q' and g.langkah[0]['skak']
 assert gagal(lambda: Partai(langkah='e5')) and gagal(lambda: Partai(fen='8/8/8/8/8/8/8/8 w - - 0 1')) and gagal(lambda: Papan(g, [(0, 1, 'serbu'), (2, 3, 'serbu')]))
 g = Partai(pgn='1. f3 e5 2. g4 Qh4#'); assert g.langkah[-1]['mat'] and g.langkah[-1]['jalur'] == ['d8', 'e7', 'f6', 'g5', 'h4'] and g.mat_dalam(1, 3) == ['Qh4#']
 for bpm in (84, 100, 128, 140):
-    m = suara.dengar(suara.musik(16, bpm=bpm, ledakan=(4*60/bpm*2,), sepi=()).mean(1).astype('f4')); r = m['bpm']/bpm; assert min(abs(r-x) for x in (.5, 1, 2)) < .02, (bpm, m['bpm'])
+    m = suara.dengar(suara.musik(16, bpm=bpm, ledakan=(4*60/bpm*2,), sepi=()).mean(1).astype('f4')); r = m['bpm']/bpm; assert min(abs(r-x) for x in (.5, 1, 2)) < .02, (bpm, m['bpm']); q = np.array(m['ketukan'])*bpm/60; assert np.abs(q-np.round(q)).mean()*60/bpm < .02, ('ketukan melenceng', bpm)
 import json; json.dumps(m)
 print('SEMUA LULUS')
