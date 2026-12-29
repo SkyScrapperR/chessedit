@@ -1,15 +1,18 @@
-"""Mesin chess-edit. Di naskah cukup: from mesin import *"""
-import math
+"""Mesin chess-edit di atas Blender (paket pip bpy). Di naskah cukup: from mesin import *"""
+import math, random
 import numpy as np
-from .alat import *
-from .inti import Layar, Mesin, bahan
-from .bentuk import *
-from . import bidak, bentuk, catur, dunia, papan, teks, suara
-from .bidak import bidak3d, ikon
-from .catur import Partai
-from .papan import *
-from .papan import Papan, panah, lencana, gelombang, GADING, EBONI, MUTU, PALET
-from .teks import tulis
-from .dunia import *
-from .film import Film
-VERSI = '1.0'
+from .film import Film, letup_waktu
+try:
+    import bpy
+except ImportError:
+    bpy = None
+if bpy is not None:
+    from .dasar import *
+    from .benda import *
+    from .benda import _HIDUP as HIDUP, _butir
+    from .pahat import *
+    from .papan import *
+    from .dunia import *
+    from . import benda as B, dasar as A
+    from mathutils import Vector, Matrix, Euler
+VERSI = '2.3'

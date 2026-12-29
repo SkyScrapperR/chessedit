@@ -1,8 +1,8 @@
+bpy
 numpy
 scipy
 pillow
 scikit-image
-moderngl
 chess
 mapbox_earcut
 imageio-ffmpeg

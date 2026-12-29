@@ -24,23 +24,28 @@ def ide(a):
     for i in range(6):
         print('\nKartu %d' % (i+1))
         for k, v in K.items(): print('  %-15s %s' % (k, r.choice(v)))
-    print('\nTulis satu kalimat cerita untuk tiap kartu, nilai dengan Langkah 1 di SKILL.md, pilih satu, lalu ubah sampai terasa milikmu.')
+    print('\nTulis satu kalimat cerita untuk tiap kartu, jawab empat pertanyaan di bagian Kata di SKILL.md, pilih satu, lalu ubah sampai terasa milikmu.')
 
 KERANGKA = '''"""JUDUL. Cerita dalam satu kalimat: ...  Sumber partai: ..."""
 import sys
 sys.path.insert(0, r'%s')
 from mesin import *
 
-g = Partai(fen='...', langkah='...')            # atau Partai(pgn='...', mulai=30)
-film = Film('JUDUL', 24, lagu=None, musik=dict(bpm=100, ledakan=(6., 18.), sepi=((12., 15.),)))
-p = Papan(g, [], 'arang')                       # jadwal: [(mulai, mendarat, 'serbu'), ...] satu untuk tiap langkah
-film.partai = [p]
+film = Film('JUDUL', 30, lagu='lagu.mp3', bahasa='en')      # tanpa lagu: musik=dict(bpm=120, ledakan=(6., 18.))
+film.kamus = dict(en=dict(satu='FIRST'), id=dict(satu='PERTAMA'))
+film.partai('1. e4 e5')                                       # semua langkah yang tampil, supaya cek membuktikannya
 
-@film.adegan(0, 4)
-def pembuka(s, t, u):
-    pass    # isi langit, lampu, benda, tulis(...), s.kamera(...), s.efek(...)
+@film.bidikan(0, 2.0)
+def pembuka(s):
+    suasana(s, '#0a1428', .03)                                # kabut dasar
+    # bangun dunia di sini: lantai, benda, lampu, huruf
+    k = kamera(38); k.data.dof.use_dof = True; k.data.dof.aperture_fstop = 5.
+    def gerak(t):                                             # t = detik film
+        u = t/2.0; k.location = (.5-.5*u, -5+u, 1.2); hadap(k, (0, 0, .8), 4-4*u); k.data.dof.focus_distance = 5-u
+        return []                                             # kembalikan benda yang bergerak, kamera sudah otomatis
+    return gerak
 
-# film.bunyi(detik, 'hantam', .9) tepat di detik setiap langkah mendarat
+# film.kilat(detik, .5) dan film.bunyi(detik, 'hantam', .7) tepat di ketukan
 '''
 def baru(a):
     if os.path.exists(a.naskah): sys.exit('Sudah ada: '+a.naskah)

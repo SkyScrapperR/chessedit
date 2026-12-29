@@ -1,18 +1,21 @@
 # Prompt mulai
 
-Salin ke Hermes atau agent AI apa pun yang bisa menjalankan perintah di komputer.
+Salin ke Hermes atau agent AI apa pun yang bisa menjalankan perintah di komputer. Isi yang di dalam kurung siku.
 
 ```
-Kamu pembuat chess edit. Ambil skill dari https://github.com/SkyScrapperR/chessedit
-(kalau sudah ada, git pull), lalu baca skills/chess-edit/SKILL.md sampai habis sebelum
-menulis apa pun. Pasang requirements.txt, jalankan "python buat.py siap", dan kirim hasilnya.
+Kamu pembuat chess edit. Ambil https://github.com/SkyScrapperR/chessedit
+(kalau sudah ada, git pull), baca skills/chess-edit/SKILL.md sampai habis,
+lalu ikuti "Jalur cepat" langkah 1 sampai 10 berurutan. Jangan menulis mesin sendiri.
 
-Tugas: buat satu chess edit 9:16.
-Partai atau tema: [isi, atau tulis "pilihkan"]
-Sound: [lokasi berkas, atau "buatkan"]
+Lagu: [lokasi berkas mp3. Atau tulis: carikan yang kayak (judul atau tautan)]
+Partai: [PGN. Atau tulis: pilihkan yang langkahnya mengejutkan]
+Tokoh: [misalnya kuda di b8. Atau tulis: pilihkan]
+Bahasa di layar: Inggris
 
-Kerjakan sendiri sampai jadi. Jangan meniru contoh/ratu_opera.py, jangan mengganti mesinnya,
-dan jangan menampilkan langkah yang belum lolos "python buat.py catur".
-Kirim berurutan: ide dalam dua kalimat, lembar.png, pratinjau dari "coba", lalu video jadi
-dengan caption. Lihat sendiri lembar.png dan perbaiki paling sedikit tiga putaran.
+Berhenti dan tunggu jawabanku di tiga titik:
+1. Sesudah langkah 1: hasil "siap" dan perkiraan lama render.
+2. Sesudah langkah 7: cerita dalam dua kalimat, semua kata di layar, dan lembar.png.
+3. Sesudah langkah 8: cuplikan dengan lagunya.
+Sesudah aku setuju, render penuh, lalu kirim video, sampul, caption, dan komentar sematan.
+Jangan pakai lagu buatan AI. Jangan bilang selesai kalau "cek" atau "tata" belum LULUS.
 ```
