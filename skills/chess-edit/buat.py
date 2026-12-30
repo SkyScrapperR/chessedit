@@ -9,8 +9,11 @@ Utama, urut dipakai
   mata                      uji apakah kamu bisa membaca gambar
   bagian  lagu.mp3          3 potongan terbaik dari lagu utuh (--lama 30)
   tokoh   "1. e4 e5 ..."    buah mana yang paling layak jadi tokoh
-  rancang judul.py --lagu l.mp3 --pgn "1. e4 ..." --asal b8     naskah lengkap otomatis
-          tambahan: --kunci "Nf3#" --ciri syal|jubah|lentera|panji|mahkota --warna "#1f6fe0" --lawan q --judul "..." --benih 3 --bahasa en|id --fen --gaya gagasan|istana --paksa
+  ide     judul.py --lagu l.mp3   lembar ide: kejadian di partainya dan bahan acak. Isi, lalu: ide judul.py periksa
+          tambahan: --partai opera | --pgn "1. e4 ..." --asal b8 --kunci "Nf3#" --lama 75 --bahasa en|id. Bahan lain: ide judul.py baru
+  benda                     semua kata untuk merakit dunia. benda bentuk: membuat benda sendiri
+  lihat   "jam spiral 40"   satu gambar kecil dari benda atau dunia
+  otomatis judul.py         dari ide yang lulus sampai lembar gambar
   kata    judul.py          daftar kata tiap adegan
   kata    judul.py 4 --kecil "so" --besar "ALONE"               ganti kata adegan nomor 4
   ubah    judul.py 4 tempat=gua cahaya=ungu                     ganti pilihan adegan nomor 4
@@ -30,7 +33,8 @@ Bantuan
   dengar lagu.mp3           peta ketukan.  potong lagu.mp3 1:12.5  potong sendiri
   cari "dark pop" / ambil 2 / saring acuan.mp3 folder          mencari lagu berlisensi bebas
   gambar judul.py 4.5 12    gambar di detik tertentu (--lebar 360)
-  ide, baru                 kartu ide, kerangka kosong
+  beda    a.py b.py         seberapa mirip videonya, dalam persen
+  baru                      kerangka kosong untuk menulis adegan dengan kode
 Pilihan: --bahasa en|id, --lagu berkas, --pilih nama,nama, --ulang nama,nama, --mutu cepat|sedang|tinggi"""
 import sys, os, json, time, glob, random, shutil, subprocess, argparse, importlib.util
 DIR = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, DIR)
@@ -344,6 +348,7 @@ def rapor(a):
     """Ringkasan apa yang benar benar terbukti, untuk membandingkan model."""
     from mesin import pandu; k = pandu._baca(pandu.KEMAMPUAN, {}); n = a.naskah; print('RAPOR'); print('  mata      : %s' % ('belum diuji' if 'mata' not in k else '%d dari 4%s' % (k.get('nilai', 0), ', bisa membaca gambar' if k['mata'] else ', tidak bisa membaca gambar')))
     if not os.path.exists(n): print('  naskah    : belum ada'); return
+    from mesin import ide as I; v, m, _ = I.baru(n); d = I.baca(open(I.berkas(n), encoding='utf-8').read()) if os.path.exists(I.berkas(n)) else None; print('  idenya    : %s' % (d['cerita'] if d and d['cerita'] else 'tidak ada, memakai kocokan atau kata cadangan')); print('  mirip     : %s' % ('%d persen dengan %s' % (100*v, m) if m else 'belum ada pembanding'))
     A = pandu.adegan_di(n); B = pandu.pengisi(n); K = [q[5] for q in A if q[5].get('besar')]; lulus = os.path.exists(n+'.lulus') and open(n+'.lulus', 'rb').read() == open(n, 'rb').read()
     print('  cek       : %s' % ('LULUS' if lulus else 'belum lulus untuk naskah yang sekarang')); print('  tata      : %s' % ('LULUS' if pandu.sudah(n, folder(n), 'tata') else 'belum lulus untuk naskah yang sekarang')); print('  kata      : %d dari %d masih bawaan' % (len(B), len(K))); print('  dunia     : %s' % ('; '.join(' '.join(str(q[5].get(x)) for x in ('tempat', 'cahaya', 'benda', 'aksi', 'kamera')) for q in A if q[2] == 'dunia') or 'tidak ada')); print('  ceritanya : %s' % ' | '.join(' '.join(filter(None, (q.get('kecil'), q['besar']))) for q in K))
 def dunia_(a):

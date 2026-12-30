@@ -27,7 +27,7 @@ def _panggung(c, s, papan=True):
     E.scale = (sk, sk, sk*(1.9 if te == 'gua' else 1.))   # langit gua lebih tinggi supaya kamera atas tidak menembusnya
     for o in lama ^ set(s.objects):
         if o.type == 'LIGHT': o.data.energy *= sk*sk*.55
-    l1 = lampu('AREA', (-4, -3.5, 9), 1500, q['ut'], 2.4, (0, 0, 0)); l1.visible_glossy = c.o.get('kamera') not in ('atas', 'elang') and papan is not False and 'awal' not in c.o; lampu('AREA', (5, 7.5, 6), 1500, q['bl'], 4, (0, 0, 0)); lampu('SPOT', (4.5, -7.5, 5), 900, q['ut'], .5, (0, -.5, 0), 70); lampu('AREA', (0, 0, 13), 620, '#ffffff', 6, (0, 0, 0)) if c.o.get('kamera') in ('atas', 'elang') or not papan else 0; return q
+    l1 = lampu('AREA', (-4, -3.5, 9), 1500, q['ut'], 2.4, (0, 0, 0)); l1.visible_glossy = c.o.get('kamera') not in ('atas', 'elang') and papan is not False and 'awal' not in c.o; l2 = lampu('AREA', (5, 7.5, 6), 1500, q['bl'], 4, (0, 0, 0)); l2.visible_glossy = l1.visible_glossy; lampu('SPOT', (4.5, -7.5, 5), 900, q['ut'], .5, (0, -.5, 0), 70); lampu('AREA', (0, 0, 13), 620, '#ffffff', 6, (0, 0, 0)) if c.o.get('kamera') in ('atas', 'elang') or not papan else 0; return q
 def _jalur(P, c, tm):
     """fokus(t): tempat yang harus dilihat kamera. Mengikuti buah yang sedang bergerak, lalu pindah halus ke buah berikutnya."""
     m = -1 if c.film.permainan['balik'] else 1; w0, w1 = tm(c.a), tm(c.z); E = [(t, np.array(titik(a)[:2])*m, np.array(titik(z)[:2])*m, i) for i, (t, a, z, _) in enumerate(P.ev)]; D = [e for e in E if w0-.02 < e[0] < w1+.02]; K = []
