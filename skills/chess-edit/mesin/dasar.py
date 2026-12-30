@@ -162,7 +162,7 @@ def lampu(tipe, lok, kuat, warna='#ffffff', ukur=.1, arah=None, sudut=45, **k):
     elif tipe == 'SUN': d.angle = ukur
     else: d.shadow_soft_size = ukur
     if tipe == 'SPOT': d.spot_size = math.radians(sudut); d.spot_blend = .6
-    o = taruh(d, lok)
+    o = taruh(d, lok); o.visible_camera = False
     if arah is not None: hadap(o, arah)
     return o
 def hadap(o, ke, miring=0.):

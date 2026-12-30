@@ -6,7 +6,13 @@ import random
 import numpy as np, chess
 from . import motif as MO, cerita as CE
 from . import rancang as R
+KAMERA_ = R.DUNIA['kamera']+('sumur', 'jungkir', 'susul', 'tegak', 'intip'); AKSI_ = R.DUNIA['aksi']+('seberang', 'muncul', 'goyah')
 PAPAN = ('papan_atas', 'papan_dekat', 'papan_kunci', 'laga', 'kurungan', 'putar')
+def _blok(a, b):
+    """Dua cerita lalu dua papan, terus begitu. Iramanya lain dari selang seling."""
+    a, b, o = list(a), list(b), []
+    while a or b: o += b[:2]+a[:2]; a, b = a[2:], b[2:]
+    return o
 def _kelompok(W, n, cap):
     """Bagi deret bobot jadi n kelompok berurutan. cap = kelonggaran tiap kelompok."""
     m = len(W); C = np.r_[0, np.cumsum(W)]; B = np.full((n+1, m+1), 1e9); P = np.zeros((n+1, m+1), int); B[0, 0] = 0
@@ -19,6 +25,11 @@ def _kelompok(W, n, cap):
     o = []; j = m
     for g in range(n, 0, -1): i = P[g, j]; o.append((i, j)); j = i
     return o[::-1]
+def _cocok(ka, b):
+    """Kamera dari atas cuma masuk akal kalau bendanya ada di tanah."""
+    return ka not in ('tegak', 'sumur') or any(' %s ' % q in b+' ' for q in ('ladang', 'lingkaran', 'barisan', 'ombak', 'tumpukan', 'busur'))
+def _terang(ca):
+    import re; return max(sum(int(h[i:i+2], 16)*w for i, w in ((1, .3), (3, .6), (5, .1))) for h in re.findall(r'#[0-9a-fA-F]{6}', ca)[:2])
 def _selang(a, b):
     """Selang seling dua daftar serata mungkin, urutan masing masing tetap. a didahulukan."""
     n = len(a)+len(b); o = []; x = y = 0
@@ -26,11 +37,14 @@ def _selang(a, b):
         if y >= len(b) or (x < len(a) and (x+.5)/len(a) <= (y+.5)/len(b)): o.append(a[x]); x += 1
         else: o.append(b[y]); y += 1
     return o
-def susun(peta, L, asal, tanda=None, kunci=None, fen=None, ciri=None, warna=None, benih=0, bahasa='en', lawan=None, hindari=()):
+def susun(peta, L, asal, tanda=None, kunci=None, fen=None, ciri=None, warna=None, benih=0, bahasa='en', lawan=None, hindari=(), ide=None):
+    """ide = hasil ide.baca: dunia, kata, rupa, dan tokoh buatan model. Tanpa ide memakai dunia dan kata cadangan."""
     rd = random.Random(benih); rng = np.random.default_rng(benih); H = R.kisah(L, asal, kunci, fen); H['lawan'] = lawan or H['lawan']; T = peta['lama']; K = [q for q in peta['ketukan'] if q <= T+.01]; E = np.array(peta['energi']); bi = np.array(peta['birama']); k = H['kunci']; per = float(np.median(np.diff(K))); x = 0 if bahasa == 'en' else 1
     if not 28 <= T <= 95: raise ValueError('Lagunya %.0f detik. Panjangkan dulu: python buat.py panjang lagu.mp3' % T)
     def naik(t): i = int(t*10); a = E[max(0, i-7):max(1, i)].mean() if i > 0 else 0; return float(E[i:i+5].mean()-a+.30*(np.min(np.abs(bi-t)) < .06)) if i < len(E) else 0.
-    M = MO.baca(L, H, fen); urut = [q for q, _ in M]; H['motif'] = M; A_ = CE.alur(urut, R.NAMA[H['jadi'] if False else H['buah']][x], bahasa); H['alur'] = A_['nama']
+    M = MO.baca(L, H, fen); urut = [q for q, _ in M]; H['motif'] = M; A_ = CE.alur(urut, R.NAMA[H['jadi'] if False else H['buah']][x], bahasa); H['alur'] = A_['nama']; ide = ide or {}; W0 = [dict(w) for w in ide.get('dunia', [])]; RP = dict(ide.get('rupa', {}))
+    if ide.get('kata', {}).get('buka'): A_ = dict(ide['kata'], sambung=(ide['kata']['sambung'] or [''])[0]); H['alur'] = 'sendiri'
+    irama = RP.get('irama', 'sedang'); awal = RP.get('awal', 'langit'); BK = dict(selang=rd.random() < .6, kilas=rd.random() < .4 and k > 3, ulang=rd.random() < .6, kurungan=rd.random() < .55, gagasan=rd.choice((0, 1, 1, 2)) if W0 else 9)
     # ---- bobot langkah: tokoh, makanan, dan skak dapat waktu lebih ----
     b = chess.Board(fen) if fen else chess.Board(); W = []; sifat = []
     for i, s in enumerate(L): m = b.parse_san(s); mk = b.is_capture(m); b.push(m); hr = i in H['gerak']; W.append(1.+1.3*hr+.8*mk+.6*b.is_check()); sifat.append((hr, mk, b.is_check()))
@@ -40,8 +54,10 @@ def susun(peta, L, asal, tanda=None, kunci=None, fen=None, ciri=None, warna=None
         d = dict(zip(R.DUNIA, MO.MOTIF[urut[i % len(urut)]][1])); sudah = lambda f, v: sum(q[list(R.DUNIA).index(f)] == v for q in lama_)
         for f in R.DUNIA:
             dl = [q[f] for q in DN]
-            if i >= len(urut) or d[f] in dl or sudah(f, d[f]): p = list(R.DUNIA[f]); rd.shuffle(p); d[f] = min(p, key=lambda q: dl.count(q)*9+sudah(f, q))
+            if i >= len(urut) or W0 or d[f] in dl or sudah(f, d[f]): p = list(R.DUNIA[f]); rd.shuffle(p); d[f] = min(p, key=lambda q: dl.count(q)*9+sudah(f, q))
         if d['tempat'] == 'perpustakaan' and d['benda'] in ('patung', 'mahkota'): d['benda'] = 'pasukan'
+        if W0:   # dunia buatan model: tempat, warna, dan bendanya tetap, aksi dan kameranya berganti tiap kali muncul lagi
+            w = W0[i % len(W0)]; d.update(w); pu = [q['kamera'] for q in DN[-3:]]; pa = [q['aksi'] for q in DN[-2:]]; d['kamera'] = rd.choice([q for q in KAMERA_ if q not in pu and _cocok(q, w['benda'])]); d['aksi'] = rd.choice([q for q in AKSI_ if q not in pa])
         DN.append(d); return d
     kand = []
     for i, m_ in enumerate(urut):
@@ -49,6 +65,8 @@ def susun(peta, L, asal, tanda=None, kunci=None, fen=None, ciri=None, warna=None
     kand += [(6+3*rd.random()+(3 if n in pakai else 0), n) for n in R.GAGASAN if n not in [q[1] for q in kand]]; U = []
     for _, n in sorted(kand):
         if n not in U and n != 'kurungan': U.append(n)
+    if W0:   # dunia sendiri didahulukan, adegan gagasan paling banyak dua dan bukan yang baru dipakai
+        U = [n for n in U if n not in pakai][:BK['gagasan']]
     akhir = k == len(L)-1; mat = 'mat' in urut or (H['penutup'] or {}).get('mat')
     C = sorted((q for q in K if (.52 if k > 5 else .40)*T <= q <= (.80 if k > 5 else .70)*T), key=lambda q: -(naik(q)-.5*abs(q/T-.66))); hasil = None
     for pc in C[:10]:
@@ -56,27 +74,31 @@ def susun(peta, L, asal, tanda=None, kunci=None, fen=None, ciri=None, warna=None
         if KA[0] > .02: KA[0] = 0.
         while T-KB[-1] > .5*per: KB.append(KB[-1]+per)
         if abs(KB[-1]-T) <= .6*per: KB[-1] = T
-        DN.clear(); [dunia_baru(i) for i in range(8)]; DN[0]['tempat'] = DN[0]['tempat'] if DN[0]['tempat'] in ('gurun', 'es', 'awan', 'angkasa', 'bawah_laut') else rd.choice(('gurun', 'es', 'awan')); DN[0]['cahaya'] = DN[0]['cahaya'] if DN[0]['cahaya'] in ('senja', 'emas', 'fajar') else rd.choice(('senja', 'emas', 'fajar'));   # gambar pertama harus terang dan berwarna
-        nA = max(4, round(pc/2.2)); bA = max(1, min(k, max(int(np.ceil(.56*nA)), int(np.ceil(k/5))))) if k else 1; g = None
+        DN.clear(); [dunia_baru(i) for i in range(8)]
+        if not W0: DN[0]['tempat'] = DN[0]['tempat'] if DN[0]['tempat'] in ('gurun', 'es', 'awan', 'angkasa', 'bawah_laut') else rd.choice(('gurun', 'es', 'awan'))
+        if not W0: DN[0]['cahaya'] = DN[0]['cahaya'] if DN[0]['cahaya'] in ('senja', 'emas', 'fajar') else rd.choice(('senja', 'emas', 'fajar'));   # gambar pertama harus terang dan berwarna
+        ay = dict(menanjak=lambda i, n: 1.25-.5*i/max(1, n-1), cepat=lambda i, n: (1.15, .8)[i % 2]).get(irama if W0 else '', lambda i, n: 1.); nA = max(4, round(pc/dict(cepat=1.95, sedang=2.2, lambat=2.3, menanjak=2.25)[irama if irama in ('cepat', 'sedang', 'lambat', 'menanjak') else 'sedang'])); bA = max(1, min(k, max(int(np.ceil(.56*nA)), int(np.ceil(k/5))))) if k else 1; g = None
         while bA <= nA-1 and k:
             g = _kelompok(W[:k], bA, [2.4]+[1.]*(bA-1))
             if g and all(j-i <= (9 if n == 0 else 6) for n, (i, j) in enumerate(g)): break
             bA += 1; g = None
         if k and not g: continue
-        g = g or [(0, 0)]; sA = nA-len(g); UU = list(U); tegang = next((n for n in UU if n in ('rantai', 'bola_kaca', 'bayangan', 'jatuh')), UU[0]); UU.remove(tegang); S1 = []
-        for i in range(max(0, sA-1)): S1.append(('G', UU.pop(0)) if i % 2 == rd.randint(0, 1) and len(UU) > 3 else ('M', None))
-        A = [('papan_atas', g[0])]+_selang([('M', None)]*0+S1, [('laga', q) for q in g[1:]])+([('G', tegang)] if sA > 0 else [])
+        g = g or [(0, 0)]; sA = nA-len(g); UU = list(U); tegang = next((n for n in UU if n in ('rantai', 'bola_kaca', 'bayangan', 'jatuh')), UU[0] if UU else None); (UU.remove(tegang) if tegang else None); S1 = []
+        for i in range(max(0, sA-1)): S1.append(('G', UU.pop(0)) if (i % 2 == rd.randint(0, 1) and len(UU) > 3 if not W0 else bool(UU) and i > 0 and rd.random() < .5) else ('M', None))
+        A = [('papan_atas', g[0])]+(_selang if BK['selang'] else _blok)(S1, [('laga', q) for q in g[1:]])+([('G', tegang) if tegang else ('M', None)] if sA > 0 else [])
+        if W0 and BK['kilas'] and sA > 2: A.insert(1, ('kilas', None)); A.remove(('M', None)) if ('M', None) in A[2:-1] else None
         # sesudah puncak
         sisa = list(range(k+1, len(L))); u_ = H['penutup']; pt = u_ is not None; r_ = sisa[:-1] if pt else sisa; wB = T-pc; Bt = [('kunci', None)]; pr = 2.5
-        nr = int(np.ceil(len(r_)/5)) if r_ else 0; gr = _kelompok([W[i] for i in r_], nr, [1.]*nr) if nr else []; wajib = 2.5*2+2.3*nr+(2.4 if pt else 0)+(2.4 if mat else 0)
-        lebih = wB-pr-wajib; ex = []; bl = [('ulang', None), ('G', 'gelombang' if 'gelombang' in UU else UU[0]), ('M', None), ('G2', None), ('M', None), ('G2', None), ('M', None)]
+        nr = int(np.ceil(len(r_)/5)) if r_ else 0; gr = _kelompok([W[i] for i in r_], nr, [1.]*nr) if nr else []; wajib = 2.5*2+2.3*nr+(2.4 if pt else 0)+(2.4 if mat and (BK['kurungan'] or not W0) else 0)
+        lebih = wB-pr-wajib; ex = []; bl = [('ulang', None), ('G', 'gelombang' if 'gelombang' in UU else UU[0]) if UU else ('M', None), ('M', None), ('G2', None), ('M', None), ('G2', None), ('M', None)]
+        if W0: bl = ([('ulang', None)] if BK['ulang'] else [])+[('G', UU[0]) if UU else ('M', None)]+[('M', None)]*8
         for e in bl:
             if lebih > 1.5: ex.append(e); lebih -= 2.2
-        Bt += [e for e in ex if e[0] == 'ulang']; ce = [e for e in ex if e[0] != 'ulang']; pp = [('laga', (r_[i], r_[j-1]+1)) for i, j in gr]+([('penutup', None)] if pt else [])+([('kurungan', None)] if mat else [])
+        Bt += [e for e in ex if e[0] == 'ulang']; ce = [e for e in ex if e[0] != 'ulang']; pp = [('laga', (r_[i], r_[j-1]+1)) for i, j in gr]+([('penutup', None)] if pt else [])+([('kurungan', None)] if mat and (BK['kurungan'] or not W0) else [])
         Bt += (_selang(pp, ce) if pp else ce)+[('tanya', None), ('putar', None)]
-        if mat and Bt[-3][0] == 'kurungan' and len(ce) > 1: i = max(i for i, e in enumerate(Bt) if e[0] in ('G', 'G2', 'M')); Bt[i], Bt[-3] = Bt[-3], Bt[i]
-        P_ = dict(kunci=2.4, papan_atas=2.5, putar=2.4, tanya=2.5, kurungan=2.3, ulang=2.2); lp = lambda e: P_.get(e[0], 1.9+.16*(e[1][1]-e[1][0]) if e[0] == 'laga' else 2.0); nm = lambda e: 'papan_kunci' if e[0] == 'kunci' else e[0]
-        a, z = R._bagi([(nm(e), 0, min(2.95, lp(e))) for e in A], KA, rng, naik), R._bagi([(nm(e), 0, min(2.95, lp(e))) for e in Bt], KB, rng, naik)
+        if mat and len(Bt) > 2 and Bt[-3][0] == 'kurungan' and len(ce) > 1: i = max(i for i, e in enumerate(Bt) if e[0] in ('G', 'G2', 'M')); Bt[i], Bt[-3] = Bt[-3], Bt[i]
+        P_ = dict(kilas=1.6, kunci=2.4, papan_atas=2.5, putar=2.4, tanya=2.5, kurungan=2.3, ulang=2.2); lp = lambda e: P_.get(e[0], 1.9+.16*(e[1][1]-e[1][0]) if e[0] == 'laga' else 2.0); nm = lambda e: 'papan_kunci' if e[0] == 'kunci' else e[0]
+        a, z = R._bagi([(nm(e), 0, min(2.95, max(1.45, lp(e)*ay(i, len(A))))) for i, e in enumerate(A)], KA, rng, naik), R._bagi([(nm(e), 0, min(2.95, lp(e))) for e in Bt], KB, rng, naik)
         if a and z: hasil = (pc, A+Bt, a+z[1:], len(A)); break
     if hasil is None: raise ValueError('Tidak ketemu susunan yang pas untuk partai dan lagu ini. Coba --benih lain, atau mulai dari tengah partai dengan --fen')
     pc, S, B, nA = hasil; D = [None]*len(L); tk = lambda p, q: [t for t in K if p-.01 <= t < q-.01]
@@ -99,38 +121,50 @@ def susun(peta, L, asal, tanda=None, kunci=None, fen=None, ciri=None, warna=None
     for q in DN: q['cahaya'] = pp_(q['cahaya'])
     def kata(o, q): kc, bs = q; o.update({n: v for n, v in (('kecil', kc), ('besar', bs)) if v})
     def sudut(I):
-        n = len(I); hr, mk, sk = sifat[I[-1]]; p = ['atas', 'elang'] if n >= 4 else ['elang', 'orbit', 'sisi', 'atas'] if n > 1 else ['sambar', 'kejar', 'sisi'] if hr and mk else ['kejar', 'rendah', 'sambar'] if hr else ['sisi', 'rendah', 'orbit'] if mk or sk else ['orbit', 'rendah', 'elang', 'sisi']; p = [q for q in p if q not in lalu[-2:]] or p; q = p[0] if rd.random() < .7 else rd.choice(p); lalu.append(q); return q
-    lt = [i for i in range(nA) if S[i][0] in ('M', 'G')]
+        n = len(I); hr, mk, sk = sifat[I[-1]]; p = ['atas', 'elang'] if n >= 4 else ['elang', 'orbit', 'sisi', 'atas'] if n > 1 else ['sambar', 'kejar', 'sisi'] if hr and mk else ['kejar', 'rendah', 'sambar'] if hr else ['sisi', 'rendah', 'orbit'] if mk or sk else ['orbit', 'rendah', 'elang', 'sisi']; p += (['mahkota', 'siluet', 'pusar'] if n < 4 else ['pusar']) if W0 else []; rd.shuffle(p) if W0 else None; p = [q for q in p if q not in lalu[-2:]] or p; q = p[0] if W0 or rd.random() < .7 else rd.choice(p); lalu.append(q); return q
+    lt = [i for i in range(nA) if S[i][0] in ('M', 'G')]; bw = lambda q: {'benda': q['benda']} if W0 else {}; D0a = {'awal': awal} if awal != 'langit' else {}
+    if W0: ur = max(range(len(W0)), key=lambda i: _terang(W0[i]['cahaya'])); D0 = dict(D0, **W0[ur])
+    def akibat(q):
+        """Sesudah puncak, benda di dunia yang sama ikut berubah nasibnya."""
+        from . import kosakata as KO; H_ = KO.baca(q['benda'], ide.get('bentuk', {})); g_ = rd.choice(('runtuh', 'pecah', 'naik')); [h.update(gerak=g_) for h in H_ if h['susun'] not in ('hujan',)]; return KO.tulis(H_)
     for i, e in enumerate(S):
         n, v = e; p, q = B[i], B[i+1]; w = tk(p, q); o = {}; pukul = lambda a=.3, z=.45: round(max([t for t in w if p+a <= t <= q-z] or [t for t in w if t > p+.2] or [p+.5*(q-p)], key=naik), 2)
-        if n == 'papan_atas': o.update(tempat=D0['tempat'], cahaya=D0['cahaya']); kata(o, A_['buka'][0]); f = 'papan_atas'
-        elif n == 'putar': o.update(tempat=D0['tempat'], cahaya=D0['cahaya'], kecil=A_['sambung']); f = 'putar'
+        if n == 'papan_atas': o.update(tempat=D0['tempat'], cahaya=D0['cahaya'], **bw(D0), **D0a); kata(o, A_['buka'][0]); f = 'papan_atas'
+        elif n == 'putar': o.update(tempat=D0['tempat'], cahaya=D0['cahaya'], **bw(D0), **D0a, kecil=A_['sambung']); f = 'putar'
         elif n in ('M', 'tanya'):
-            idn += 1; kini = DN[idn % len(DN)] if idn < len(DN) else dunia_baru(idn); kini['cahaya'] = pp_(kini['cahaya']); o.update(kini); f = 'dunia'; pakai.add(tuple(kini.values()))
-            if o['aksi'] == 'hantam': o['pukul'] = pukul(.35, max(.45, q-p-1.05))   # jatuh cepat, jangan biarkan layar kosong menunggu
+            idn += 1; kini = DN[idn % len(DN)] if idn < len(DN) else dunia_baru(idn)
+            if W0 and n == 'tanya' and (kini['tempat'], kini['benda']) == (D0['tempat'], D0['benda']): idn += 1; kini = DN[idn % len(DN)] if idn < len(DN) else dunia_baru(idn)   # jangan sama dengan pembuka yang langsung menyusul
+            kini['cahaya'] = pp_(kini['cahaya']); o.update({q: kini[q] for q in R.DUNIA}); f = 'dunia'; pakai.add(tuple(kini.values()))
+            if W0 and i >= nA and rd.random() < .7: o['benda'] = akibat(o)
+            if W0 and any(' %s' % q in o['benda'] for q in ('pecah', 'runtuh')) and o['aksi'] not in ('hantam', 'goyah'): o['pukul'] = pukul(.4, .8)
+            if o['aksi'] in ('hantam', 'goyah'): o['pukul'] = pukul(.35, max(.45, q-p-1.05))   # jatuh cepat, jangan biarkan layar kosong menunggu
         elif n in ('G', 'G2'):
             if n == 'G2': v = next((u for u in UU if u not in [r[0] for r in O] and ('G', u) not in S), 'kota')
             f = v; (o.update(pukul=pukul()) if v in R.PUKUL else None)
-        elif n == 'laga': o.update(tempat=kini['tempat'], cahaya=kini['cahaya'], kamera=sudut(list(range(*v)))); f = 'laga'
+        elif n == 'laga': o.update(tempat=kini['tempat'], cahaya=kini['cahaya'], **bw(kini), kamera=sudut(list(range(*v)))); f = 'laga'
         elif n == 'kunci':
-            t_ = ('CHECKMATE', 'SKAKMAT')[x] if H['mat'] else ('THE FORK', 'GARPU')[x] if len(H['ke']) > 1 else ('CHECK', 'SKAK')[x] if H['skakkunci'] else ('THE MOVE', 'INI DIA')[x]; idn += 1; kini = DN[idn % len(DN)]; o.update(besar=t_, pukul=round(D[k], 2), tempat=kini['tempat'], cahaya=kini['cahaya'])
+            t_ = ('CHECKMATE', 'SKAKMAT')[x] if H['mat'] else ('THE FORK', 'GARPU')[x] if len(H['ke']) > 1 else ('CHECK', 'SKAK')[x] if H['skakkunci'] else ('THE MOVE', 'INI DIA')[x]; idn += 1; kini = DN[idn % len(DN)]; o.update(besar=t_, pukul=round(D[k], 2), tempat=kini['tempat'], cahaya=kini['cahaya'], **bw(kini))
             if H['ke'] and not H['mat']: o['ke'] = ' '.join(H['ke']); f = 'papan_kunci'
-            else: o['kamera'] = 'sambar' if sifat[k][1] else 'kejar'; lalu.append(o['kamera']); f = 'laga'
+            else: o['kamera'] = rd.choice(('sambar', 'kejar', 'rendah', 'orbit')) if W0 else 'sambar' if sifat[k][1] else 'kejar'; lalu.append(o['kamera']); f = 'laga'
             if f == 'papan_kunci' and tanda and tanda.get(k): o['tanda'] = tanda[k]
-        elif n == 'ulang': c = [t for t in w if p+.7 <= t <= q-.6]; o.update(tempat=kini['tempat'], cahaya=kini['cahaya'], kamera=rd.choice([s for s in ('sisi', 'orbit', 'rendah') if s not in lalu[-1:]]), ulang=k+1, pukul=round(c[0] if c else p+.55*(q-p), 2)); f = 'laga'
-        elif n == 'penutup': u = H['penutup']; o.update(ikut=u['asal'], besar=(('CHECKMATE', 'SKAKMAT') if u['mat'] else ('CHECK', 'SKAK'))[x], pukul=round(D[-1], 2), ke=u['raja'], tempat=kini['tempat'], cahaya=kini['cahaya']); f = 'papan_kunci'
-        elif n == 'kurungan': c = [t for t in w if t >= max(p, D[-1]+.1)]; o.update(pukul=round(c[0] if c else p+.1, 2), tempat=kini['tempat'], cahaya=kini['cahaya']); f = 'kurungan'
+        elif n == 'ulang': c = [t for t in w if p+.7 <= t <= q-.6]; o.update(tempat=kini['tempat'], cahaya=kini['cahaya'], **bw(kini), kamera=rd.choice([s for s in ('sisi', 'orbit', 'rendah')+(('siluet', 'pusar') if W0 else ()) if s not in lalu[-1:]]), ulang=k+1, pukul=round(c[0] if c else p+.55*(q-p), 2)); f = 'laga'
+        elif n == 'kilas': c = [t for t in w if p+.5 <= t <= q-.4]; o.update(tempat=DN[2 % len(DN)]['tempat'], cahaya=DN[2 % len(DN)]['cahaya'], **bw(DN[2 % len(DN)]), kamera=rd.choice(('siluet', 'rendah', 'sambar')), ulang=k+1, pukul=round(c[0] if c else p+.5*(q-p), 2)); f = 'laga'
+        elif n == 'penutup':
+            if W0 and kini is DN[idn % len(DN)] and not any(q[0] in ('M', 'G', 'G2') for q in S[nA+1:i]): idn += 1; kini = DN[idn % len(DN)]
+            u = H['penutup']; o.update(ikut=u['asal'], besar=(('CHECKMATE', 'SKAKMAT') if u['mat'] else ('CHECK', 'SKAK'))[x], pukul=round(D[-1], 2), ke=u['raja'], tempat=kini['tempat'], cahaya=kini['cahaya'], **bw(kini)); f = 'papan_kunci'
+        elif n == 'kurungan': c = [t for t in w if t >= max(p, D[-1]+.1)]; o.update(pukul=round(c[0] if c else p+.1, 2), tempat=kini['tempat'], cahaya=kini['cahaya'], **bw(kini)); f = 'kurungan'
         if n in ('M', 'G', 'G2'):
             if i == lt[-1] if i < nA and lt else False: kata(o, A_['tegang'][0])
             elif i < nA and naikk: kata(o, naikk.pop(0))
             elif i >= nA and balik: kata(o, balik.pop(0))
+        elif W0 and i > nA and n in ('laga', 'ulang', 'kurungan') and balik and len(balik) > sum(q[0] in ('M', 'G', 'G2') for q in S[i:]): kata(o, balik.pop(0))   # babak akhir pendek: kata pembalikannya ikut di papan
         if n == 'tanya': kata(o, A_['tanya'][0])
         if n == 'laga' and i and S[i-1][0] in ('M', 'G', 'G2') and rd.random() < .55: o['masuk'] = rd.choice(['kiri', 'kanan', 'atas', 'bawah'])
         elif n in ('M', 'G', 'G2') and i and rd.random() < .4: o['masuk'] = R.SAPU.get(f, 'kiri')
         if f in ('dunia', 'kota', 'terbalik', 'tangga', 'domino', 'jatuh', 'gelombang', 'rantai', 'bayangan') and rd.random() < .4: o['balik'] = True
         O.append((f, round(p, 2), round(q, 2), o))
-    ciri = ciri or rd.choice(dict(p=['syal', 'lentera', 'panji'], n=['jubah', 'lentera', 'syal'], b=['jubah', 'lentera'], r=['panji', 'syal'], q=['jubah', 'lentera'], k=['jubah', 'panji'])[H['buah']]); warna = warna or rd.choice(['#d3141a', '#1f6fe0', '#e08a12', '#12a37a', '#8a2be0'])
-    return dict(tokoh=dict(buah=H['buah'], sisi=H['sisi'], ciri=ciri, warna=warna, lawan=H['lawan'], jadi=H['jadi']), langkah=L, detik=[round(q, 2) for q in D], asal=asal, fen=fen, tanda=tanda or {}, adegan=O, lama=round(B[-1], 2), puncak=round(pc, 2), kisah=H, putaran=True)
+    ciri = ciri or ide.get('tokoh', {}).get('ciri') or rd.choice(dict(p=['syal', 'lentera', 'panji'], n=['jubah', 'lentera', 'syal'], b=['jubah', 'lentera'], r=['panji', 'syal'], q=['jubah', 'lentera'], k=['jubah', 'panji'])[H['buah']]); warna = warna or ide.get('tokoh', {}).get('warna') or rd.choice(['#d3141a', '#1f6fe0', '#e08a12', '#12a37a', '#8a2be0'])
+    return dict(tokoh=dict(buah=H['buah'], sisi=H['sisi'], ciri=ciri, warna=warna, lawan=H['lawan'], jadi=H['jadi']), langkah=L, detik=[round(q, 2) for q in D], asal=asal, fen=fen, tanda=tanda or {}, adegan=O, lama=round(B[-1], 2), puncak=round(pc, 2), kisah=H, putaran=True, rupa={q: RP[q] for q in ('buah', 'huruf', 'gaya') if RP.get(q)}, bentuk={n: v for n, v in ide.get('bentuk', {}).items() if any(n in str(o.get('benda', '')).split() for *_, o in O)}, cerita=ide.get('cerita', ''))
 def periksa_catur(adegan, langkah, detik, lama):
     """Langkah yang jatuh saat papan tidak tampil, bagian waktu di papan, dan putaran. adegan = [(nama, dari, sampai, pilihan)]."""
     M = []; pp = [(n, a, z, o) for n, a, z, o in adegan if n in PAPAN]; tampil = [(a, z) for n, a, z, o in pp if n not in ('putar', 'kurungan') and not o.get('ulang')]
@@ -139,5 +173,5 @@ def periksa_catur(adegan, langkah, detik, lama):
     bg = sum(z-a for _, a, z, _ in pp)/lama
     if bg < .42: M.append('Papan caturnya cuma tampil %d persen. Paling sedikit 42' % (100*bg))
     a, z = adegan[0], adegan[-1]
-    if a[0] != 'papan_atas' or z[0] != 'putar' or any(a[3].get(q) != z[3].get(q) for q in ('tempat', 'cahaya')): M.append('Ujungnya tidak menyambung. Adegan pertama harus papan_atas dan terakhir putar, dengan tempat dan cahaya yang sama')
+    if a[0] != 'papan_atas' or z[0] != 'putar' or any(a[3].get(q) != z[3].get(q) for q in ('tempat', 'cahaya', 'benda', 'awal')): M.append('Ujungnya tidak menyambung. Adegan pertama harus papan_atas dan terakhir putar, dengan tempat, cahaya, benda, dan awal yang sama')
     return M, bg

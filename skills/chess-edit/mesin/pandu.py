@@ -6,17 +6,24 @@ def _baca(p, d):
     try: return json.load(open(p, encoding='utf-8'))
     except (OSError, ValueError): return d
 def _tulis(p, d): os.makedirs(os.path.dirname(p), exist_ok=True); json.dump(d, open(p, 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
-KEMAMPUAN = os.path.join(DIR, 'kerja', 'kemampuan.json'); RIWAYAT = os.path.join(DIR, 'kerja', 'riwayat.json')
+KEMAMPUAN = os.path.join(DIR, 'kerja', 'kemampuan.json')
+def riwayat():
+    from . import ide; return _baca(ide.riwayat(), [])
 def cap(naskah): return hashlib.sha1(open(naskah, 'rb').read()).hexdigest()[:12]
 def catat(naskah, kerja, apa, nilai=True): p = os.path.join(kerja, 'jalan.json'); d = _baca(p, {}); d[apa] = cap(naskah) if nilai is True else nilai; _tulis(p, d)
 def sudah(naskah, kerja, apa): return _baca(os.path.join(kerja, 'jalan.json'), {}).get(apa) == cap(naskah)
 
 # ---------- riwayat: supaya video berikutnya tidak mengulang ----------
 def hindari(naskah=None):
-    n = os.path.basename(naskah) if naskah else None; return [tuple(q) if isinstance(q, list) else q for r in _baca(RIWAYAT, [])[-4:] if os.path.basename(r['naskah']) != n for q in r['adegan']]
-def ingat(naskah, ttd, partai=None): d = [r for r in _baca(RIWAYAT, []) if os.path.basename(r['naskah']) != os.path.basename(naskah)]; d.append(dict(naskah=os.path.basename(naskah), partai=partai, adegan=[q for q in ttd if q not in ('papan_atas', 'papan_dekat', 'papan_kunci', 'laga', 'kurungan', 'putar', 'rebah')])); _tulis(RIWAYAT, d[-30:])
+    n = os.path.basename(naskah) if naskah else None; return [tuple(q) if isinstance(q, list) else q for r in riwayat()[-4:] if os.path.basename(r['naskah']) != n for q in r.get('adegan', [])]
+def ingat(naskah, ttd, partai=None):
+    from . import ide; ide.ingat(naskah, partai, [q for q in ttd if q not in ('papan_atas', 'papan_dekat', 'papan_kunci', 'laga', 'kurungan', 'putar', 'rebah')])
 
 # ---------- kata ----------
+def bentuk_di(naskah):
+    for n in ast.parse(open(naskah, encoding='utf-8').read()).body:
+        if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Attribute) and n.targets[0].attr == 'bentuk': return ast.literal_eval(n.value)
+    return {}
 def adegan_di(naskah):
     """[(nomor baris, nama adegan, dari, sampai, dict pilihan)] dari baris D.xxx(film, ...) di naskah."""
     s = open(naskah, encoding='utf-8').read(); R = []
@@ -48,9 +55,11 @@ def ubah(naskah, nomor, _adegan=None, **baru):
         if v == '': o.pop(k, None)
         elif v is not None: o[k] = v
     if n == 'dunia':
-        from . import adegan, gagasan as G
-        for k, D_ in dict(tempat=G.TEMPAT, cahaya=G.CAHAYA, benda=G.BENDA, aksi=G.AKSI, kamera=G.KAMERA).items():
+        from . import adegan, gagasan as G, kosakata as KO
+        for k, D_ in dict(tempat=G.TEMPAT, aksi=G.AKSI, kamera=G.KAMERA).items():
             if k in o: G._cek(k, o[k], D_)
+        if 'cahaya' in o: G._cahaya(o['cahaya'])
+        if 'benda' in o and o['benda'] not in G.BENDA: o['benda'] = KO.tulis(KO.baca(o['benda'], bentuk_di(naskah)))
     s = open(naskah, encoding='utf-8').read().split('\n'); s[l0-1:l1] = ['D.%s(film, %.2f, %.2f%s)' % (n, a, z, ''.join(', %s=%r' % q for q in o.items()))]; open(naskah, 'w', encoding='utf-8').write('\n'.join(s)); return s[l0-1]
 
 # ---------- mata: menguji apakah model yang menjalankan ini benar benar bisa melihat gambar ----------
@@ -102,16 +111,21 @@ def lanjut(naskah, kerja_dari, cek):
     if not k.get('siap'): return _kotak('LANGKAH 1 dari 9. Periksa pemasangan. Jalankan:', 'python buat.py siap')
     if 'mata' not in k: return _kotak('LANGKAH 2 dari 9. Uji apakah kamu bisa melihat gambar. Jalankan:', 'python buat.py mata')
     if not naskah or not os.path.exists(naskah):
-        n = naskah or 'judul.py'; return _kotak('LANGKAH 3 dari 9. Buat naskah dan gambarnya sekaligus, 5 sampai 15 menit. Ganti yang di dalam kurung siku lalu jalankan:', 'python buat.py otomatis %s --lagu [berkas lagu]' % n, '', 'Partainya dipilihkan. Pengguna punya partai sendiri? Tambahkan: --pgn "[partai]"', 'Mau partai terkenal? Lihat: python buat.py partai   lalu tambahkan: --partai [nama]', 'Lagunya lebih dari 95 detik? Jalankan dulu: python buat.py bagian [berkas lagu]', 'Perintahnya terputus? Jalankan lagi perintah yang sama, ia melanjutkan.')
+        from . import ide as I; n = naskah or 'judul.py'; B = I.bahan(n); p = I.berkas(n)
+        if not B or not os.path.exists(p): return _kotak('LANGKAH 3 dari 9. Minta lembar ide. Ganti yang di dalam kurung siku lalu jalankan:', 'python buat.py ide %s --lagu [berkas lagu]' % n, '', 'Partainya dipilihkan. Pengguna punya partai sendiri? Tambahkan: --pgn "[partai]"', 'Mau partai terkenal? Lihat: python buat.py partai   lalu tambahkan: --partai [nama]', 'Lagunya lebih dari 95 detik? Jalankan dulu: python buat.py bagian [berkas lagu]')
+        d = I.baca(open(p, encoding='utf-8').read()); M, _ = I.periksa(d, B, n, B.get('bahasa') or 'en')
+        if not d['dunia'] and not d['cerita']: print(open(p, encoding='utf-8').read())
+        if M: [print('  BAIKI: '+q) for q in M]; return _kotak('LANGKAH 4 dari 9. Karang ide BARU di lembar itu. Ini satu satunya bagian yang harus dari kepalamu sendiri.', 'Buka %s, isi yang kosong, simpan. Tidak punya editor? Tulis per baris lewat perintah, boleh beberapa sekaligus:' % p, 'python buat.py ide %s "cerita: ..." "dunia 1: ..." "buka: ..."' % n, 'Daftar kata untuk dunia: python buat.py benda', 'Buntu? Minta bahan lain: python buat.py ide %s baru' % n, 'Sesudah itu periksa:', 'python buat.py ide %s periksa' % n)
+        return _kotak('LANGKAH 5 dari 9. Idenya lulus. Buat naskah dan gambarnya sekaligus, 5 sampai 15 menit. Jalankan:', 'python buat.py otomatis '+n, 'Perintahnya terputus? Jalankan lagi perintah yang sama, ia melanjutkan.')
     K = kerja_dari(naskah); d = _baca(os.path.join(K, 'jalan.json'), {})
-    if not cek(): return _kotak('LANGKAH 4 dari 9. Baiki yang bertanda BAIKI di atas, lalu jalankan lagi:', *(['python buat.py lanjut '+naskah, 'Tidak bisa memperbaikinya? Kembali ke versi terakhir yang lulus:', 'python buat.py pulih '+naskah] if os.path.exists(naskah+'.lulus') else ['python buat.py lanjut '+naskah]))
+    if not cek(): return _kotak('LANGKAH 5 dari 9. Baiki yang bertanda BAIKI di atas, lalu jalankan lagi:', *(['python buat.py lanjut '+naskah, 'Tidak bisa memperbaikinya? Kembali ke versi terakhir yang lulus:', 'python buat.py pulih '+naskah] if os.path.exists(naskah+'.lulus') else ['python buat.py lanjut '+naskah]))
     B = pengisi(naskah)
     if len(B) > 2 and not d.get('cerita'):
-        print(); daftar_kata(naskah); return _kotak('LANGKAH 5 dari 9. Tulis ceritamu. %d adegan masih memakai kata bawaan. Untuk tiap nomor jalankan:' % len(B), 'python buat.py kata %s %d --kecil "kata sambung" --besar "KATA UTAMA"' % (naskah, B[0]), 'besar paling banyak 12 huruf. Dibaca berurutan harus jadi satu cerita, dan kata terakhir menyambung ke kata pertama.', 'Cerita bawaannya sudah utuh. Kalau kamu tidak yakin bisa lebih baik, pakai apa adanya:', 'python buat.py kata %s setuju' % naskah)
+        print(); daftar_kata(naskah); return _kotak('LANGKAH 6 dari 9. %d adegan masih memakai kata cadangan, jadi videonya terasa sama dengan video lain. Untuk tiap nomor jalankan:' % len(B), 'python buat.py kata %s %d --kecil "kata sambung" --besar "KATA UTAMA"' % (naskah, B[0]), 'besar paling banyak 12 huruf. Dibaca berurutan harus jadi satu cerita, dan kata terakhir menyambung ke kata pertama.', 'Hanya kalau pengguna sendiri bilang kata cadangannya boleh: python buat.py kata %s setuju' % naskah)
     if not sudah(naskah, K, 'tata'): return _kotak('LANGKAH 6 dari 9. Periksa dan baiki tata letak otomatis, 1 sampai 4 menit. Jalankan:', 'python buat.py baiki '+naskah)
     if not sudah(naskah, K, 'lihat'): return _kotak('LANGKAH 7 dari 9. Gambar tiap adegan, 3 sampai 5 menit. Jalankan:', 'python buat.py lembar '+naskah, 'Kalau hasilnya BAIKI, dibaiki otomatis dengan: python buat.py otomatis '+naskah)
     if not sudah(naskah, K, 'coba'):
-        L = ['Kirim ke pengguna: berkas %s, semua kata di layar berurutan, dan cerita dalam dua kalimat.' % os.path.join(K, 'lembar.png')]
+        L = ['Kirim ke pengguna: berkas %s, semua kata di layar berurutan, cerita dalam dua kalimat, dan apa yang belum pernah ada di video sebelumnya.' % os.path.join(K, 'lembar.png')]
         if k['mata']: L.insert(0, 'Buka lembar.png dan periksa sendiri dengan daftar "Mata" di SKILL.md.')
         else: L.append('Katakan terus terang bahwa kamu tidak bisa melihat gambarnya dan hanya memeriksa dengan angka.')
         if d.get('sisa'): L.append('Sebutkan juga yang belum mulus: '+d['sisa'])
@@ -135,6 +149,6 @@ def peringkat(pgn, fen=None):
 def koleksi(): return _baca(os.path.join(DIR, 'partai.json'), [])
 def partai_():
     """Partai siap pakai, langkahnya sudah diperiksa sah."""
-    dp = {r.get('partai') for r in _baca(RIWAYAT, [])}
+    dp = {r.get('partai') for r in riwayat()}
     for q in koleksi(): print('%-14s %s%s\n               %s. %d langkah, tokoh di %s' % (q['nama'], q['judul'], '  (sudah pernah dipakai)' if q['nama'] in dp else '', q['inti'], len(q['langkah'].split()), q['asal']))
-    print('\nPakai: python buat.py otomatis judul.py --lagu lagu.mp3 --partai '+(koleksi() or [dict(nama='nama')])[0]['nama'])
+    print('\nPakai: python buat.py ide judul.py --lagu lagu.mp3 --partai '+(koleksi() or [dict(nama='nama')])[0]['nama'])

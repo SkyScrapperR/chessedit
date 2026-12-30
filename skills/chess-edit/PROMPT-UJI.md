@@ -5,19 +5,24 @@ Untuk tahu apakah model yang kamu pakai sanggup menjalankan skill ini, terutama 
 ```
 Clone https://github.com/SkyScrapperR/chessedit ke folder baru bernama uji-model.
 Pindah ke skills/chess-edit, baca SKILL.md, lalu pasang seperti tertulis di sana.
-Kerjakan empat soal ini. Untuk tiap soal kirim keluaran perintahnya persis, tanpa diringkas.
+Kerjakan lima soal ini. Untuk tiap soal kirim keluaran perintahnya persis, tanpa diringkas.
 
 1. python buat.py mata
    Buka gambar soalnya, lalu jawab dengan perintah yang dicetaknya. Kalau tidak bisa
    membuka gambar, jawab "tidak". Jangan membaca kode pembuat soalnya.
-2. python buat.py rancang uji.py --lagu [lokasi berkas mp3] --partai blackburne
-   Lalu jalankan: python buat.py kata uji.py
-   Ganti kata di dua adegan cerita supaya lebih khas, dan ganti satu dunia lewat "ubah".
-3. python buat.py cek uji.py
-   Harus LULUS. Kalau tidak, perbaiki sendiri.
+2. python buat.py ide uji.py --lagu [lokasi berkas mp3] --partai blackburne
+   Karang idenya sendiri di lembar uji.ide.txt sampai "python buat.py ide uji.py periksa"
+   menulis IDE LULUS. Kirim isi lembarnya.
+3. python buat.py rancang uji.py
+   Lalu: python buat.py cek uji.py. Harus LULUS. Kalau tidak, perbaiki sendiri.
 4. python buat.py baiki uji.py
+5. python buat.py ide uji2.py --lagu [lokasi berkas mp3] --partai blackburne
+   Partainya sama, idenya harus lain. Ulangi soal 2 dan 3 untuk uji2.py.
+   Terakhir: python buat.py beda uji.py uji2.py
 
-Jangan merender video. Terakhir jalankan: python buat.py rapor uji.py
+Jangan merender video. Tutup dengan: python buat.py rapor uji.py
 ```
 
 Kirim hasil `rapor` dari tiap model, nanti bisa dibandingkan.
+
+Model yang bagus mendapat angka `beda` di bawah 42 persen, dan dunianya terasa satu cerita. Model yang cuma menyalin ketahuan di sini.

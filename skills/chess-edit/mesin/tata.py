@@ -23,7 +23,7 @@ def periksa(film, i):
     segarkan(); B._HIDUP.clear(); B._BT.clear(); a, z, fn = film.bd[i]; s = bersih(); gerak = fn(s); s.render.resolution_x, s.render.resolution_y = 540, int(540*film.rasio[1]/film.rasio[0]); k = s.camera; M = {}; kam = []; H = [o for o in s.objects if o.get('tokoh')]; muncul = {}; L = z-a
     kali = {}
     def catat(q, t): M.setdefault(q, t); kali[q] = kali.get(q, 0)+1
-    for u in (.12, .3, .5, .7, .9):
+    for u in (.12, .3, .5, .7, .9, .2, .4, .6, .8):
         t = a+L*u; gerak(t); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); kam.append(np.array([*k.location, *(5*q for q in k.rotation_euler)]))
         for o in s.objects:
             if o.type != 'FONT' or o.matrix_world.to_scale().x < .9*o.get('ukur', 1.): continue

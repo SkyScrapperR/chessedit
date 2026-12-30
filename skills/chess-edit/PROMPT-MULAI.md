@@ -12,6 +12,8 @@ Bahasa di layar: Inggris
 
 Ulangi "python buat.py lanjut video.py" dan kerjakan tepat satu langkah yang dicetaknya,
 sampai tertulis SELESAI. Jangan melompati langkah, jangan menulis kode sendiri.
+Di langkah lembar ide, karang ide yang benar benar baru untuk partai ini. Jangan meniru contoh,
+video lama, atau edit orang lain. Buang dua ide pertama yang muncul, pakai yang ketiga.
 Saat ia menulis BERHENTI atau TUNGGU, kirim yang diminta dan tunggu jawabanku.
 Jangan bilang selesai kalau belum tertulis LULUS atau SELESAI. Kalau kamu tidak bisa melihat gambar, bilang.
 ```

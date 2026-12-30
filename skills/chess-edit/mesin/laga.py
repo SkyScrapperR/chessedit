@@ -5,15 +5,23 @@ from .gagasan import _tempat, _cek, _tetap, _lensa, _papan, _ketuk
 from .adegan import _bebas, _ikut
 from . import adegan as _D
 import chess
-SUDUT = dict(kejar='rendah di belakang buah yang bergerak', orbit='memutari pusat kejadian', elang='tinggi miring, papan utuh terlihat', atas='tegak lurus dari atas, paling mudah dibaca, untuk banyak langkah', rendah='setinggi mata buah, memandang sepanjang papan', sisi='dari samping papan', sambar='menukik dari langit ke petak tujuan')
+SUDUT = dict(kejar='rendah di belakang buah yang bergerak', orbit='memutari pusat kejadian', elang='tinggi miring, papan utuh terlihat', atas='tegak lurus dari atas, paling mudah dibaca, untuk banyak langkah', rendah='setinggi mata buah, memandang sepanjang papan', sisi='dari samping papan', sambar='menukik dari langit ke petak tujuan', mahkota='dari balik bahu raja lawan', siluet='jauh dan rendah dengan lensa panjang, buah jadi bayangan', pusar='berputar turun mengitari papan')
+def _luar(be, c):
+    """Gugus yang sama dengan dunia ceritanya, disesuaikan supaya tidak menutupi papan."""
+    from . import kosakata as KO; H = KO.baca(be, getattr(c.film, 'bentuk', {}))
+    for d in H:
+        if d['susun'] in ('lingkaran', 'busur', 'dua', 'lorong', 'undakan', 'tumpukan'): d['ukuran'] = {'mungil': 'kecil', 'kecil': 'sedang', 'sedang': 'besar'}.get(d['ukuran'], d['ukuran'])
+    return H
 def _panggung(c, s, papan=True):
     """Lingkungan di sekeliling papan. Tanpa tempat= memakai katedral malam."""
     te, ca = c.o.get('tempat'), c.o.get('cahaya')
     if not te: suasana_papan(s); return dict(ut='#ffe3bd', bl='#7fa8ff', polos=True)
-    te = _cek('tempat', te, TEMPAT); ca = _cek('cahaya', ca or 'malam', CAHAYA); lama = set(s.objects); sk = 2.1; E = kosong((0, 0, -.32)); q = _tempat(c, s, te, ca, np.random.RandomState(_tetap((te, ca))), 1, luas=6.4/sk, inti=False, kabut={'atas': .10, 'elang': .22}.get(c.o.get('kamera'), .34 if papan else .12))
+    te = _cek('tempat', te, TEMPAT); ca = ca or 'malam'; lama = set(s.objects); sk = 2.1; E = kosong((0, 0, -.32)); q = _tempat(c, s, te, ca, np.random.RandomState(_tetap((te, ca))), 1, luas=6.4/sk, inti=False, kabut={'atas': .10, 'elang': .22}.get(c.o.get('kamera'), .34 if papan else .12)); be = c.o.get('benda')
+    if be and be not in BENDA:   # benda ciptaan sendiri berdiri di sekeliling papan
+        from .cipta import sebar; sebar(_luar(be, c), getattr(c.film, 'bentuk', {}), q['ut'], q['bl'], q['f'], np.random.RandomState(_tetap(be)), c.m, *((99., 0., 0.) if c.a < .01 or c.z > c.film.lama-.05 else (c.pukul if c.pukul is not None else c.a+.4*(c.z-c.a), c.a, c.z)), list(c.K), 6.2, papan=True, tetap=c.a < .01 or c.z > c.film.lama-.05)
     for o in [o for o in s.objects if o not in lama and o is not E and o.parent is None]:
         o.parent = E; n = o.name.split('.')[0]
-        if n in ('medan', 'tanah', 'langit', 'langitgua', 'debu', 'berkas', 'hujan', 'daun') or o.type == 'LIGHT': continue
+        if n in ('cipta', 'dinding', 'medan', 'tanah', 'langit', 'langitgua', 'debu', 'berkas', 'hujan', 'daun') or o.type == 'LIGHT': continue
         if abs(o.location.x*sk) < 5.3 and abs(o.location.y*sk) < 5.6: o.hide_render = True
         elif o.location.y*sk < -4 and abs(o.location.x*sk) < 9: o.hide_render = True
     E.scale = (sk, sk, sk*(1.9 if te == 'gua' else 1.))   # langit gua lebih tinggi supaya kamera atas tidak menembusnya
@@ -51,7 +59,7 @@ def _aksi(c, P, D, L, atas):
         if b4 and not c.o.get('utuh'):
             jm = b4.symbol().lower(); wr = 'putih' if b4.color else 'hitam'; me = bidak(jm, wr); g = kosong((z[0], z[1], 0), (0, 0, 90*m*(1 if b4.color else -1))); ar = np.array([(z-a)[0], (z-a)[1], 0])/max(n, .1)
             for o, q in pecah_bidak(me, 15, 3): o.parent = g; o.scale = (.001,)*3; R = np.array(g.matrix_basis.to_3x3().inverted() @ Vector(tuple(ar))); v = R*rs.uniform(1.4, 3.6)+np.array([q[0], q[1], 0])*rs.uniform(1.5, 4.5)+[0, 0, rs.uniform(1.2, 3.8)]; pc.append((o, np.array(q), v, rs.randn(3)*7))
-        tx = huruf(x+(G['tanda'].get(i, '') if x[-1] != '#' else ''), .62, (0, 0, 0), font='', tebal=.012, warna_='#ff4a36' if x[-1] in '#+' else '#fff6e6', nyala='#ff4a36' if x[-1] in '#+' else '#fff6e6', pijarnya=1.1, alas=.6); lb = max(.2, max(v[0] for v in tx.bound_box)-min(v[0] for v in tx.bound_box)); kg = B0.king(B0.turn) if B0.is_check() else None; F.append((t, a, z, tg, ek, ci, sb, pc, tx, (TINGGI[jn], lb), None if kg is None else np.array(titik(kg)[:2])*m, i in hero))
+        tx = huruf(x+(G['tanda'].get(i, '') if x[-1] != '#' else ''), .62, (0, 0, 0), font='', tebal=.012, warna_='#ff4a36' if x[-1] in '#+' else '#fff6e6', nyala='#ff4a36' if x[-1] in '#+' else '#fff6e6', pijarnya=1.1, alas=.85); lb = max(.2, max(v[0] for v in tx.bound_box)-min(v[0] for v in tx.bound_box)); kg = B0.king(B0.turn) if B0.is_check() else None; F.append((t, a, z, tg, ek, ci, sb, pc, tx, (TINGGI[jn], lb), None if kg is None else np.array(titik(kg)[:2])*m, i in hero))
     tl = [f[0] for f in F]+[99.]
     def jalan(w, k):
         O = [kl, kr]; e0 = e1 = 0.; bl = k.matrix_basis
@@ -69,7 +77,7 @@ def _dalam_layar(k, p, h, c):
     """Geser titik p sejajar layar secukupnya supaya tulisan setinggi h di sana tetap utuh."""
     M = k.rotation_euler.to_matrix(); kn, at, bl = (M.col[i] for i in range(3)); v = p-k.location; dz = max(.5, -v.dot(bl)); tg = math.tan(k.data.angle/2) if k.data.sensor_fit != 'VERTICAL' else math.tan(k.data.angle_y/2); rx = c.film.rasio[0]/c.film.rasio[1]; X, Y = v.dot(kn), v.dot(at); bx = max(0., dz*tg*rx*.90-h); return p+kn*(max(-bx, min(bx, X))-X)+at*(max(-dz*tg*.55, min(dz*tg*(.27 if c.H or c.o.get('besar') else .60), Y))-Y)
 @adegan(.45)
-@pilihan('tempat', 'cahaya', 'kamera', 'ulang', 'utuh')
+@pilihan('tempat', 'cahaya', 'benda', 'kamera', 'ulang', 'utuh')
 def laga(c, s):
     """Partai sungguhan di dunia cerita: langkah yang jatuh di rentang ini dimainkan di depan mata, lengkap dengan ekor cahaya, notasi, dan buah yang pecah saat dimakan. tempat, cahaya sama dengan dunia. kamera: kejar, orbit, elang, atas, rendah, sisi, sambar. ulang=14 memutar ulang langkah ke 14 dalam gerak lambat, mendarat di pukul."""
     L = _panggung(c, s); P = _papan(c); P.lama = .26; ka = _cek('kamera', c.o.get('kamera', 'kejar'), SUDUT); atas = ka == 'atas'; ul = c.o.get('ulang'); f = c.film.permainan
@@ -86,6 +94,9 @@ def laga(c, s):
         if ka == 'atas': return (.0, .45, 18.4-1.6*halus(u))
         if ka == 'rendah': return (x*.8+m*(1.2-1.9*u), y-(5.0-.8*u), .62+.25*a+.8*h)
         if ka == 'sisi': return (m*(6.4-.7*u), y-3.0+1.6*u, 1.7+.3*u+h)
+        if ka == 'mahkota': q = halus(u); return (x*.55+m*(1.5-.9*q), y+6.6-1.0*q, 2.5-.5*q+h)
+        if ka == 'siluet': return (x+m*(7.5-2.4*u), y-11.5+.8*u, 1.05+.25*u+.7*h)
+        if ka == 'pusar': q = math.radians(-90+m*(115-150*halus(u))); r = 8.4-2.6*u; return (x*.5+r*math.cos(q), y*.5+r*math.sin(q), 7.4-4.2*halus(u)+h)
         q = halus(u*1.25); return (x*.8+m*(3.0-2.0*q), y-6.4+2.3*q, 8.2-6.6*q+h*q)
     fk, P.fokus = P.fokus, None; m, h = c.m, 0.; calon = [ka]+[q for q in ('orbit', 'sisi', 'sambar', 'kejar') if q != ka]; nl = []
     if ka not in ('atas', 'elang'):   # sudut yang tertutup buah lain diganti sudut terdekat yang lapang
@@ -93,7 +104,7 @@ def laga(c, s):
             ka = q; m, h = _bebas(c, P, kam, T); nl.append((P.halang+.35*(q != calon[0]), q, m, h))
             if P.halang < .9: break
         _n, ka, m, h = min(nl)
-    P.fokus = fk; k = _lensa({'atas': 52, 'elang': 46, 'rendah': 42, 'orbit': 44}.get(ka, 46), {'atas': 12., 'elang': 9., 'rendah': 3.2}.get(ka, 4.2))
+    P.fokus = fk; k = _lensa({'atas': 52, 'elang': 46, 'rendah': 42, 'orbit': 44, 'siluet': 20}.get(ka, 46), {'atas': 12., 'elang': 9., 'rendah': 3.2}.get(ka, 4.2))
     for q in (fk, P.jadi):   # yang harus terlihat di layar adalah buah yang bergerak, bukan selalu tokohnya
         if q is not None: q['tokoh'] = 0
     if D and not atas and ka != 'elang':

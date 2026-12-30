@@ -1,14 +1,14 @@
 # Membuat dunia dan bidikan sendiri
 
-Baca ini hanya kalau `dunia` rakitan lima kata dan adegan gagasan di `SKILL.md` belum cukup.
+Baca ini hanya kalau lembar ide dan benda buatan sendiri (`python buat.py benda bentuk`) belum cukup.
 
-Adegan siap pakai dan bidikan buatan sendiri boleh dicampur dalam satu naskah. Tambahkan bidikan buatanmu dengan `@film.bidikan(dari, sampai)`, di detik yang belum dipakai adegan lain. Contoh lengkap satu film: `contoh/pion_menolak_mahkota.py`. Contoh dunia yang ringkas: fungsi `salju`, `bara`, dan `jam` di `mesin/adegan.py`, dan semua isi `mesin/gagasan.py`.
+Adegan siap pakai dan bidikan buatan sendiri boleh dicampur dalam satu naskah. Tambahkan bidikan buatanmu dengan `@film.bidikan(dari, sampai)`, di detik yang belum dipakai adegan lain. Cara membangun ruang bisa dibaca di `mesin/gagasan.py`, tapi jangan menyalin gambarnya: ambil tekniknya, ganti bendanya.
 
 Supaya tokoh sama dengan adegan lain, pakai `film.tokoh.buat((x, y, z), putar)`. Hasilnya setinggi pion dan sudah membawa cirinya.
 
 ```python
 from mesin import *
-film = Film('Judul', 30, lagu='lagu.mp3', bahasa='en')
+film = Film('Judul', 60, lagu='lagu.mp3', bahasa='en')
 film.kamus = dict(en=dict(maju='MARCH'), id=dict(maju='MAJU'))
 film.partai('1. d4 d5 ...')
 

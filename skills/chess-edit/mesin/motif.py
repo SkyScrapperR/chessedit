@@ -51,6 +51,4 @@ def baca(L, H, fen=None):
     if H['buah'] != 'p' and (chess.square_rank(m.to_square) if w else 7-chess.square_rank(m.to_square)) >= 5: R.append(('menyusup', '%s mendarat di %s, jauh di wilayah lawan' % (nama.capitalize(), chess.square_name(m.to_square))))
     if not R: R.append(('bertahan', '%s tetap di papan sampai akhir' % nama.capitalize()))
     return R
-def cetak(M):
-    print('Yang istimewa dari partai ini:')
-    for k, f in M: a, d, _ = MOTIF[k]; print('  %-14s %s.\n%17sterjemahan: %s, atau dunia(tempat=%r, cahaya=%r, benda=%r, aksi=%r, kamera=%r)' % ((k, f, '', ', '.join(a))+d))
+def cetak(M): print('Yang istimewa dari partai ini:'); [print('  %s.' % f) for _, f in M]

@@ -6,7 +6,7 @@ class Film:
     def __init__(f, judul, lama, fps=24, lagu=None, lagu_mulai=0., musik=None, keras_lagu=.9, bahasa='en', rasio=(9, 16), denyut=1., putaran=False):
         """lagu: berkas dari pengguna. musik: dict untuk suara.musik(...) kalau tidak ada lagu. bahasa: bahasa kata di layar. denyut: kuat hentakan lensa otomatis di awal birama, 0 mematikan."""
         f.judul, f.lama, f.fps, f.lagu, f.lagu_mulai, f.musik, f.keras_lagu, f.bahasa, f.rasio = judul, lama, fps, lagu, lagu_mulai, musik, keras_lagu, bahasa, rasio
-        f.bd = []; f.kl = []; f.rd = []; f.bn = []; f.pt = []; f.kamus = {}; f.hb = []; f.gc = []; f.sp = []; f.denyut = denyut; f._bm = []; f._kt = None; f.tokoh = None; f.permainan = None; f.putaran = putaran
+        f.bd = []; f.kl = []; f.rd = []; f.bn = []; f.pt = []; f.kamus = {}; f.hb = []; f.gc = []; f.sp = []; f.denyut = denyut; f._bm = []; f._kt = None; f.tokoh = None; f.permainan = None; f.putaran = putaran; f.rupa = {}; f.bentuk = {}
     def bidikan(f, dari, sampai):
         """@film.bidikan(0, 2)  def nama(s): bangun dunia; return gerak. gerak(t) mengatur benda di detik t dan mengembalikan daftar benda yang bergerak."""
         def d(fn): f.bd.append((dari, sampai, fn)); f.bd.sort(key=lambda q: q[0]); return fn

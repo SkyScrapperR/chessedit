@@ -17,15 +17,6 @@ def nilai(a):
             print('%-4s%-8s rugi %5.2f pion  %-8s%s' % ('%d.' % b.fullmove_number if q else '...', l['san'], r/100, m, '' if t == l['san'] else ' lebih baik '+t))
     print('Tanda !! hanya untuk pengorbanan yang tetap terbaik. Hitungannya singkat, jadi angkanya perkiraan.')
 
-def ide(a):
-    import random
-    r = random.Random(); K = json.load(open(os.path.join(DIR, 'kartu.json'), encoding='utf8'))
-    if a.naskah != 'naskah.py': print('Tema:', a.naskah)
-    for i in range(6):
-        print('\nKartu %d' % (i+1))
-        for k, v in K.items(): print('  %-15s %s' % (k, r.choice(v)))
-    print('\nTulis satu kalimat cerita untuk tiap kartu, jawab empat pertanyaan di bagian Kata di SKILL.md, pilih satu, lalu ubah sampai terasa milikmu.')
-
 KERANGKA = '''"""JUDUL. Cerita dalam satu kalimat: ...  Sumber partai: ..."""
 import sys
 sys.path.insert(0, r'%s')
@@ -50,9 +41,3 @@ def pembuka(s):
 def baru(a):
     if os.path.exists(a.naskah): sys.exit('Sudah ada: '+a.naskah)
     open(a.naskah, 'w', encoding='utf8').write(KERANGKA % DIR); print('Dibuat:', a.naskah)
-
-def mirip(p):
-    """Nama contoh yang disalin naskah p, atau None."""
-    q = lambda f: {' '.join(x.split()) for x in open(f, encoding='utf8') if len(x.strip()) > 70}; a = q(p)
-    for c in glob.glob(os.path.join(DIR, 'contoh', '*.py')):
-        if os.path.abspath(c) != os.path.abspath(p) and a and len(a & q(c))/len(a) > .15: return os.path.basename(c)
