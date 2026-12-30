@@ -121,7 +121,7 @@ def susun(peta, L, asal, tanda=None, kunci=None, fen=None, ciri=None, warna=None
     for q in DN: q['cahaya'] = pp_(q['cahaya'])
     def kata(o, q): kc, bs = q; o.update({n: v for n, v in (('kecil', kc), ('besar', bs)) if v})
     def sudut(I):
-        n = len(I); hr, mk, sk = sifat[I[-1]]; p = ['atas', 'elang'] if n >= 4 else ['elang', 'orbit', 'sisi', 'atas'] if n > 1 else ['sambar', 'kejar', 'sisi'] if hr and mk else ['kejar', 'rendah', 'sambar'] if hr else ['sisi', 'rendah', 'orbit'] if mk or sk else ['orbit', 'rendah', 'elang', 'sisi']; p += (['mahkota', 'siluet', 'pusar'] if n < 4 else ['pusar']) if W0 else []; rd.shuffle(p) if W0 else None; p = [q for q in p if q not in lalu[-2:]] or p; q = p[0] if W0 or rd.random() < .7 else rd.choice(p); lalu.append(q); return q
+        n = len(I); hr, mk, sk = sifat[I[-1]]; p = ['elang', 'orbit', 'atas', 'sisi'] if W0 and n >= 4 else ['atas', 'elang'] if n >= 4 else ['elang', 'orbit', 'sisi', 'atas'] if n > 1 else ['sambar', 'kejar', 'sisi'] if hr and mk else ['kejar', 'rendah', 'sambar'] if hr else ['sisi', 'rendah', 'orbit'] if mk or sk else ['orbit', 'rendah', 'elang', 'sisi']; p += (['mahkota', 'siluet', 'pusar'] if n < 4 else ['pusar']) if W0 else []; rd.shuffle(p) if W0 else None; p = [q for q in p if q not in lalu[-2:]] or p; q = p[0] if W0 or rd.random() < .7 else rd.choice(p); lalu.append(q); return q
     lt = [i for i in range(nA) if S[i][0] in ('M', 'G')]; bw = lambda q: {'benda': q['benda']} if W0 else {}; D0a = {'awal': awal} if awal != 'langit' else {}
     if W0: ur = max(range(len(W0)), key=lambda i: _terang(W0[i]['cahaya'])); D0 = dict(D0, **W0[ur])
     def akibat(q):

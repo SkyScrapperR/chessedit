@@ -289,7 +289,7 @@ def _ganti(a, H, ke, urut):
             if u == 'cahaya' and 'cahaya' in o and nm not in ('papan_atas', 'putar'):
                 if '#' in o['cahaya']: d['cahaya'] = _terangkan(o['cahaya'], 1.35+.25*ke if 'hitam' in teks else .7 if 'putih' in teks else None); continue
                 p = [q for q in (('senja', 'fajar', 'emas', 'ungu', 'hijau') if 'hitam' in teks else ('malam', 'merah', 'ungu', 'hijau')) if q != o['cahaya'] and q not in [A[j][5].get('cahaya') for j in (i-1, i+1) if 0 <= j < len(A)]]; d['cahaya'] = p[ke % len(p)]
-            elif u == 'kamera' and nm in ('dunia', 'laga'): p = [q for q in ([q for q in U_.KAMERA_ if q not in ('tegak', 'sumur')] if nm == 'dunia' else ('orbit', 'sisi', 'elang', 'pusar', 'rendah', 'kejar', 'atas')) if q != o.get('kamera')]; d['kamera'] = p[(i+ke*3) % len(p)]
+            elif u == 'kamera' and nm in ('dunia', 'laga'): p = [q for q in ([q for q in U_.KAMERA_ if q not in ('tegak', 'sumur')] if nm == 'dunia' else sorted(('orbit', 'sisi', 'elang', 'pusar', 'rendah', 'kejar')+(('atas',) if ke > 2 else ()), key=lambda q: sum(x[5].get('kamera') == q for x in A[max(0, i-3):i+4])*10+sum(x[5].get('kamera') == q for x in A))) if q != o.get('kamera')]; d['kamera'] = p[(i+ke*3) % len(p)] if nm == 'dunia' else p[ke % len(p)]
             elif u == 'kamera' and ke == 0: d['balik'] = '' if o.get('balik') else True
             elif u == 'kamera' and 'Kata' in teks and o.get('kecil') and o.get('besar'): d['kecil'] = ''
             elif u == 'kamera' and nm not in ('papan_atas', 'papan_kunci', 'putar', 'kurungan'):   # adegan tetap yang bandel diganti dunia rakitan

@@ -358,7 +358,7 @@ def dunia(c, s):
         elif ak == 'terbang': h = 1.15*halus(u)+.05*math.sin(t*3); r = [.10*math.sin(t*2), .10*math.cos(t*1.7), .5*u*m]
         elif ak == 'berputar': h = .9*halus(u); r[2] = m*2.6*halus(u)
         elif ak == 'hantam': q = max(0, min(1, (T0-t)/.42)); h = 3.1*q**1.7 if t < T0 else .10*abs(math.sin(min(math.pi, w/.22*math.pi)))*(w < .22); r[0] = .5*q
-        elif ak == 'seberang': x = m*(-1.5+3.0*u); h = c.lompat(t, .20); r[1] = .10*math.sin(t*7)
+        elif ak == 'seberang': x = m*(-1.05+2.1*u); h = c.lompat(t, .20); r[1] = .10*math.sin(t*7)
         elif ak == 'muncul': h = -1.25*(1-keluar(u*1.9, 3)); r[2] = m*.7*(1-keluar(u*1.6, 3))
         elif ak == 'goyah': h = 0 if w < 0 else 1.0*math.sin(min(math.pi, w/.55*math.pi)); q = max(0, 1+w/.9) if w < 0 else 0; r = [.05*q*math.sin(t*46), .06*q*math.sin(t*39+1), 0 if w < 0 else m*TAU*halus(w/.55)]
         p.location = (x, y, h); p.rotation_euler = tuple(r); O = [p, (kl.data, 'energy')]; e = c.nyala(t) if c.pukul is not None or ak in ('hantam', 'goyah') else 0; e = math.exp(-w/.12) if ak in ('hantam', 'goyah') and w >= 0 else e if w >= 0 else 0; kl.data.energy = 110*e

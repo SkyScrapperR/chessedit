@@ -166,14 +166,14 @@ def _letak(d, rs, m, lebar=5., dekat=1.5, papan=False):
     """[(x, y, z, putar z, skala)] di sekitar tokoh yang berdiri di titik nol, kamera datang dari y minus."""
     s, n, u = d['susun'], d['jumlah'], KO.UKURAN[d['ukuran']]; R = []; r0 = max(dekat, .55*u+.75); sb = lambda y: rs.uniform(-1, 1)*(lebar if papan else min(lebar, 1.5+.36*y))   # layar tegak itu sempit: yang dekat jangan tersebar ke luar layar
     if s == 'tunggal': R = [(.75*m if u > 2 else 1.5*m, 4.2+1.0*u, -.02*u, rs.uniform(-14, 14), u)]
-    elif s == 'dua': R = [(q*(r0+.35*u), 1.4+.5*u, 0, -q*14, u) for q in (-1, 1)]
+    elif s == 'dua': R = [(q*(.95+.42*u), 2.3+.6*u, 0, -q*14, u) for q in (-1, 1)]
     elif s == 'lingkaran': r = max(r0+.6, n*u*.62/TAU*1.25); R = [(r*math.cos(a), r*math.sin(a), 0, math.degrees(a)-90, u) for a in (np.arange(n)+.5)/n*TAU if not (math.sin(a) < -.35 and abs(math.cos(a)) < .8)]
     elif s == 'busur': r = max(3.2, r0+.7*u+.8); R = [(r*math.cos(a), r*math.sin(a)*.9+.6, 0, math.degrees(a)-90, u) for a in np.linspace(.12*math.pi, .88*math.pi, n)]
     elif s == 'spiral': R = [((r0+.4+1.7*q)*math.cos(a), (r0+.4+1.7*q)*math.sin(a)+.9, .1+7.2*q**1.15, math.degrees(a)-90, u) for i in range(n) for q in [i/max(1, n-1)] for a in [i*.52+1.2]]
     elif s == 'barisan': k = max(3, int(round(min(9, 2*lebar/(1.15*u))))); R = [((i % k-(k-1)/2)*1.18*u, 2.6+.4*u+1.25*u*(i//k), 0, 0, u) for i in range(n)]
     elif s == 'lorong': R = [((1 if i % 2 else -1)*(r0+.15), -1.2+(1.15*u+.35)*(i//2), 0, -78 if i % 2 else 78, u) for i in range(n)]
     elif s == 'terowongan': k = max(6, min(14, int(TAU*2.7/(.9*u)))); R = [(2.7*math.cos(a), .6+1.9*j, 1.35+2.4*math.sin(a), 0, u*.8) for j in range(n) for a in np.arange(k)/k*TAU+.2*j if 1.35+2.4*math.sin(a) > -.1]
-    elif s == 'tumpukan': t = max(3, int(5/u)); R = [(x+rs.uniform(-.09, .09)*u, y+rs.uniform(-.09, .09)*u, (i % t)*.98*u, rs.uniform(-26, 26), u) for i in range(n) for q in [i//t] for x, y in [((-1)**q*(r0+.4+.95*u*((q+1)//2)*1.1), 1.8+.8*(q % 3)+.3*q)]]
+    elif s == 'tumpukan': t = max(3, int(5/u)); R = [(x+rs.uniform(-.09, .09)*u, y+rs.uniform(-.09, .09)*u, (i % t)*.98*u, rs.uniform(-26, 26), u) for i in range(n) for q in [i//t] for x, y in [((-1)**q*(1.05+.5*u+.95*u*(q//2)), 2.4+.7*(q % 3)+.45*q)]]
     elif s == 'hujan': R = [(sb(y), y, rs.uniform(.2, 8), rs.uniform(0, 360), u*rs.uniform(.7, 1.25)) for y in rs.uniform(.6, 13, n)]
     elif s == 'gantung': R = [(sb(y), y, rs.uniform(1.9, 5.4), rs.uniform(-40, 40), u*rs.uniform(.8, 1.2)) for y in rs.uniform(1.4, 10, n)]
     elif s == 'ladang': R = [(sb(y), y, 0, rs.uniform(0, 360), u*rs.uniform(.8, 1.35)) for y in rs.uniform(.9, 11, n)]

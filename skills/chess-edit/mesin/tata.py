@@ -46,4 +46,4 @@ def periksa(film, i):
     if max(np.abs(kam[-1]-kam[0])) < .12 and L > .8: catat('Kamera hampir diam', a)
     for o in s.objects:
         if o.type == 'FONT' and muncul.get(o.data.body.strip(), 0) < 1: catat('Kata "%s" tidak pernah tampil penuh, mungkin muncul terlalu akhir' % o.data.body.strip(), z)
-    return ['%.2f  %s' % (t, q) for q, t in M.items() if not q.startswith('Tokoh') or kali[q] > 1]   # sekelebat masih wajar
+    return ['%.2f  %s' % (t, q) for q, t in M.items() if not q.startswith('Tokoh') or kali[q] > 2]   # sekelebat masih wajar

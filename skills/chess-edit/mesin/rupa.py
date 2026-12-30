@@ -51,7 +51,7 @@ def pasang(film):
         logam=dict(putih=logam('putih', '#d6dae2', '#8e96a4', .2), hitam=logam('hitam', '#7a4a26', '#2f6f62', .3), kayu=logam('kayu', '#2a2622', '#100e0c', .4), **terang_gelap('#a8a49c', '#86827a', '#d8c08a', '#2c2a28', '#1a1816', '#8a5a30')),
         lahar=dict(putih=es_, hitam=lahar, kayu=polos('kayu', '#1a1414', '#0a0808', .7), **terang_gelap('#9fb8c8', '#6f8c9e', '#e8f8ff', '#1a1212', '#0c0808', '#c23a0c')),
         kertas=dict(putih=polos('putih', '#f4eee0', '#ddd2ba', .92), hitam=polos('hitam', '#26262a', '#131315', .95), kayu=polos('kayu', '#c9b48c', '#a08a62', .9), **terang_gelap('#efe6d0', '#dccfb2', '#b8a67e', '#8a7a62', '#6c5e4a', '#4a3f30')),
-        cahaya=dict(putih=cahaya('putih', '#f4f6fa', '#ffffff', 1.2), hitam=cahaya('hitam', '#08080c', w, 5.), kayu=polos('kayu', '#101116', '#08090c', .3), **terang_gelap('#8a93a4', '#6d7688', '#ffffff', '#0c0e14', '#06070a', w)),
+        cahaya=dict(putih=cahaya('putih', '#cfd4dc', '#ffffff', .8), hitam=cahaya('hitam', '#08080c', w, 5.), kayu=polos('kayu', '#101116', '#08090c', .3), **terang_gelap('#8a93a4', '#6d7688', '#ffffff', '#0c0e14', '#06070a', w)),
         giok=dict(putih=lambda: Bahan('putih', '#cfe8cf', .14, Subsurface_Weight=.5, Coat_Weight=.6), hitam=polos('hitam', '#4a0f14', '#22060a', .18, Coat_Weight=.6), kayu=logam('kayu', '#b88a3c', '#5a3a10', .3), **terang_gelap('#c8d8bc', '#9fb698', '#5f8f6a', '#5a1a1e', '#360c12', '#c08040')),
         tanah=dict(putih=polos('putih', '#e6cfae', '#c8a880', .8), hitam=polos('hitam', '#7a3018', '#43160a', .78), kayu=polos('kayu', '#8a5a3a', '#5a3620', .85), **terang_gelap('#dcc3a0', '#bfa07a', '#8a6a48', '#9a4a28', '#6e3018', '#d89060')))
     R.update(D[n])
