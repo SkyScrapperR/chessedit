@@ -10,7 +10,7 @@ def jalankan(film, i, luar, lebar, sampel, hanya=None, kabur=.5):
     for f in seri:
         t = (i0+f)/fps; ob = set(gerak(t) or []); ob.add(s.camera)
         for g in B._HIDUP:
-            for q in g(t) or []:
+            for q in g(t-s.get('geser', 0.)) or []:
                 x = q[1]
                 if isinstance(x, bpy.types.ShapeKey): x.keyframe_insert('value', frame=f)
                 elif isinstance(x, tuple): x[1].keyframe_insert(x[0], frame=f)

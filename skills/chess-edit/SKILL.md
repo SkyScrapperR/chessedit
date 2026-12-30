@@ -1,23 +1,23 @@
 ---
 name: chess-edit
-description: Video chess edit 9:16 dari lagu dan partai catur, 3D. Pakai saat diminta chess edit, video catur, edit skakmat, atau reel dan TikTok catur. Bidak jadi tokoh, langkah dibuktikan sah, potongan jatuh di ketukan.
-version: 4.0.0
+description: Video chess edit 9:16 dari lagu dan partai catur, 3D. Pakai saat diminta chess edit, video catur, edit skakmat, atau reel dan TikTok catur. Sekitar satu menit, semua langkah terlihat di papan, ujungnya menyambung ke awal.
+version: 5.0.0
 ---
 
 # Chess edit
 
-Dari satu lagu dan satu partai catur jadi video tegak 15 sampai 40 detik. Mesin 3D-nya sudah jadi. **Tugasmu cuma tiga: memilih partai, menulis kata, dan menilai hasil.** Jangan menulis mesin render sendiri.
+Dari satu lagu jadi video catur tegak sekitar 60 detik. Partainya dimainkan sungguhan di dalam dunia cerita: gurun, angkasa, dasar laut. Mesin 3D, partai, cerita, dan kameranya sudah jadi. **Tugasmu menjalankan perintah dan melapor jujur.** Jangan menulis mesin render sendiri.
 
-## Cara kerja: satu perintah untuk semua
+## Mulai dari sini
 
-Kalau di sebelah berkas ini tidak ada `buat.py`, ambil repo utuhnya dulu, karena pemasang skill sering hanya menyalin berkas panduan:
+Kalau di sebelah berkas ini tidak ada `buat.py`, ambil repo utuhnya, karena pemasang skill sering hanya menyalin berkas panduan:
 
 ```
 git clone https://github.com/SkyScrapperR/chessedit
 cd chessedit/skills/chess-edit
 ```
 
-Pasang sekali saja. Butuh Python 3.13. Aplikasi Blender tidak perlu.
+Pasang sekali. Butuh Python 3.13. Aplikasi Blender tidak perlu.
 
 ```
 python -m venv lingkungan
@@ -25,54 +25,73 @@ lingkungan\Scripts\activate          (Windows)      source lingkungan/bin/activa
 python -m pip install -r requirements.txt
 ```
 
-Sesudah itu ulangi perintah ini sampai tertulis SELESAI:
+Lalu ulangi perintah ini sampai tertulis SELESAI:
 
 ```
-python buat.py lanjut judul.py
+python buat.py lanjut video.py
 ```
 
-`lanjut` memeriksa keadaan lalu mencetak kotak `>>>` berisi **satu** langkah berikutnya. Jalankan perintah di dalam kotak itu persis seperti tertulis, lalu jalankan `lanjut` lagi. Kamu tidak perlu mengingat urutannya. Kalau lupa, tersesat, atau percakapan terpotong, jalankan `lanjut` lagi.
+`lanjut` mencetak kotak `>>>` berisi **satu** langkah berikutnya. Jalankan persis seperti tertulis, lalu `lanjut` lagi. Lupa, tersesat, atau percakapan terpotong? Jalankan `lanjut` lagi. Kamu tidak perlu mengingat urutannya.
+
+Bagian terbesarnya cukup satu perintah:
+
+```
+python buat.py otomatis video.py --lagu lagu.mp3
+```
+
+Ia memanjangkan lagunya di ketukan, memilih partai dan tokoh, menulis cerita, memasang tiap langkah di ketukan, memeriksa, membaiki sendiri yang salah, lalu menggambar semua adegan. Terputus karena batas waktu? Jalankan perintah yang sama, ia melanjutkan.
 
 ## Lima aturan
 
-1. **BERHENTI berarti berhenti.** Saat kotak menulis BERHENTI atau TUNGGU, kirim yang diminta ke pengguna dan jangan lanjut sebelum mereka menjawab.
-2. **Yang berhak bilang benar adalah perintahnya, bukan kamu.** Partai harus lolos `cek`, tata letak harus lolos `tata`, gambar harus lolos `lembar`. Jangan bilang selesai kalau belum tertulis LULUS. Nama pemain, tahun, dan nama jebakan hanya ditulis kalau kamu membacanya di sumber.
-3. **Jangan mengaku melihat gambar kalau tidak bisa.** `python buat.py mata` mengujinya. Kalau hasilnya TANPA MATA, percayai angka dari `tata` dan `lembar`, dan katakan itu ke pengguna.
+1. **BERHENTI berarti berhenti.** Saat kotak menulis BERHENTI atau TUNGGU, kirim yang diminta ke pengguna dan tunggu jawabannya.
+2. **Yang berhak bilang benar adalah perintahnya, bukan kamu.** Jangan bilang selesai kalau belum tertulis LULUS atau SELESAI. Nama pemain, tahun, dan nama jebakan hanya ditulis kalau kamu membacanya di sumber.
+3. **Jangan mengaku melihat gambar kalau tidak bisa.** `python buat.py mata` mengujinya. Kalau hasilnya TANPA MATA, percayai angka dari perintah, dan katakan itu ke pengguna.
 4. **Lagu dari pengguna atau berlisensi bebas.** Jangan mengunduh suara dari YouTube, TikTok, Instagram, atau Spotify. Lagu buatan AI tidak dipakai kecuali diminta. Lirik lagu tidak ditulis di layar. Belum ada lagu? Baca `panduan/lagu.md`.
 5. **Bukan wajah orang, bukan merek, bukan salinan.** Jangan meniru rupa pemain, bidak atau logo situs catur, atau tokoh dari edit orang lain.
 
-## Menulis kata
+Untuk model kecil, itu sudah cukup. Berhenti membaca di sini dan jalankan `lanjut`.
 
-Perkakas ini tidak bisa menulis cerita. Itu bagianmu, dan itu yang membuat orang berkomentar.
+---
 
-`python buat.py kata judul.py` mencetak semua adegan bernomor. Ganti satu per satu:
+## Kalau pengguna minta sesuatu yang khusus
 
-```
-python buat.py kata judul.py 4 --kecil "they laughed at" --besar "MY KNIGHT"
-```
+| Permintaan | Tambahkan atau jalankan |
+|---|---|
+| Partai sendiri | `--pgn "1. e4 e5 ..."`, tokohnya dipilihkan atau tulis `--asal b8` |
+| Partai terkenal | `python buat.py partai`, lalu `--partai opera` |
+| Lebih panjang atau pendek | `--lama 75`. Boleh 40 sampai 90 |
+| Bahasa Indonesia | `--bahasa id` |
+| Warna atau ciri tokoh | `--warna "#1f6fe0" --ciri jubah` (syal, jubah, lentera, panji, mahkota) |
+| Susunan lain | `--benih 2 --paksa` |
+| Lagu utuh lebih dari 95 detik | `python buat.py bagian lagu.mp3`, biar pengguna memilih, baru `otomatis` |
+| Lagu dipakai apa adanya | `--pas` |
 
-Jawab dulu empat pertanyaan ini dalam satu kalimat masing masing:
-- Apa yang orang remehkan dari tokoh ini?
-- Apa yang ia korbankan atau tolak?
-- Apa yang berubah di langkah kuncinya?
-- Pertanyaan apa yang membelah penonton jadi dua kubu?
+## Membuatnya lebih bagus dari bawaan
 
-Lalu tulis katanya. `besar` paling banyak 12 huruf, seluruhnya 15 sampai 30 kata, bahasa Inggris kecuali diminta lain.
+Hanya kalau kamu yakin. Ceritanya sudah utuh tanpa diubah.
 
-- Jelek: ONLY A KNIGHT, MARCH, ALONE, WATCH ME. Bisa dipasang di video apa pun.
-- Bagus: they laughed at MY KNIGHT, took EVERY PAWN, never asked WHY, count again YOUR KING, still LAUGHING?
-
-Uji: tutup nama buahnya. Kalau orang masih bisa menebak ini cerita tentang apa, katanya bagus.
-
-## Membuat adegan yang belum pernah ada
-
-`rancang` sudah membaca keistimewaan partainya (pengorbanan, garpu, buah terikat, mat sesak, dan sebelas lainnya) lalu menerjemahkannya jadi adegan. Jangan puas di situ. **Tiap video wajib punya paling sedikit satu dunia pilihanmu sendiri.**
-
-Rakit dari lima kata. Daftar lengkapnya: `python buat.py dunia`.
+**Kata.** `python buat.py kata video.py` mencetak semua adegan bernomor.
 
 ```
-python buat.py ubah judul.py 6 tempat=perpustakaan cahaya=emas benda=jam aksi=diam kamera=naik
+python buat.py kata video.py 4 --kecil "they laughed at" --besar "MY KNIGHT"
 ```
+
+`besar` paling banyak 12 huruf. Kata adegan terakhir harus menyambung ke kata adegan pertama, karena videonya berputar: "it started when" lalu "they laughed at MY KNIGHT". Uji: tutup nama buahnya, kalau orang masih bisa menebak ceritanya, katanya bagus. ONLY A KNIGHT dan WATCH ME bisa dipasang di video apa pun, jadi jelek.
+
+**Pertempuran.** Adegan `laga` memainkan langkah partai yang jatuh di rentang waktunya. Langkahnya tidak bisa dipindah ke adegan cerita, `cek` akan menolak.
+
+```
+python buat.py ubah video.py 5 kamera=sambar cahaya=ungu
+```
+
+| `kamera` laga | Kapan |
+|---|---|
+| `kejar`, `rendah` | satu langkah tokoh, dekat dan terasa berat |
+| `sambar` | memakan buah, menukik dari langit |
+| `sisi`, `orbit` | satu atau dua langkah lawan |
+| `elang`, `atas` | tiga langkah ke atas, mudah dibaca |
+
+**Dunia.** `dunia` dirakit dari lima kata. Beri `laga` sesudahnya tempat dan cahaya yang sama, supaya pertempurannya terasa terjadi di situ.
 
 | Pilihan | Kata yang ada |
 |---|---|
@@ -82,51 +101,20 @@ python buat.py ubah judul.py 6 tempat=perpustakaan cahaya=emas benda=jam aksi=di
 | `aksi` | lompat, maju, terbang, hantam, berputar, diam |
 | `kamera` | dorong, orbit, naik, turun, mundur, samping |
 
-Pilih dari arti, bukan dari hiasan. Buah yang menunggu 20 langkah: perpustakaan dan jam. Raja yang kabur: es dan pasukan. Dua dunia berurutan jangan memakai `cahaya` yang sama.
+**Gagasan.** Satu kejadian catur jadi satu gambar: `terbalik` masuk wilayah lawan, `tangga` berjalan jauh atau promosi, `domino` korban beruntun, `bayangan` diremehkan, `bola_kaca` mat sesak, `kurungan` mat dengan petak lari yang ditutup cahaya, `rantai` buah terikat, `jatuh` pengorbanan, `gelombang` langkah diam, `kota` orang kecil di dunia besar.
 
-`cek` mencatat adegan yang sudah dipakai di video sebelumnya dan menolak naskah yang terlalu mirip.
+**Panggung lama** masih ada kalau perlu: `papan_atas` pembuka, `papan_dekat`, `papan_kunci`, `barisan`, `maju`, `salju`, `laut`, `raksasa`, `jam`, `ladang`, `tebas`, `aula`, `bahu_raja`, `katedral`, `turun`, `wajah`, `cermin`, `pecah`, `bangkit`, `injak`, `bara`, `rebah`, `putar` penutup. Rinciannya: `python buat.py adegan`.
 
-### Adegan gagasan: satu kejadian catur jadi satu gambar
+## Yang dijaga mesin
 
-| Adegan | Gambarnya | Cocok untuk |
-|---|---|---|
-| `terbalik` | dua papan berhadapan, musuh menggantung di langit langit, kamera berguling | masuk wilayah lawan, keadaan berbalik |
-| `tangga` | petak melayang mengunci jadi tangga di tiap ketukan | berjalan jauh, promosi |
-| `domino` | barisan raksasa roboh berantai dari satu sentuhan | korban beruntun |
-| `bayangan` | tokoh kecil, bayangannya ratu raksasa. `wujud='q'` | diremehkan, promosi |
-| `bola_kaca` | terkurung di bola salju, kacanya retak | mat sesak, terjebak |
-| `kurungan` | tiang cahaya menutup petak lari raja, dihitung dari posisi sebenarnya | mat |
-| `rantai` | ditahan empat rantai, putus di pukulan | buah terikat |
-| `jatuh` | jatuh di lorong berdinding papan catur | pengorbanan |
-| `gelombang` | papan bergelombang di tiap pendaratan | langkah diam, skak bertubi |
-| `kota` | gedung gedungnya buah catur berjendela menyala | orang kecil di dunia besar |
-| `dunia` | rakitanmu sendiri dari lima kata | apa saja |
-
-### Adegan panggung
-
-`papan_atas` pembuka, `papan_dekat` langkah tokoh, `papan_kunci` langkah kunci, `barisan` satu dari banyak, `maju` sambungan pendek, `salju` yang gugur, `laut` sendirian, `raksasa` ancaman, `jam` waktu habis, `ladang` lalu `tebas` memakan buah, `aula` lalu `bahu_raja` skak, `katedral` `turun` `wajah` tawaran, `cermin` lalu `pecah` perubahan, `bangkit` jawaban, `injak` penolakan, `bara` serangan balik, `rebah` penutup, `putar` paling akhir supaya videonya berputar. Rinciannya: `python buat.py adegan`.
-
-## Naskahnya seperti apa
-
-Satu baris satu adegan. Ubah lewat `kata` dan `ubah`, itu lebih aman daripada menyunting berkasnya.
-
-```python
-film = Film('Judul', 34.9, lagu='lagu.mp3', bahasa='en')
-film.tokoh = D.Tokoh('n', 'hitam', ciri='jubah', warna='#1f6fe0', lawan='q')
-film.main('e4 e5 Nf3 Nc6 ...', asal='b8', balik=True, detik=[0.4, 0.8, ...])
-D.papan_atas(film, 0.00, 2.03, kecil='only a', besar='KNIGHT')
-D.dunia(film, 2.03, 4.39, tempat='gua', cahaya='merah', benda='patung', aksi='diam', kamera='orbit')
-D.papan_kunci(film, 19.98, 22.82, besar='CHECKMATE', pukul=20.02, ke='e1')
-```
-
-Dua angka pertama detik mulai dan selesai, harus bersambung tanpa celah. `pukul` detik hantaman, harus di ketukan. `masuk` sapuan dari adegan sebelumnya. `balik=True` cermin kiri kanan. Buah: p pion, n kuda, b gajah, r benteng, q ratu, k raja.
+`cek` menolak naskah kalau ada langkah yang jatuh saat papannya tidak tampil, papan tampil kurang dari 42 persen, potongan meleset dari ketukan, ujungnya tidak menyambung, atau adegannya terlalu mirip video sebelumnya. `tata` menolak kata yang terpotong dan tokoh yang tertutup. `lembar` menolak gambar yang gelap, silau, atau diam, dan membandingkan gambar terakhir dengan yang pertama. `baiki` mencoba pilihan lain sampai lulus.
 
 ## Mata: periksa lembar.png
 
 Hanya kalau `mata` menyatakan kamu LULUS.
 - Gambar pertama sebesar kuku: jelas dan bikin penasaran?
-- Tokohnya langsung ketemu di setiap gambar?
-- Ada kata yang sewarna latarnya, atau kalimat yang tidak nyambung?
+- Buah yang bergerak langsung ketemu?
+- Ada kata yang sewarna latarnya?
 - Ada adegan yang tidak menambah cerita? Ganti dengan `ubah`.
 
 ## Serah terima
@@ -137,11 +125,11 @@ Video, sampul, caption (satu kalimat rasa, satu pertanyaan, 3 sampai 5 tagar, kr
 
 | Gejala | Yang dilakukan |
 |---|---|
-| Tidak tahu harus apa | `python buat.py lanjut judul.py` |
-| Naskah rusak sesudah diubah | `python buat.py pulih judul.py` |
+| Tidak tahu harus apa | `python buat.py lanjut video.py` |
+| Ada tanda BAIKI | `python buat.py baiki video.py` |
+| Naskah rusak sesudah diubah | `python buat.py pulih video.py` |
 | `bpy` tidak bisa dipasang | Hampir selalu versi Python. Pakai 3.13 |
 | Langkah tidak sah | Partainya salah ketik. `python buat.py catur "..."` menunjukkan nomornya |
-| Terlalu banyak langkah | Mulai dari tengah partai dengan `--fen "..."` |
 | Perintah berhenti karena batas waktu | Jalankan di latar belakang, lalu ulangi. Gambar yang sudah jadi tidak diulang |
 | Peringatan CUEW atau HIPEW | Abaikan, artinya cuma tidak ada kartu grafis yang cocok |
 

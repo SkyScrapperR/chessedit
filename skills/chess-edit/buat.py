@@ -67,7 +67,7 @@ def pilihan(f, s): return list(range(len(f.bd))) if not s else [i for i in range
 def siap(a):
     import bpy; from mesin import suara, Film, bangun, lantai_uji
     print('Python', sys.version.split()[0]); print('Blender', bpy.app.version_string); print('ffmpeg:', suara.ffmpeg()); f = Film('uji', 1, fps=4); f.bidikan(0, 1)(lantai_uji); d = os.path.join(DIR, 'kerja-uji'); shutil.rmtree(d, True); bangun.jalankan(f, 0, d, 270, 6, [0]); t = time.time(); bangun.jalankan(f, 0, d, 270, 6, [1, 2]); q = (time.time()-t)/2; shutil.rmtree(d, True)
-    print('Perkiraan video 30 detik: cepat %.1f jam, sedang %.1f jam, tinggi %.1f jam' % tuple(q*(w/270)**2*s/6*720/3600*1.5 for w, s in MUTU.values())); from mesin import pandu; k = pandu._baca(pandu.KEMAMPUAN, {}); k['siap'] = True; pandu._tulis(pandu.KEMAMPUAN, k); print('SIAP'); print('Berikutnya: python buat.py lanjut')
+    print('Perkiraan video 60 detik: cepat %.1f jam, sedang %.1f jam, tinggi %.1f jam' % tuple(q*(w/270)**2*s/6*1440/3600*1.5 for w, s in MUTU.values())); from mesin import pandu; k = pandu._baca(pandu.KEMAMPUAN, {}); k['siap'] = True; pandu._tulis(pandu.KEMAMPUAN, k); print('SIAP'); print('Berikutnya: python buat.py lanjut')
 def catur_(a):
     from mesin.catur import Partai
     try: g = Partai(fen=a.naskah, langkah=a.lain[0] if a.lain else '') if '/' in a.naskah else Partai(pgn=a.naskah, mulai=a.mulai)
@@ -78,6 +78,7 @@ def dengar(a):
 def _hasil(o, d, h=None):
     print('   %s' % o); print('   panjang %.2f detik, tempo %.0f, sepi di detik %s' % (d['lama'], d['bpm'], [i/10 for i, q in enumerate(d['energi']) if q < .2][:12] or 'tidak ada'))
 def bagian(a):
+    a.lama = a.lama or 30.
     from mesin import lagu, suara; x = suara.baca(a.naskah); n = len(x)/suara.SR
     if n < 40: sys.exit('Lagunya cuma %.0f detik, jadi sudah berupa potongan. Pakai langsung, atau beri lagu utuh.' % n)
     print('Lagu utuh %s, mencari potongan sekitar %.0f detik' % (lagu.mnt(n), a.lama)); H, p, kr = lagu.pilih(x, a.lama, min(15., a.lama), max(35., a.lama)); b = os.path.splitext(os.path.basename(a.naskah))[0]; d = a.keluar or os.path.join(os.path.dirname(os.path.abspath(a.naskah)), b+'-bagian'); os.makedirs(d, exist_ok=True)
@@ -85,6 +86,7 @@ def bagian(a):
         o = os.path.join(d, 'bagian-%d.mp3' % h['nomor']); q = lagu.potong(a.naskah, h['mulai'], h['selesai'], o, ptl=p); h['berkas'] = os.path.basename(o); print('\n%d. Menit %s sampai %s' % (h['nomor'], lagu.mnt(h['mulai']), lagu.mnt(h['selesai']))); [print('   '+r) for r in h['alasan']]; _hasil(o, q)
     lagu.gambar(kr, p['ketukan'], H, n, os.path.join(d, 'letak.png')); json.dump(dict(lagu=os.path.basename(a.naskah), lama=n, tempo=p['bpm'], bagian=H), open(os.path.join(d, 'bagian.json'), 'w'), indent=1); print('\nPilihan ini hasil ukuran, bukan pendengaran. Kirim ketiganya, biar pengguna yang memilih.')
 def potong(a):
+    a.lama = a.lama or 30.
     from mesin import lagu, suara
     if not a.lain: sys.exit('Tulis menit mulainya, misalnya 1:12.5')
     import numpy as np; t = lagu.detik(a.lain[0]); x = suara.baca(a.naskah); n = len(x)/suara.SR
@@ -123,6 +125,7 @@ def _nilai_lagu(q):
         o = min(O, key=lambda q: q['jarak']-.03*q['bagian']['nilai']); o['ptl'] = dict(ketukan=p['ketukan'], birama=p['birama'], bpm=p['bpm']); return o
     except (RuntimeError, ValueError) as e: return dict(gagal='%s: %s' % (os.path.basename(f), e))
 def saring(a):
+    a.lama = a.lama or 30.
     from mesin import lagu, suara; from concurrent.futures import ProcessPoolExecutor; import shutil
     if not a.lain: sys.exit('Tulis folder atau berkas calonnya: python buat.py saring acuan.mp3 folder-lagu')
     J = ('.mp3', '.ogg', '.oga', '.opus', '.flac', '.wav', '.m4a'); F = [f for q in a.lain for f in (sorted(os.path.join(q, r) for r in os.listdir(q)) if os.path.isdir(q) else [q]) if f.lower().endswith(J) and os.path.abspath(f) != os.path.abspath(a.naskah)]
@@ -142,28 +145,105 @@ def saring(a):
     json.dump([{k: v for k, v in r.items() if k != 'ptl'} for r in R], open(os.path.join(d, 'saring.json'), 'w'), indent=1)
     if not R or R[0]['jarak'] >= .55: print('\nTIDAK ADA yang cukup dekat. Jangan kirim yang lemah: cari lagi dengan kata lain, atau bilang terus terang.')
     print('\nAngka ini mengukur tempo dan warna suara, bukan enak tidaknya vokal. Kirim potongannya, pengguna yang menilai.')
-def rancang(a):
-    from mesin import suara, pandu, rancang as R, motif as MO
-    if a.naskah == 'naskah.py' and not a.pgn or not (a.lagu and a.pgn and a.asal): sys.exit('Butuh lagu, partai, dan petak awal tokohnya:\n  python buat.py rancang judul.py --lagu lagu.mp3 --pgn "1. e4 e5 ..." --asal e2')
-    if os.path.exists(a.naskah) and not a.paksa: sys.exit('%s sudah ada. Pakai nama lain, atau --paksa untuk menimpanya.' % a.naskah)
+def panjang(a):
+    """Memanjangkan lagu pendek sampai sekitar --lama detik, dan ujungnya menyambung ke awal."""
+    from mesin import lagu
+    if not os.path.exists(a.naskah): sys.exit('Lagu tidak ditemukan: '+a.naskah)
+    o = a.keluar or os.path.splitext(a.naskah)[0]+'-panjang.mp3'
+    try: P, r = lagu.panjangkan(a.naskah, a.lama, o)
+    except ValueError as e: sys.exit('Belum bisa. '+str(e))
+    print('Jadi: %s, %.1f detik, %d birama. Urutannya: %s' % (o, r['lama'], r['birama'], ', lalu '.join('detik %.1f sampai %.1f' % q for q in r['potongan']))); print('Jarak bunyi di sambungan %s, di putaran %.1f. Sambungan acak rata rata %.1f, makin kecil makin halus.' % (', '.join('%.1f' % q for q in r['sambungan']) or 'tidak ada', r['putar'], r['acak'])); return o
+def _bahan(a):
+    """Menyiapkan lagu, partai, dan tokoh. Yang tidak ditulis dipilihkan."""
+    from mesin import pandu
+    if not a.lagu: sys.exit('Butuh lagu: --lagu lagu.mp3. Belum punya? Baca panduan/lagu.md')
     if not os.path.exists(a.lagu): sys.exit('Lagu tidak ditemukan: '+a.lagu)
-    n = os.path.splitext(a.lagu)[0]+'.peta.json'
-    if not os.path.exists(n): json.dump(suara.dengar(suara.baca(a.lagu)), open(n, 'w'))
-    p = json.load(open(n)); bh = a.bahasa or 'en'; g = open(a.pgn, encoding='utf-8').read() if a.pgn.lower().endswith('.pgn') else a.pgn
-    galat = None
+    a.nama_partai = None
+    if not a.pgn:
+        J = pandu.koleksi(); dp = {r.get('partai') for r in pandu._baca(pandu.RIWAYAT, [])}; q = next((q for q in J if q['nama'] == a.partai), None) if a.partai else next((q for q in J if q['nama'] not in dp), J[0])
+        if q is None: sys.exit('Partai %r tidak ada. Pilihannya: %s' % (a.partai, ', '.join(q['nama'] for q in J)))
+        a.pgn, a.asal, a.nama_partai = q['langkah'], a.asal or q['asal'], q['nama']; print('Partai: %s. %s. Sumber: %s' % (q['judul'], q['inti'], q['sumber']))
+    elif a.pgn.lower().endswith('.pgn'): a.pgn = open(a.pgn, encoding='utf-8').read()
+    if not a.asal:
+        try: R_ = pandu.peringkat(a.pgn, a.fen)[1]
+        except ValueError as e: sys.exit('Partainya belum bisa dibaca. '+str(e))
+        if not R_: sys.exit('Tidak ada buah yang layak jadi tokoh di partai ini')
+        a.asal = R_[0][1]; print('Tokoh dipilihkan: buah di %s. Pilihan lain: %s' % (a.asal, ', '.join(q[1] for q in R_[1:4])))
+def rancang(a):
+    from mesin import suara, pandu, rancang as R, susun as U, motif as MO
+    if a.naskah == 'naskah.py' and not a.lagu: sys.exit('Butuh nama naskah dan lagu:\n  python buat.py rancang judul.py --lagu lagu.mp3 --partai opera\n  python buat.py rancang judul.py --lagu lagu.mp3 --pgn "1. e4 e5 ..." --asal e2')
+    if os.path.exists(a.naskah) and not a.paksa: sys.exit('%s sudah ada. Pakai nama lain, atau --paksa untuk menimpanya.' % a.naskah)
+    _bahan(a); baca_ = lambda l: json.load(open(os.path.splitext(l)[0]+'.peta.json')) if os.path.exists(os.path.splitext(l)[0]+'.peta.json') else None; p = baca_(a.lagu)
+    if p is None: p = suara.dengar(suara.baca(a.lagu)); json.dump(p, open(os.path.splitext(a.lagu)[0]+'.peta.json', 'w'))
+    if p['lama'] > 95: sys.exit('Lagunya %.0f detik. Pilih dulu bagian terbaiknya: python buat.py bagian "%s"' % (p['lama'], a.lagu))
+    lama = a.lama or 60.
+    if not a.gaya and not p.get('putar') and (p['lama'] < .85*lama or p['lama'] > lama+18 or not a.pas):   # lagu disusun supaya panjangnya pas dan ujungnya menyambung
+        o = os.path.splitext(a.lagu)[0]+'-panjang.mp3'; b = argparse.Namespace(naskah=a.lagu, lama=lama, keluar=o); q = baca_(o) if os.path.exists(o) else None
+        if q is None or abs(q['lama']-lama) > 6: panjang(b)
+        a.lagu = o; p = baca_(o)
+    bh = a.bahasa or 'en'; galat = None
     try:
-        L, T = R.langkah_dari(g, a.fen); r = None
+        L, T = R.langkah_dari(a.pgn, a.fen); r = None
         for bn in range(a.benih or 0, (a.benih or 0)+40):   # benih yang tidak lolos pemeriksaan dilewati, jadi hasilnya selalu LULUS
-            try: q = R.rancang(p, L, a.asal, None, T, a.kunci, a.fen, a.ciri, a.warna, bn, bh, a.lawan, pandu.hindari(a.naskah), a.gaya)
+            try: q = U.susun(p, L, a.asal, T, a.kunci, a.fen, a.ciri, a.warna, bn, bh, a.lawan, pandu.hindari(a.naskah)) if not a.gaya else R.rancang(p, L, a.asal, None, T, a.kunci, a.fen, a.ciri, a.warna, bn, bh, a.lawan, pandu.hindari(a.naskah), a.gaya)
             except ValueError as e:
                 galat = galat or e
                 if 'susunan' in str(e): continue
                 raise
-            if not R.lolos(q, p): r = q; break
+            if not R.lolos(q, p) and (a.gaya or not U.periksa_catur(q['adegan'], L, q['detik'], q['lama'])[0]): r = q; break
         if r is None: raise galat or ValueError('Tidak ada susunan yang lolos untuk lagu ini. Pakai potongan lagu lain: python buat.py bagian')
         if bn != (a.benih or 0): print('Memakai --benih %d, karena yang sebelumnya tidak pas dengan lagunya.' % bn)
     except ValueError as e: sys.exit('Belum bisa dirancang. '+str(e))
-    lg = os.path.relpath(os.path.abspath(a.lagu), os.path.dirname(os.path.abspath(a.naskah))).replace(os.sep, '/'); open(a.naskah, 'w', encoding='utf-8').write(R.tulis(r, a.judul or os.path.splitext(os.path.basename(a.naskah))[0].replace('-', ' ').replace('_', ' '), lg, p['bpm'], bh)); pandu.ingat(a.naskah, [R.tanda_tangan(n, o) for n, _, _, o in r['adegan']]); MO.cetak(r['kisah']['motif']); print('Jadi: %s, %d adegan, puncak di detik %s' % (a.naskah, len(r['adegan']), r['puncak'])); a.lagu = a.bahasa = None; cek(a); print('Berikutnya: python buat.py lanjut '+a.naskah)
+    lg = os.path.relpath(os.path.abspath(a.lagu), os.path.dirname(os.path.abspath(a.naskah))).replace(os.sep, '/'); open(a.naskah, 'w', encoding='utf-8').write(R.tulis(r, a.judul or os.path.splitext(os.path.basename(a.naskah))[0].replace('-', ' ').replace('_', ' '), lg, p['bpm'], bh)); pandu.ingat(a.naskah, [R.tanda_tangan(n, o) for n, _, _, o in r['adegan']], a.nama_partai); MO.cetak(r['kisah']['motif']); print('Jadi: %s, %d adegan, %.0f detik, puncak di detik %s' % (a.naskah, len(r['adegan']), r['lama'], r['puncak'])); a.lagu = a.bahasa = None; h = cek(a); print('Berikutnya: python buat.py lanjut '+a.naskah); return h
+def otomatis(a):
+    """Dari lagu sampai lembar gambar tanpa keputusan apa pun: merancang, memeriksa, dan membaiki sendiri. Bisa diulang kalau terputus."""
+    from mesin import pandu
+    if a.naskah == 'naskah.py': a.naskah = 'video.py'
+    if not a.naskah.endswith('.py'): a.naskah += '.py'
+    if not os.path.exists(a.naskah) or a.paksa: print('== 1 dari 3: merancang'); rancang(a)
+    else: print('== 1 dari 3: naskah %s sudah ada, dilanjutkan' % a.naskah)
+    a.lagu = a.bahasa = None; a.paksa = False; k = folder(a.naskah)
+    if not cek(a): sys.exit('Naskahnya belum lulus cek. Kembalikan dengan: python buat.py pulih '+a.naskah)
+    print('== 2 dari 3: memeriksa dan membaiki tata letak', flush=True)
+    if not pandu.sudah(a.naskah, k, 'tata'): baiki(a)
+    print('== 3 dari 3: menggambar tiap adegan', flush=True)
+    for putaran in range(3):
+        a.pilih = None; H = lembar(a)
+        if not H: break
+        if putaran == 2: print('Masih ada %d adegan bertanda. Itu penilaian angka, lihat sendiri atau tanyakan ke pengguna.' % len(H)); pandu.catat(a.naskah, k, 'lihat'); break
+        if not _ganti(a, H, putaran, ('cahaya',)): pandu.catat(a.naskah, k, 'lihat'); break
+        if not cek(a): pulih(a); break
+        baiki(a)
+    pandu.catat(a.naskah, k, 'cerita', 'bawaan'); lanjut(a)
+def _ganti(a, H, ke, urut):
+    """Mengganti satu pilihan di tiap adegan bermasalah. H = {nomor bidikan: [masalah]}. Mengembalikan jumlah yang diganti."""
+    from mesin import pandu, rancang as R; from mesin.laga import SUDUT; A = pandu.adegan_di(a.naskah); n = 0; W = dict(R.DUNIA)
+    for i, m in H.items():
+        nm, o = A[i][2], A[i][5]; d = {}; teks = ' '.join(m)
+        for u in urut:
+            if u == 'cahaya' and 'cahaya' in o and nm not in ('papan_atas', 'putar'):
+                p = [q for q in (('senja', 'fajar', 'emas', 'ungu', 'hijau') if 'hitam' in teks else ('malam', 'merah', 'ungu', 'hijau')) if q != o['cahaya'] and q not in [A[j][5].get('cahaya') for j in (i-1, i+1) if 0 <= j < len(A)]]; d['cahaya'] = p[ke % len(p)]
+            elif u == 'kamera' and nm in ('dunia', 'laga'): p = [q for q in (W['kamera'] if nm == 'dunia' else ('orbit', 'sisi', 'elang', 'kejar', 'atas')) if q != o.get('kamera')]; d['kamera'] = p[ke % len(p)]
+            elif u == 'kamera' and ke == 0: d['balik'] = '' if o.get('balik') else True
+            elif u == 'kamera' and 'Kata' in teks and o.get('kecil') and o.get('besar'): d['kecil'] = ''
+            elif u == 'kamera' and nm not in ('papan_atas', 'papan_kunci', 'putar', 'kurungan'):   # adegan tetap yang bandel diganti dunia rakitan
+                d = dict(_adegan='dunia', tempat=W['tempat'][(i+ke) % 8], cahaya=W['cahaya'][(i+2*ke) % 8], benda='pilar', aksi='lompat', kamera='orbit', pukul='', balik='')
+        if d:
+            lama = open(a.naskah, encoding='utf-8').read()
+            try: print('   mengganti adegan %d (%s): %s' % (i+1, nm, ' '.join('%s=%s' % q for q in d.items() if q[0] != '_adegan'))); pandu.ubah(a.naskah, i+1, **d); muat(a); n += 1
+            except ValueError as e: open(a.naskah, 'w', encoding='utf-8').write(lama)
+    return n
+def baiki(a):
+    """Memeriksa tata letak lalu mencoba pilihan lain untuk adegan yang bermasalah, paling banyak empat putaran."""
+    from mesin import pandu; H = _tata_semua(a, None)
+    for ke in range(4):
+        if not H: break
+        if not _ganti(a, H, ke, ('kamera',)): break
+        B = _tata_semua(a, sorted(H)); H = B
+    if not cek(a): pulih(a)
+    k = folder(a.naskah); pandu.catat(a.naskah, k, 'tata'); pandu.catat(a.naskah, k, 'sisa', '; '.join('adegan %d %s' % (i+1, m[0].split('  ')[-1]) for i, m in H.items()))
+    print('LULUS tata letak.' if not H else '%d adegan masih bertanda sesudah semua pilihan dicoba: %s. Boleh dilanjutkan, tapi sebutkan ke pengguna.' % (len(H), ', '.join(str(i+1) for i in H)))
+    return not H
 def adegan_(a):
     from mesin import adegan as D; import inspect
     for n, q in D.DAFTAR.items(): print('%-13s %s%s' % (n, q.__doc__, '  Pilihan khusus: '+', '.join(q.khusus) if q.khusus else ''))
@@ -175,6 +255,7 @@ def lanjut(a):
 def kata(a):
     from mesin import pandu
     if not os.path.exists(a.naskah): sys.exit('Naskah tidak ditemukan: '+a.naskah)
+    if a.lain and a.lain[0].lower() in ('setuju', 'ok', 'oke'): pandu.catat(a.naskah, folder(a.naskah), 'cerita', 'setuju'); print('Cerita dipakai apa adanya. Berikutnya: python buat.py lanjut '+a.naskah); return
     if a.lain:
         try:
             if a.besar and len(a.besar) > 14: sys.exit('"%s" %d huruf, terlalu panjang. Paling banyak 14, lebih enak di bawah 12.' % (a.besar, len(a.besar)))
@@ -210,11 +291,14 @@ def cek(a, f=None):
     if c: M.append('Naskah ini menyalin %s. Tulis dunia, kata, dan urutan sendiri.' % c)
     KT = [' / '.join(str(dict(q[2].resep[1]).get(n)) for n in ('kecil', 'besar') if dict(q[2].resep[1]).get(n)) for q in f.bd if getattr(q[2], 'resep', None)]; KT = [q for q in KT if q]; n = sum(len(q.replace(' / ', ' ').split()) for q in KT)
     if KT: I.append('%d kata di layar. Dibaca berurutan: %s' % (n, ' | '.join(KT)))
-    from mesin import rancang as R_, pandu; tt = [(q[2].resep[4] if len(q[2].resep) > 4 else '', dict(q[2].resep[1])) for q in f.bd if getattr(q[2], 'resep', None)]; tt = [R_.tanda_tangan(x, o) for x, o in tt if x not in ('papan_atas', 'papan_dekat', 'papan_kunci', 'putar', 'rebah')]
+    from mesin import rancang as R_, pandu; tt = [(q[2].resep[4] if len(q[2].resep) > 4 else '', dict(q[2].resep[1])) for q in f.bd if getattr(q[2], 'resep', None)]; tt = [R_.tanda_tangan(x, o) for x, o in tt if x not in ('papan_atas', 'papan_dekat', 'papan_kunci', 'laga', 'kurungan', 'putar', 'rebah')]
     if tt:
         lm = pandu.hindari(a.naskah); u = [q for q in tt if q in lm]; g = sum(isinstance(q, tuple) or q in R_.GAGASAN for q in tt); I.append('%d dari %d adegan di luar papan adalah gagasan atau dunia rakitan, %d pernah dipakai di video lain' % (g, len(tt), len(u)))
         if len(tt) >= 5 and len(u) > .6*len(tt): M.append('%d dari %d adegan sudah dipakai di video sebelumnya. Ganti beberapa dengan D.dunia(...), lihat: python buat.py dunia' % (len(u), len(tt)))
-    if n > 34: M.append('%d kata di layar terlalu banyak. Paling banyak sekitar 30' % n)
+    bt = max(34, int(.95*f.lama))
+    if n > bt: M.append('%d kata di layar terlalu banyak. Paling banyak %d' % (n, bt))
+    if f.putaran and f.permainan:
+        from mesin import susun as U_; mm, bg = U_.periksa_catur([((q[2].resep[4] if getattr(q[2], 'resep', None) else q[2].__name__), q[0], q[1], dict(q[2].resep[1]) if getattr(q[2], 'resep', None) else {}) for q in f.bd], f.permainan['langkah'], f.permainan['detik'], f.lama); M += mm; I.append('Semua %d langkah terlihat di papan, papan tampil %d persen video' % (len(f.permainan['langkah']), 100*bg) if not mm else 'Papan tampil %d persen video' % (100*bg))
     for i in I: print(' ', i)
     for i, (x, z, fn) in enumerate(f.bd): print('   %6.2f sampai %6.2f  %s' % (x, z, fn.__name__))
     for m in M: print('  BAIKI:', m)
@@ -249,12 +333,17 @@ def lembar(a):
     D = render(a, f, w, a.sampel or 4, k, H, P); h = int(w*f.rasio[1]/f.rasio[0]/2)*2; q = [(i, b) for i in P for b in H[i]]; kl = a.kolom; im = Image.new('RGB', (kl*w, -(-len(q)//kl)*h)); dr = ImageDraw.Draw(im)
     for j, (i, b) in enumerate(q): x, y = j % kl*w, j//kl*h; im.paste(Image.open(os.path.join(D[i], '%04d.png' % b)).convert('RGB').resize((w, h)), (x, y)); dr.rectangle([x, y, x+110, y+13], fill=(0, 0, 0)); dr.text((x+3, y+1), '%.2f %s' % ((f.bingkai(i)[0]+b)/f.fps, f.bd[i][2].__name__), fill=(255, 230, 0))
     p = os.path.join(k, a.keluar or 'lembar.png'); im.save(p); print(p)
-    from mesin import pandu; from mesin.pasca import olah; N = pandu.nilai_gambar([(f.nama(i), [Image.fromarray(olah(os.path.join(D[i], '%04d.png' % b), w, h, (f.bingkai(i)[0]+b)/f.fps, f.cahaya((f.bingkai(i)[0]+b)/f.fps), terang=f.terang((f.bingkai(i)[0]+b)/f.fps))) for b in H[i]]) for i in P]); m = 0; print('\nDinilai dengan angka (gelap, silau, rinci, gerak 0 sampai 1):')
-    for n, q, M in N: print('  %-20s %-20s gelap %.2f silau %.2f rinci %.3f gerak %.3f' % (n, q['warna'], q['gelap'], q['silau'], q['rinci'], q['gerak'])); [print('      BAIKI: '+z) for z in M]; m += len(M)
+    from mesin import pandu; from mesin.pasca import olah; N = pandu.nilai_gambar([(f.nama(i), [Image.fromarray(olah(os.path.join(D[i], '%04d.png' % b), w, h, (f.bingkai(i)[0]+b)/f.fps, f.cahaya((f.bingkai(i)[0]+b)/f.fps), terang=f.terang((f.bingkai(i)[0]+b)/f.fps))) for b in H[i]]) for i in P]); m = 0; MS = {}; print('\nDinilai dengan angka (gelap, silau, rinci, gerak 0 sampai 1):')
+    for i, (n, q, M) in zip(P, N): MS.update({i: M} if M else {}); print('  %-20s %-20s gelap %.2f silau %.2f rinci %.3f gerak %.3f' % (n, q['warna'], q['gelap'], q['silau'], q['rinci'], q['gerak'])); [print('      BAIKI: '+z) for z in M]; m += len(M)
     print('LULUS penilaian angka.' if not m else '%d hal perlu dibaiki.' % m)
     if not a.pilih:
+        if f.putaran and not a.keluar: m += _putar(a, f, D, H)
         if not m: pandu.catat(a.naskah, k, 'lihat')
         print('Berikutnya: python buat.py lanjut '+a.naskah)
+    return MS
+def _putar(a, f, D, H):
+    """Membandingkan gambar terakhir dengan gambar pertama. 0 kalau menyambung."""
+    from PIL import Image; import numpy as np; n = len(f.bd)-1; w = a.lebar or 252; z = f.bingkai(n)[1]-f.bingkai(n)[0]-1; k = folder(a.naskah); E = render(a, f, w, a.sampel or 4, k, {0: [0], n: [z]}, [0, n]); A = [np.asarray(Image.open(os.path.join(E[i], '%04d.png' % b)).convert('RGB').resize((90, 160)), 'f4')/255 for i, b in ((0, 0), (n, z))]; d = float(np.abs(A[0]-A[1])[44:].mean()); gl = A[0].mean() < .03; print('BAIKI: gambar pertama hitam, ganti tempat= di adegan pertama dan terakhir') if gl else print('Putaran: gambar terakhir dan pertama beda %.3f. %s' % (d, 'Menyambung.' if d < .05 else 'BAIKI: belum menyambung, samakan tempat dan cahaya adegan pertama dan terakhir')); return int(d >= .05 or gl)
 def video(a, coba=False):
     from mesin.pasca import rakit; f = muat(a); k = folder(a.naskah); w, s = (216, 3) if coba else MUTU[a.mutu]; w, s = a.lebar or w, a.sampel or s
     if not coba and not a.paksa and not cek(a, f): sys.exit('Baiki dulu, atau tambah --paksa kalau memang disengaja.')
@@ -262,21 +351,23 @@ def video(a, coba=False):
     if a.pilih: print('Bidikan pilihan selesai. Jalankan lagi tanpa --pilih untuk menggabungkan.'); return
     L = [os.path.join(D[i], '%04d.png' % q) for i in range(len(f.bd)) for q in range(f.bingkai(i)[1]-f.bingkai(i)[0])]; wav = f.suara(os.path.join(k, 'suara.wav')); o = a.keluar or os.path.join(k, 'coba.mp4' if coba else 'video.mp4'); print('Menggabungkan %d gambar' % len(L), flush=True); rakit(f, L, o, 360 if coba else 1080, wav, laju=a.laju); print('JADI:', o, '%.1f MB' % (os.path.getsize(o)/1e6))
     from mesin import pandu; pandu.catat(a.naskah, k, 'coba' if coba else 'video'); print('Berikutnya: python buat.py lanjut '+a.naskah)
-def tata(a):
-    """Semua bidikan dibangun tanpa render, dua sampai tiga sekaligus."""
+def _tata_semua(a, P=None):
+    """Semua bidikan dibangun tanpa render, dua sampai tiga sekaligus. {nomor: [masalah]}."""
     from concurrent.futures import ThreadPoolExecutor
-    f = muat(a); P = pilihan(f, a.pilih); n = 0
+    f = muat(a); P = pilihan(f, a.pilih) if P is None else P; H = {}
     def satu(i): c = [sys.executable, os.path.abspath(__file__), '_tata', a.naskah, str(i)]+(['--bahasa', a.bahasa] if a.bahasa else []); return i, subprocess.run(c, capture_output=True, text=True, encoding='utf-8', errors='replace')
     with ThreadPoolExecutor(max(1, min(3, (os.cpu_count() or 2)-1))) as E:
         for i, r in E.map(satu, P):
-            if r.returncode: print('  GALAT di %s:\n%s' % (f.nama(i), r.stdout[-300:]+r.stderr[-1200:])); n += 1; continue
-            L = [q[7:] for q in r.stdout.splitlines() if q.startswith('TATA:: ')]; n += len(L); print('  %-20s %s' % (f.nama(i), 'baik' if not L else ''), flush=True); [print('      BAIKI: detik '+q) for q in L]
-    print('LULUS tata letak.' if not n else '%d hal perlu dibaiki.' % n)
+            if r.returncode: print('  GALAT di %s:\n%s' % (f.nama(i), r.stdout[-300:]+r.stderr[-1200:])); H[i] = ['galat']; continue
+            L = [q[7:] for q in r.stdout.splitlines() if q.startswith('TATA:: ')]; print('  %-20s %s' % (f.nama(i), 'baik' if not L else ''), flush=True); [print('      BAIKI: detik '+q) for q in L]
+            if L: H[i] = L
+    return H
+def tata(a):
+    from mesin import pandu; H = _tata_semua(a); print('LULUS tata letak.' if not H else '%d adegan perlu dibaiki. Biar dibaiki otomatis: python buat.py baiki %s' % (len(H), a.naskah))
     if not a.pilih:
-        from mesin import pandu
-        if not n: pandu.catat(a.naskah, folder(a.naskah), 'tata')
+        if not H: pandu.catat(a.naskah, folder(a.naskah), 'tata')
         print('Berikutnya: python buat.py lanjut '+a.naskah)
-    return not n
+    return not H
 def _tata(a):
     from mesin import tata as T; f = muat(a); [print('TATA:: '+q) for q in T.periksa(f, int(a.lain[0]))]
 def status(a):
@@ -284,11 +375,11 @@ def status(a):
     for i in range(len(f.bd)): x, z = f.bingkai(i); n = len(glob.glob(os.path.join(k, f.nama(i)+'-'+f.sidik(i), '????.png'))); J += n; T += z-x; print('  %-24s %3d dari %3d' % (f.nama(i), n, z-x))
     print('%d dari %d gambar selesai' % (J, T))
 if __name__ == '__main__':
-    P = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); P.add_argument('perintah'); P.add_argument('naskah', nargs='?', default='naskah.py'); P.add_argument('lain', nargs='*'); [P.add_argument('--'+q) for q in ('pgn', 'asal', 'kunci', 'fen', 'ciri', 'warna', 'judul', 'lawan', 'kecil', 'besar', 'gaya')]; P.add_argument('--benih', type=int); P.add_argument('--dari', type=float); P.add_argument('--sampai', type=float); P.add_argument('--kolom', type=int, default=6); P.add_argument('--lebar', type=int); P.add_argument('--sampel', type=int); P.add_argument('--mutu', default='sedang', choices=list(MUTU)); P.add_argument('--mesin'); P.add_argument('--mulai', type=int, default=0); P.add_argument('--laju', type=int, default=12000, help='kbit per detik video jadi'); P.add_argument('--keluar'); P.add_argument('--bahasa'); P.add_argument('--lagu'); P.add_argument('--lagu-mulai', type=float); P.add_argument('--pilih'); P.add_argument('--ulang'); P.add_argument('--paksa', action='store_true'); P.add_argument('--lama', type=float, default=30.); P.add_argument('--sa', action='store_true'); P.add_argument('--nc', action='store_true'); P.add_argument('--api', help=argparse.SUPPRESS); a = P.parse_args()
+    P = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); P.add_argument('perintah'); P.add_argument('naskah', nargs='?', default='naskah.py'); P.add_argument('lain', nargs='*'); [P.add_argument('--'+q) for q in ('pgn', 'asal', 'kunci', 'fen', 'ciri', 'warna', 'judul', 'lawan', 'kecil', 'besar', 'gaya')]; P.add_argument('--benih', type=int); P.add_argument('--dari', type=float); P.add_argument('--sampai', type=float); P.add_argument('--kolom', type=int, default=6); P.add_argument('--lebar', type=int); P.add_argument('--sampel', type=int); P.add_argument('--mutu', default='sedang', choices=list(MUTU)); P.add_argument('--mesin'); P.add_argument('--mulai', type=int, default=0); P.add_argument('--laju', type=int, default=12000, help='kbit per detik video jadi'); P.add_argument('--keluar'); P.add_argument('--bahasa'); P.add_argument('--lagu'); P.add_argument('--lagu-mulai', type=float); P.add_argument('--pilih'); P.add_argument('--ulang'); P.add_argument('--paksa', action='store_true'); P.add_argument('--lama', type=float); P.add_argument('--partai'); P.add_argument('--pas', action='store_true', help='pakai lagu apa adanya'); P.add_argument('--sa', action='store_true'); P.add_argument('--nc', action='store_true'); P.add_argument('--api', help=argparse.SUPPRESS); a = P.parse_args()
     from mesin import bantu
-    c = dict(siap=siap, catur=catur_, nilai=bantu.nilai, ide=bantu.ide, baru=bantu.baru, dengar=dengar, bagian=bagian, rancang=rancang, adegan=adegan_, potong=potong, cari=cari, ambil=ambil, saring=saring, cek=cek, lanjut=lanjut, kata=kata, rapor=rapor, ubah=ubah, pulih=pulih, dunia=dunia_, mata=lambda a: __import__('mesin.pandu', fromlist=['x']).mata(([] if a.naskah == 'naskah.py' else [a.naskah])+a.lain), tokoh=lambda a: __import__('mesin.pandu', fromlist=['x']).tokoh(a.naskah, a.fen), lembar=lembar, gambar=gambar, coba=lambda a: video(a, True), video=video, status=status, tata=tata, _tata=_tata, _satu=_satu).get(a.perintah)
+    c = dict(siap=siap, otomatis=otomatis, panjang=lambda a: (setattr(a, 'lama', a.lama or 60.), panjang(a), print('Lanjut: python buat.py rancang judul.py --lagu "%s"' % (a.keluar or os.path.splitext(a.naskah)[0]+'-panjang.mp3'))), baiki=baiki, partai=lambda a: __import__('mesin.pandu', fromlist=['x']).partai_(), catur=catur_, nilai=bantu.nilai, ide=bantu.ide, baru=bantu.baru, dengar=dengar, bagian=bagian, rancang=rancang, adegan=adegan_, potong=potong, cari=cari, ambil=ambil, saring=saring, cek=cek, lanjut=lanjut, kata=kata, rapor=rapor, ubah=ubah, pulih=pulih, dunia=dunia_, mata=lambda a: __import__('mesin.pandu', fromlist=['x']).mata(([] if a.naskah == 'naskah.py' else [a.naskah])+a.lain), tokoh=lambda a: __import__('mesin.pandu', fromlist=['x']).tokoh(a.naskah, a.fen), lembar=lembar, gambar=gambar, coba=lambda a: video(a, True), video=video, status=status, tata=tata, _tata=_tata, _satu=_satu).get(a.perintah)
     if c is None:
-        import difflib; q = difflib.get_close_matches(a.perintah, 'siap mata bagian tokoh rancang kata ubah pulih rapor cek tata lembar coba video status adegan dunia catur dengar potong cari ambil saring gambar ide baru lanjut nilai'.split(), 1, .6)
+        import difflib; q = difflib.get_close_matches(a.perintah, 'siap otomatis baiki partai panjang mata bagian tokoh rancang kata ubah pulih rapor cek tata lembar coba video status adegan dunia catur dengar potong cari ambil saring gambar ide baru lanjut nilai'.split(), 1, .6)
         sys.exit('Perintah %r tidak ada.%s Tidak tahu harus apa? python buat.py lanjut' % (a.perintah, ' Maksudmu %r?' % q[0] if q else ''))
-    if a.perintah not in ('ide', 'baru', 'rancang', 'adegan', 'lanjut', 'kata', 'rapor', 'mata', 'tokoh', 'dunia', 'catur', 'nilai', 'dengar', 'bagian', 'potong', 'cari', 'ambil', 'saring'): perlu()
+    if a.perintah not in ('partai', 'panjang', 'ide', 'baru', 'rancang', 'adegan', 'lanjut', 'kata', 'rapor', 'mata', 'tokoh', 'dunia', 'catur', 'nilai', 'dengar', 'bagian', 'potong', 'cari', 'ambil', 'saring'): perlu()
     c(a)

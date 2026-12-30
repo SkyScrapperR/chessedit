@@ -7,7 +7,7 @@ WARNA = {'!!': '#1fd6c8', '!': '#5b9dff', '?': '#ff8a2a', '??': '#ff3030', '': '
 class Papan:
     """p = Papan('d4 d5 c4 ...', {ply: detik}, tanda={ply: '!!'}); panggil p.gerak(t) tiap bingkai."""
     def __init__(b, langkah, detik, fen=None, tanda=None, lama=.20, bh=('putih', 'hitam'), balik=False, buat_bidak=None):
-        b.g = kosong(rot=(0, 0, 180 if balik else 0)); b.lama = lama; b.br = chess.Board(fen) if fen else chess.Board(); b.ev = []; b.ob = {}; b.semua = []; tanda = tanda or {}
+        b.g = kosong(rot=(0, 0, 180 if balik else 0)); b.lama = lama; b.loncat = {}; b.br = chess.Board(fen) if fen else chess.Board(); b.ev = []; b.ob = {}; b.semua = []; tanda = tanda or {}
         buat = buat_bidak or (lambda pc: taruh(bidak(pc.symbol().lower(), bh[0] if pc.color else bh[1]), rot=(0, 0, 90 if pc.color else -90), induk=b.g))
         b.papan()
         for sq, pc in b.br.piece_map().items(): o = buat(pc); o.location = titik(sq); b.ob[sq] = o; b.semua.append((o, titik(sq), 0., None))
@@ -24,6 +24,8 @@ class Papan:
                 n = Bahan('sorot%d_%d' % (i, sq), '#000000', 1., kabut=0); e = n.n('ShaderNodeEmission'); e.inputs[0].default_value = hexa(WARNA.get(tanda.get(i, ''), '#ffd34d')); c = n.n('ShaderNodeTexCoord'); s_ = n.n('ShaderNodeSeparateXYZ'); n.nt.links.new(c.outputs['Object'], s_.inputs[0]); r = n.mat('MAXIMUM', n.mat('ABSOLUTE', s_.outputs[0]), n.mat('ABSOLUTE', s_.outputs[1])); n.nt.links.new(n.mat('MULTIPLY', n.rentang(r, .30, .49, .22, 1.), 1.), e.inputs[1]); tr = n.n('ShaderNodeBsdfTransparent'); ad = n.n('ShaderNodeMixShader'); n.nt.links.new(tr.outputs[0], ad.inputs[1]); n.nt.links.new(e.outputs[0], ad.inputs[2]); ad.inputs[0].default_value = 0.; n.nt.links.new(ad.outputs[0], n.o.inputs[0])
                 o2 = taruh(jala('sorot', [(-.5, -.5, 0), (.5, -.5, 0), (.5, .5, 0), (-.5, .5, 0)], [(0, 1, 2, 3)], n.m, False), (titik(sq)[0], titik(sq)[1], .006+.0005*i), induk=b.g); b.cahaya.append((t, k, ad.inputs[0], detik[i+1] if i+1 < len(detik) else t+1.5))
             b.br.push(m); b.ev.append((t, a, z, s))
+    @staticmethod
+    def puncak_loncat(j): return 1.5 if j == 'n' else .14   # kuda melompati buah lain, sisanya meluncur
     def papan(b):
         for w, n in ((0, 'petak_gelap'), (1, 'petak_terang')):
             v, f = [], []
@@ -43,7 +45,7 @@ class Papan:
                     continue
                 u = (t-(ta-b.lama))/b.lama
                 if u <= 0: break
-                if u < 1: q = u*u*(3-2*u); h = .55*math.sin(math.pi*u); pos = tuple(x+(y-x)*q for x, y in zip(pos, p)); sk = max(s, sk); break
+                if u < 1: q = u*u*(3-2*u); h = b.loncat.get(i, .55)*math.sin(math.pi*u); pos = tuple(x+(y-x)*q for x, y in zip(pos, p)); sk = max(s, sk); break
                 pos, sk = p, s
                 d = t-ta
                 if 0 <= d < .18: h = -.0

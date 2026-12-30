@@ -1,5 +1,5 @@
 """Robot tanpa akal: hanya menjalankan perintah yang dicetak "lanjut". Kalau robot ini sampai ke pratinjau, model apa pun bisa.
-python uji/uji_pandu.py lagu.mp3 [--sampai lembar|coba]   Butuh Blender, sekitar 10 menit."""
+python uji/uji_pandu.py lagu.mp3 [--sampai lembar|coba]   Butuh Blender, sekitar 15 menit."""
 import os, re, subprocess, sys, shlex, tempfile, shutil
 A = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'skills', 'chess-edit'); lagu = os.path.abspath(sys.argv[1]); henti = sys.argv[-1] if '--sampai' in sys.argv else 'coba'
 d = tempfile.mkdtemp(); S = os.path.join(d, 'skill'); shutil.copytree(A, S, ignore=shutil.ignore_patterns('kerja', 'kerja-uji', '__pycache__', '*.mp4')); shutil.copy(lagu, os.path.join(d, 'l.mp3'))
@@ -11,7 +11,7 @@ for _ in range(60):
     if 'SELESAI' in blok or not m: break
     p = m[0].strip()
     if p.endswith('buat.py mata'): jalan(p); p = 'python buat.py mata tidak'
-    if ' rancang ' in p: n = 'robot.py'; p = p.replace('judul.py', n).replace('[berkas lagu]', '../l.mp3').replace('[partai]', '1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4 4. Nxe5 Qg5 5. Nxf7 Qxg2 6. Rf1 Qxe4+ 7. Be2 Nf3#').replace('[petak awal tokoh]', 'b8')
+    if ' otomatis ' in p and '[' in p: n = 'robot.py'; p = p.replace('judul.py', n).replace('[berkas lagu]', '../l.mp3')
     if ' kata ' in p: a, b = KATA[ik % len(KATA)].split('|'); ik += 1; p = p.replace('kata sambung', a).replace('KATA UTAMA', b)
     if ' coba ' in p and henti == 'lembar' or ' video ' in p: print('ROBOT SAMPAI:', p); break
     k = jalan(p); [print('     '+q) for q in k.splitlines() if 'BAIKI' in q or 'Error' in q or 'Tidak jadi' in q]

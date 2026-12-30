@@ -89,7 +89,7 @@ class _Ruang:
         if c.depan:   # adegan tanpa tempat kata sendiri: kata menempel di sepertiga atas layar
             D = max(1.2, .82*k.data.dof.focus_distance); q = D*tg/1.7
             for h, _ in c.H:
-                if h.name not in c.dasar: d_ = h.dimensions if h.scale.x > .99 else Vector((1.2, 0, 0)); c.dasar[h.name] = h.location.copy(); c.dasar[h.name].x = max(-.84+d_.x/2, min(.84-d_.x/2, c.dasar[h.name].x))
+                if h.name not in c.dasar: bx = [v[0] for v in h.bound_box]; c.dasar[h.name] = h.location.copy(); x_ = h.location.x; x_ += max(0., -.80-(x_+min(bx))); x_ -= max(0., x_+max(bx)-.80); c.dasar[h.name].x = x_ if max(bx)-min(bx) < 1.6 else -(max(bx)+min(bx))/2
                 L = c.dasar[h.name]; h.rotation_euler = k.rotation_euler; h.location = k.location-bl*D+at*(D*tg*.52+L.z*q)+kn*(L.x*q); h.scale = tuple(v*q for v in h.scale); h['ukur'] = q
             return
         for h, _ in c.H:
@@ -107,6 +107,9 @@ class _Ruang:
                 g += Vector((e*dz*tg*rx, 0, 0)) if abs(kn.x) > .6 else Vector(); g += Vector((0, 0, f*dz*tg)) if abs(R.col[1].z) > .6 else Vector()
             h.location = L+g; h.scale = tuple(q*sk for q in h.scale)
 
+def _isi(fn):
+    """Sidik berkas asal adegan, supaya gambar lama tidak dipakai sesudah mesinnya berubah."""
+    import hashlib, os; d = os.path.dirname(os.path.abspath(__file__)); return hashlib.sha1(b''.join(open(q, 'rb').read() for q in sorted({inspect.getsourcefile(fn), os.path.join(d, 'papan.py'), os.path.join(d, 'gagasan.py') if fn.__name__ in ('laga', 'papan_atas', 'putar', 'papan_kunci', 'papan_dekat', 'kurungan') else os.path.join(d, 'papan.py')}))).hexdigest()[:10]
 def adegan(kuat=.5):
     """Mendaftarkan adegan. Fungsi di bawahnya menerima (c, s) dan mengembalikan gerak(t)."""
     def d(fn):
@@ -120,7 +123,7 @@ def adegan(kuat=.5):
                 if not c.H and (o.get('besar') or o.get('kecil')): c.depan = True; c.tulis((0, 0, 0), .5, 1.6, alas=.8, tebal=.03)
                 def aman(t): R = g(t)+(c.kata(t) if c.depan else []); c.jaga(k, t); return R
                 return aman
-            bid.__name__ = '%s%d' % (fn.__name__, 1+sum(q[2].__name__.rstrip('0123456789') == fn.__name__ for q in film.bd)); bid.resep = (inspect.getsource(fn), sorted(o.items()), repr(film.tokoh), repr(film.permainan), fn.__name__, inspect.getsource(Tokoh), inspect.getsource(_Ruang)); film.bidikan(dari, sampai)(bid)
+            bid.__name__ = '%s%d' % (fn.__name__, 1+sum(q[2].__name__.rstrip('0123456789') == fn.__name__ for q in film.bd)); bid.resep = (inspect.getsource(fn), sorted(o.items()), repr(film.tokoh), repr(film.permainan), fn.__name__, inspect.getsource(Tokoh), inspect.getsource(_Ruang), _isi(fn)); film.bidikan(dari, sampai)(bid)
             if o.get('pukul') is not None: film.kilat(o['pukul'], o.get('kuat', kuat))
             if o.get('masuk'): film.sapu(dari, o['masuk'])
             return bid
@@ -169,6 +172,7 @@ def _papan(c):
             if q is not None and t >= ta-.10: p = q
         return p[0]*m, p[1]*m
     P.tempat = tempat; return P
+def _alas(c, s): from .laga import _panggung; return _panggung(c, s, False)
 def _bebas(c, P, kam, T):
     """Pilih sisi dan tinggi kamera yang tidak tertutup buah lain. kam(t, m, h) mengembalikan letak kamera."""
     mb = -1 if c.film.permainan['balik'] else 1; hasil = []
@@ -182,12 +186,14 @@ def _bebas(c, P, kam, T):
                     for ta, q, sk in J:
                         if ta <= t: p = q if sk else None
                     if p is None or P.obj[i] in (P.fokus, P.jadi): continue
-                    p = np.array([p[0]*mb, p[1]*mb]); tt = TINGGI[P.jenis[i]]
+                    p = np.array([p[0]*mb, p[1]*mb])
+                    if math.hypot(p[0]-x, p[1]-y) < .45: continue
+                    tt = TINGGI[P.jenis[i]]
                     for z in (.35, .75, 1.15):
                         d = np.array([x, y, z])-K; u = float(np.dot(p-K[:2], d[:2])/np.dot(d[:2], d[:2])); s = np.linalg.norm(K[:2]+u*d[:2]-p)
                         if 0 < u < .95 and s < .60 and K[2]+u*d[2] < tt+.1: n += (1.6-u)*(1 if s < .42 else .45)/2
             hasil.append((n, len(hasil), m, h))
-    return min(hasil)[2:]
+    P.halang = min(hasil)[0]; return min(hasil)[2:]
 def _ikut(c, y):
     """Kata mengikuti arah pandang kamera di jarak y, jadi tidak pernah terpotong tepi layar."""
     e = kosong((0, y, 0))
@@ -200,24 +206,26 @@ def _judul(c, m=1):
     if c.o.get('besar'): H.append((huruf(c.o['besar'], 2.3, (-.15, 5.7, -.2), (28, 0, 0), 1.2, lebar=7.4), q[0]))
     c.H = H
 @adegan(.3)
+@pilihan('tempat', 'cahaya')
 def papan_atas(c, s):
     """Seluruh papan dari atas, langkah pembuka berjalan cepat, kata besar rebah di seberang papan. Untuk pembuka film."""
-    suasana_papan(s); P = _papan(c); _judul(c); k = _lensa(50, 11.); ox = .42*P.tempat(0.)[0]
+    _alas(c, s); P = _papan(c); (None if c.o.get('tempat') else _judul(c)); k = _lensa(50, 11.); ox = .42*P.tempat(0.)[0]
     def gerak(t):
-        u = c.u(t); q = halus(u)*.35+u*u*.65; k.location = (ox-1.9+2.5*q, -7.6+1.7*q, 14.6-5.4*q); hadap(k, (ox-.1+.1*q, 1.15-.75*q, 0), -11+17*q); k.data.dof.focus_distance = 16.4-5.5*q; return P.gerak(t)+c.kata(t)
+        u = c.u(t); q = halus(u)*.35+u*u*.65; k.location = (ox-1.9+2.5*q, -7.6+1.7*q, 14.6-5.4*q); hadap(k, (ox-.1+.1*q, 1.15-.75*q, 0), -11+17*q); k.data.dof.focus_distance = 16.4-5.5*q; return P.gerak(t)+(c.kata(t) if not c.depan else [])
     return gerak
 @adegan(.3)
+@pilihan('tempat', 'cahaya')
 def putar(c, s):
     """Partai diputar mundur sampai susunan awal. Taruh paling akhir kalau pembukanya papan_atas: gambar terakhir sama dengan gambar pertama, jadi videonya berputar tanpa ujung."""
-    suasana_papan(s); P = _papan(c); f = c.film; lampu('SPOT', (0, 2, 9), 900, '#ffe0b0', .6, (0, 6.4, 0), 46); D = f.permainan['detik']; T = np.array([-.4]+[d-.10 for d in D]+[D[-1]+.3]); k = _lensa(50, 11.); L = c.z-c.a-.25; ox = .42*P.tempat(0.)[0]
+    _alas(c, s); P = _papan(c); f = c.film; lampu('SPOT', (0, 2, 9), 900, '#ffe0b0', .6, (0, 6.4, 0), 46); s['geser'] = f.lama if abs(c.z-f.lama) < .05 else 0.; D = f.permainan['detik']; T = np.array([-.4]+[d-.10 for d in D]+[D[-1]+.3]); k = _lensa(50, 11.); L = c.z-c.a-.25; ox = .42*P.tempat(0.)[0]
     def gerak(t):
         u = min(1, (t-c.a)/L); x = (1-(u*u*(3-2*u)*.55+u*.45))*(len(T)-1); q = 1-halus(u*1.02); k.location = (ox-1.9+2.2*q, -7.6-.2*q, 14.6-8.6*q); hadap(k, (ox-.1+.5*q, 1.15-2.65*q, 0), -11+82*q*q); k.data.dof.focus_distance = 16.4-8*q; return P.gerak(float(np.interp(x, range(len(T)), T)))
     return gerak
 @adegan(.4)
-@pilihan('jarak', 'ikut')
+@pilihan('jarak', 'ikut', 'tempat', 'cahaya')
 def papan_dekat(c, s):
     """Kamera rendah mengikuti tokoh di papan sungguhan saat langkahnya jatuh. Untuk langkah penting."""
-    suasana_papan(s); P = _papan(c); k = _lensa(38, 3.2); r = c.o.get('jarak', 1.); xe, ye = P.tempat(c.z); T = [c.a+(c.z-c.a)*q for q in (.1, .35, .6, .85)]
+    _alas(c, s); P = _papan(c); k = _lensa(38, 3.2); r = c.o.get('jarak', 1.); xe, ye = P.tempat(c.z); T = [c.a+(c.z-c.a)*q for q in (.1, .35, .6, .85)]
     def titik_(t): return [sum(q)/5 for q in zip(*(P.tempat(t+d) for d in (-.12, -.06, 0, .06, .12)))]
     def kam(t, m, h): u = c.u(t); a = c.masuk(t, .5); p = titik_(t); return (p[0]*.85+m*(3.0-1.0*a-1.5*u)*r, p[1]-(5.2-.7*a-.5*u-.35*h)*r, (2.7-1.0*a-.3*u)*r+h)
     m, h = _bebas(c, P, kam, T); ik = None
@@ -226,10 +234,10 @@ def papan_dekat(c, s):
         u = c.u(t); a = c.masuk(t, .5); p = titik_(t); K = kam(t, m, h); S = (p[0]*.92, p[1]+.3, .85-.05*h); k.location = (K[0], K[1], K[2]+c.getar(t)); hadap(k, S, m*(9-6*a-7*u)); k.data.dof.focus_distance = (Vector(k.location)-Vector((p[0], p[1], .6))).length; return P.gerak(t)+c.kata(t)+(ik(K, S) if ik else [])
     return gerak
 @adegan(.6)
-@pilihan('ke', 'tanda', 'warna', 'ikut')
+@pilihan('ke', 'tanda', 'warna', 'ikut', 'tempat', 'cahaya')
 def papan_kunci(c, s):
     """Langkah kunci: buah mendarat, petak menyala, garis serangan menjalar ke sasaran, lencana muncul. ke='e2 d1' petak yang diserang, tanda='!!'."""
-    suasana_papan(s); P = _papan(c); k = _lensa(40, 5.); w = c.o.get('warna', '#ff2a1a'); tp = c.pukul if c.pukul is not None else c.a; x, y = P.tempat(max(tp, c.a)+.15); g = -1 if c.film.permainan['balik'] else 1; S = [(titik(chess.parse_square(q))[0]*g, titik(chess.parse_square(q))[1]*g) for q in (c.o.get('ke') or '').split()]; L = []
+    _alas(c, s); P = _papan(c); k = _lensa(40, 5.); w = c.o.get('warna', '#ff2a1a'); tp = c.pukul if c.pukul is not None else c.a; x, y = P.tempat(max(tp, c.a)+.15); g = -1 if c.film.permainan['balik'] else 1; S = [(titik(chess.parse_square(q))[0]*g, titik(chess.parse_square(q))[1]*g) for q in (c.o.get('ke') or '').split()]; L = []
     kl = lampu('POINT', (x, y-1.2, 1.4), 0, '#fff0d8', .3); lampu('SPOT', (x-2, y-5, 5.5), 600, '#ffe0c0', .3, (x, y, .6), 30)
     for q in S: d = np.array(q)-[x, y]; n = np.linalg.norm(d)+1e-6; d = d/n; L.append(garis([(x+d[0]*.42, y+d[1]*.42, .30), (q[0]-d[0]*.30, q[1]-d[1]*.30, .30)], w, 20., .032))
     cx, cy = (np.mean([(x, y)]*2+S, 0) if S else (x, y)); q = 1+.10*len(S); ik = None
@@ -480,4 +488,5 @@ def rebah(c, s):
 if bpy is not None:
     from . import dunia as _W, benda as _N
     _ladang, _aula, _katedral = _W.ladang, _W.aula, _N.katedral
-from .gagasan import *   # adegan gagasan ikut terdaftar di sini
+from .gagasan import *
+from .laga import *   # adegan gagasan ikut terdaftar di sini

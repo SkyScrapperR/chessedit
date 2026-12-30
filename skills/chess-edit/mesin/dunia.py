@@ -28,8 +28,12 @@ def karpet(y0, y1, w=.62):
 def kuda(lok=(0, 0, 0), rot=0., **k):
     """Tokoh sesudah berubah: kuda hitam, syal merah yang sama."""
     g = kosong(lok, (0, 0, rot)); kuda_mewah(g); q = dict(arah=(-.9, .25, .25), panjang=1.15, lebar=.18, tebal=.05, r=(.262, .215), simpul=(.15, -1), laju=7., ayun=1.2); q.update(k); syal(g, .43, **q); return g
+def _hias(teks):
+    """CinzelDecorative: huruf besar berekor, huruf kecil polos. Cukup awal kata yang berekor supaya terbaca sekilas; C, H, I berekor mirip huruf lain."""
+    return ' '.join((k[0] if k[0] not in 'CHI' else k[0].lower())+k[1:].lower() for k in teks.split(' ') if k)
 def huruf(teks, tinggi, lok, rot=(90, 0, 0), pijarnya=.6, font='CinzelDecorative-Bold', tebal=.05, lengkung=0., warna_='#e0a040', nyala='#ffb54a', alas=0., logam=1., lebar=None):
     """Kata 3D. alas .3 sampai .9 menaruh bayangan lembut di belakangnya supaya terbaca di latar ramai. lebar membatasi lebar kata, tingginya menyesuaikan."""
+    if font.startswith('CinzelDecorative'): teks = _hias(teks)
     e = Bahan('huruf_'+teks, warna_, .3 if logam else .8, logam); e.atur('Emission Color', hexa(nyala)); e.atur('Emission Strength', pijarnya); o = taruh(tulis(teks, e.m, tinggi, tebal, font, lengkung), lok, rot); bpy.context.view_layer.update(); d = o.dimensions
     if lebar and d.x > lebar: o.data.size *= lebar/d.x; bpy.context.view_layer.update(); d = o.dimensions
     if alas:
