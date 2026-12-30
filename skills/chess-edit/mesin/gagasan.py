@@ -262,7 +262,7 @@ def _tempat(c, s, te, ca, rs, m, luas=1.6, inti=True, kabut=1.):
             x, y = rs.uniform(-5, 5), rs.uniform(1.2, 12); h = rs.uniform(.8, 2.8); g = taruh(permukaan(lambda u, w: np.stack([(w-.5)*.13*(1-u*.7)+.12*np.sin(u*5), .05*np.sin(u*7+w), u*h], -1), 14, 3, hj, 'daun'), (x, y, 0), (0, 0, rs.uniform(0, 180))); G_.append((g, rs.rand()*6))
         B._HIDUP.append(lambda t: [(setattr(g, 'rotation_euler', (.14*math.sin(t*1.6+f), .14*math.cos(t*1.3+f), f)), g) for g, f in G_])
     elif te == 'gua':
-        suasana(s, kb, .05); langit(s, '#020204', '#04060c', .2); b = Bahan('batugua', '#1a1c24', .75); b.tonjol(b.derau(1.6, 10, .7), 1., .25); medan(lambda x, y: datar(x, y)*(.35*np.abs(np.sin(x*.8+y*.3))+.3), b.m); taruh(permukaan(lambda u, w: np.stack([5.2*np.cos(u*math.pi)*(1+.14*np.sin(w*22+u*9)), -8+w*40, 6.4*np.sin(u*math.pi)*(1+.12*np.sin(w*17+u*13))-.3], -1), 60, 90, b.m, 'langitgua'))
+        suasana(s, kb, .05); langit(s, hx(rg(ut)*.95), hx(rg(ut)*.8+rg(bw)*.2), .6); b = Bahan('batugua', '#1a1c24', .75); b.tonjol(b.derau(1.6, 10, .7), 1., .25); medan(lambda x, y: datar(x, y)*(.35*np.abs(np.sin(x*.8+y*.3))+.3), b.m); taruh(permukaan(lambda u, w: np.stack([5.2*np.cos(u*math.pi)*(1+.14*np.sin(w*22+u*9)), -8+w*40, 6.4*np.sin(u*math.pi)*(1+.12*np.sin(w*17+u*13))-.3], -1), 60, 90, b.m, 'langitgua'))
         for i in range(46):
             q = i % 3; n_ = 'kristal%d%s' % (q, ca); w_ = (ut, bl, hx(rg(bw)*1.1))[q]
             if n_ not in A._RESEP: A._RESEP[n_] = lambda w_=w_, n_=n_: Bahan(n_, w_, .06, 0., Emission_Color=w_, Emission_Strength=1.7, Coat_Weight=1.)
