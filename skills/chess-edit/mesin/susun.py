@@ -75,6 +75,7 @@ def susun(peta, L, asal, tanda=None, kunci=None, fen=None, ciri=None, warna=None
         U = [n for n in U if n not in pakai][:BK['gagasan']]
     akhir = k == len(L)-1; mat = 'mat' in urut or (H['penutup'] or {}).get('mat')
     C = sorted((q for q in K if (.52 if k > 5 else .40)*T <= q <= (.80 if k > 5 else .70)*T), key=lambda q: -(naik(q)-(.9*abs(q/T-.74) if k == len(L)-1 else .22*abs(q/T-.62))+(.45 if E[max(0, int(q*10)-12):max(1, int(q*10)-1)].min() < .22 and naik(q) > .15 else 0)))   # paling mahal: hentakan yang datang sesudah hening; hasil = None
+    cad_ = None
     for pc in C[:10]:
         KA = [q for q in K if q < pc-.05]+[pc]; KB = [q for q in K if q >= pc-.01]
         if KA[0] > .02: KA[0] = 0.
@@ -113,8 +114,10 @@ def susun(peta, L, asal, tanda=None, kunci=None, fen=None, ciri=None, warna=None
         Bt += (_selang(pp, ce) if pp else ce)+[('tanya', None), ('tutup_akhir' if cara == 'mundur' else 'putar', None)]
         if mat and len(Bt) > 2 and Bt[-3][0] == 'kurungan' and len(ce) > 1: i = max(i for i, e in enumerate(Bt) if e[0] in ('G', 'G2', 'M')); Bt[i], Bt[-3] = Bt[-3], Bt[i]
         P_ = dict(hitung=2.6, salah=2.7, buka_akhir=2.9, tutup_akhir=2.4, kilas=1.6, kunci=2.4, papan_atas=2.5, putar=2.4, tanya=2.5, kurungan=2.3, ulang=2.2); lp = lambda e: P_.get(e[0], 1.9+.16*(e[1][1]-e[1][0]) if e[0] == 'laga' else 2.0); nm = lambda e: 'papan_kunci' if e[0] == 'kunci' else 'laga' if e[0] == 'salah' else e[0]
-        a, z = R._bagi([(nm(e), 0, min(2.95, max(1.45, lp(e)*ay(i, len(A))))) for i, e in enumerate(A)], KA, rng, naik), R._bagi([(nm(e), 0, min(2.95, lp(e))) for e in Bt], KB, rng, naik)
+        a, z = R._bagi([(nm(e), 0, min(2.95, max(1.45 if not W0 or i not in (1, 2) else 2.2, lp(e)*ay(i, len(A))))) for i, e in enumerate(A)], KA, rng, naik), R._bagi([(nm(e), 0, min(2.95, lp(e))) for e in Bt], KB, rng, naik)
+        if a and z and W0 and len(a) > 3 and min(a[2]-a[1], a[3]-a[2]) < 1.4: cad_ = cad_ or (pc, A+Bt, a+z[1:], len(A), [dict(q) for q in DN]); continue   # dua adegan perkenalan harus sempat dibaca
         if a and z: hasil = (pc, A+Bt, a+z[1:], len(A)); break
+    if hasil is None and cad_: hasil = cad_[:4]; DN[:] = cad_[4]
     if hasil is None: raise ValueError('Tidak ketemu susunan yang pas untuk partai dan lagu ini. Coba --benih lain, atau mulai dari tengah partai dengan --fen')
     pc, S, B, nA = hasil; D = [None]*len(L); tk = lambda p, q: [t for t in K if p-.01 <= t < q-.01]
     def taruh(I, p, q, buka=False):
@@ -152,7 +155,10 @@ def susun(peta, L, asal, tanda=None, kunci=None, fen=None, ciri=None, warna=None
     LG = [(i, e[1]) for i, e in enumerate(S) if e[0] == 'laga' and e[1][1] > e[1][0]]; isi_ = {}
     for j in sorted(acara):
         c_ = [(i, v) for i, v in LG if v[1] > j and i not in isi_ and (i > nA) == (j > k)]
+        c_ = [q for q in c_ if B[q[0]+1]-B[q[0]] >= 1.35] or c_
         if c_: i, v = c_[0]; isi_[i] = (j if v[0] <= j < v[1] else max(range(*v), key=lambda q: W[q]), acara[j])
+    kt = lambda q: len(' '.join(filter(None, q)).split()); jk = sum(kt(q) for n_ in ('buka', 'naik', 'tegang', 'balik', 'tanya', 'puncak') for q in A_.get(n_) or [])+4+(8 if cara == 'tebak' else 4 if cara == 'andai' else 0)
+    while W0 and len(isi_) > 2 and jk+sum(kt(q) for _, q in isi_.values()) > 1.2*B[-1]: isi_.pop(min(isi_, key=lambda i: B[i+1]-B[i]))   # terlalu banyak kata: yang bidikannya paling pendek mengalah
     akhir_ = max([i for i in isi_ if i > nA] or [0]); sisa_ = lambda i: sum(j > max(i, akhir_) and (e[0] in ('M', 'G', 'G2') or bool(W0) and e[0] in ('laga', 'ulang', 'kurungan')) for j, e in enumerate(S))
     for i, e in enumerate(S):
         n, v = e; p, q = B[i], B[i+1]; w = tk(p, q); o = {}; pukul = lambda a=.3, z=.45: round(max([t for t in w if p+a <= t <= q-z] or [t for t in w if t > p+.2] or [p+.5*(q-p)], key=naik), 2)

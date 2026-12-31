@@ -21,9 +21,11 @@ def satu(q):
             s = R.tulis(r, 'x', 'x.mp3', bpm); compile(s, 'x', 'exec'); n = cocok.nilai(p, r['adegan'], r['detik'], r['puncak'])[0]; ada = {o.get('babak') for *_, o in r['adegan']}; ns = [q[0] for q in r['adegan']]
             if r['cara'] == 'tebak' and ('hitung' not in ns or 1 not in ada) or r['cara'] == 'andai' and 1 not in ada or r['cara'] == 'mundur' and (ns[0], ns[-1]) != ('buka_akhir', 'tutup_akhir'): return q, 'adegan khas cara main ini tidak ada', 0
             tampil = [o.get('besar') for *_, o in r['adegan'] if str(o.get('besar', '')).startswith('NOMOR')]
-            if len(tampil) < min(3, len(ac)) or tampil != sorted(tampil, key=lambda q: int(q[6:])): return q, 'kata kejadian hilang atau tertukar urutannya: %s dari %s' % (tampil, [i for i, _ in ac]), 0
+            if len(tampil) < min(3 if r['lama'] >= 55 else 2, len(ac)) or tampil != sorted(tampil, key=lambda q: int(q[6:])): return q, 'kata kejadian hilang atau tertukar urutannya: %s dari %s' % (tampil, [i for i, _ in ac]), 0
+            nk = sum(len(' '.join(filter(None, (o.get('kecil'), o.get('besar')))).split()) for *_, o in r['adegan']); pd = min(z-a for _, a, z, _ in r['adegan'][1:3])
+            if nk > 1.25*r['lama']: return q, 'kata di layar %d, terlalu banyak' % nk, 0
             if r['babak1']: Partai(fen=fen, langkah=r['babak1']['langkah'])   # jalan yang salah pun harus sah
-            return q, None, n
+            return q, None if pd >= 1.3 else 'adegan perkenalan cuma %.1f detik' % pd, n
     return q, gl, 0
 if __name__ == '__main__':
     X = []; J = pandu.koleksi(); beda = set()
