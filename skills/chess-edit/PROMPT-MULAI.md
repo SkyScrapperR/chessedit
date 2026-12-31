@@ -13,7 +13,7 @@ Bahasa di layar: Inggris
 Ulangi "python buat.py lanjut video.py" dan kerjakan tepat satu langkah yang dicetaknya,
 sampai tertulis SELESAI. Jangan melompati langkah, jangan menulis mesin render sendiri.
 Di langkah lembar ide, baca semua kejadian partainya dulu, lalu karang satu cerita baru dari
-kejadian itu. Tokohnya buah catur di partai itu. Orang yang tidak main catur harus langsung paham
+kejadian itu. Tokoh utamanya satu buah catur di partai itu, dan ceritanya tentang dia. Orang yang tidak main catur harus langsung paham
 dari kata di layar saja. Jangan meniru video lama atau edit orang lain, dan jangan menyalin
 usulan di lembar apa adanya.
 Saat ia menulis BERHENTI atau TUNGGU, kirim yang diminta dan tunggu jawabanku.

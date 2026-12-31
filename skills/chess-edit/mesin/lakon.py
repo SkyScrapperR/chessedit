@@ -9,6 +9,14 @@ def _kain(w):
     n = 'kainlakon_'+w
     if n not in A._RESEP: a, g = WARNA_KAIN[w]; A._RESEP[n] = lambda: kain(n, a, g, 1.6)
     return n
+TERANG = dict(merah=('#ff1626', '#b00612'), hitam=('#2a2c36', '#0c0d12'), biru=('#1f5cff', '#0a2a9a'), gading=('#fff0cc', '#c9a868'), hijau=('#12c480', '#06614a'), ungu=('#a03cff', '#4c1590'), abu=('#aab2c0', '#5a606c'), emas=('#ffb52e', '#a5620c'))
+def kain_tokoh(w):
+    """Kain tokoh utama: warnanya paling menyala di layar, sedikit berpendar supaya tetap terlihat di tempat gelap."""
+    n = 'kaintokoh_'+w
+    if n not in A._RESEP:
+        def f(): a, g = TERANG[w]; b = kain(n, a, g, 1.2); b.atur('Emission Color', hexa(a)); b.atur('Emission Strength', .16); return b
+        A._RESEP[n] = f
+    return n
 # ---------- kostum ----------
 def mantel(induk, z=1.05, r=.17, warna='hitam', kaki=.50, tudung=False, trim='emas'):
     """Jubah panjang berlipat yang terbuka di depan (arah -y), dengan kerah berdiri atau tudung."""
@@ -37,14 +45,18 @@ class Pemain:
     jalan=[(detik, (x, y)), ...], putar=[(detik, derajat), ...], pecah=detik, jatuh=(detik, derajat arah), z=0.)"""
     def __init__(b, d):
         b.d = d; j = b.j = d['buah']; si = d.get('sisi', 'hitam'); K = d.get('kostum', '').split(); w = d.get('warna', 'hitam'); b.g = kosong((*d['di'], d.get('z', 0.)), (0, 0, d.get('hadap', 0))); b.g.scale = (d.get('besar', 1.),)*3; b.b = kosong(induk=b.g); b.n0 = {o.name for o in bpy.context.scene.objects}
-        if j == 'n': e = kosong(rot=(0, 0, -90), induk=b.b); kuda_mewah(e, si) if d.get('dekat') else taruh(bidak('n', si), induk=e)
-        else: b.t = taruh(bidak(j, si, 'mahkota' in K and j == 'q'), induk=b.b)
+        if j == 'n': e = kosong(rot=(0, 0, -90), induk=b.b); kuda_mewah(e, si)
+        elif 'mahkota' in K and j == 'q': b.t = taruh(bidak(j, si, True), induk=b.b)
+        else: b.t = buah_mewah(b.b, j, si)
         H = TINGGI[j]; z, r = LEHER[j]
-        if 'gaun' in K: gaun(b.b, bh=_kain(w))
+        if 'gaun' in K: gaun(b.b, bh=_kain(w), kerah=not d.get('warna_tokoh'))
         if 'mantel' in K or 'tudung' in K: mantel(b.b, z*.99, r*1.0, w)
         if 'mahkota' in K: m = mahkota(b.b, .175 if j == 'q' else .15); m.location = (0, 0, 1.40 if j == 'q' else H-.30); m.scale = (1.0 if j == 'q' else 1.16,)*3; b.mk = m
         if 'kerudung' in K: kerudung(b.b, 1.52 if j == 'q' else H, w, H*.62)
-        if 'syal' in K: syal(b.b, z, bh=_kain(w), tebal=.045, panjang=1.1, lebar=.17, arah=d.get('angin', (.8, .5, .1)), r=(r, r), simpul=(.6, -.8), ayun=1.)
+        if d.get('warna_tokoh') and 'syal' in K:   # tokoh utama: syal yang sama dengan yang dipakainya di papan
+            if j == 'n': e_ = kosong(rot=(0, 0, -90), induk=b.b); syal(e_, .45, bh=kain_tokoh(d['warna_tokoh']), tebal=.052, panjang=1.6, lebar=.26, arah=(-.86, .42, .20), r=(.225, .19), simpul=(-.6, -.8), ayun=1.)
+            else: syal(b.b, z, bh=kain_tokoh(d['warna_tokoh']), tebal=.060, panjang=1.6, lebar=.26, arah=d.get('angin', (.85, .45, .14)), r=(r, r), simpul=(.6, -.8), ayun=1.)
+        elif 'syal' in K: syal(b.b, z, bh=_kain(w), tebal=.045, panjang=1.1, lebar=.17, arah=d.get('angin', (.8, .5, .1)), r=(r, r), simpul=(.6, -.8), ayun=1.)
         if 'lentera' in K: lentera(b.b, .42, -.22, .62)
         b.K = []
         if d.get('pecah') is not None:
@@ -159,18 +171,22 @@ def r_galeri(c, s, w):
     for i, (X, Z, W, H, j) in enumerate(((-1.75, 2.35, 1.1, 1.5, 'q'), (0, 2.55, 1.35, 1.9, 'k'), (1.75, 2.35, 1.1, 1.5, 'b'), (-3.4, 2.4, 1.1, 1.5, 'n'), (3.4, 2.4, 1.1, 1.5, 'r'))):
         kanvas = Bahan('kanvas%d' % i, '#2a2018', .8); kanvas.ke(kanvas.campur(kanvas.rentang(kanvas.derau(1.4, 8, .6), .3, .7), '#3a2c1e', '#0e0a08'), 'Base Color'); balok((X-W/2, yb-.04, Z-H/2), (X+W/2, yb-.02, Z+H/2), kanvas.m, 0); taruh(bidak(j, 'putih' if i % 2 else 'hitam'), (X, yb-.10, Z-H*.44), (0, 0, 90 if j == 'n' else 0), (H*.52, .10, H*.52))
         for t in (0, .07): P = [(X-W/2-t, yb-.09, Z-H/2-t), (X+W/2+t, yb-.09, Z-H/2-t), (X+W/2+t, yb-.09, Z+H/2+t), (X-W/2-t, yb-.09, Z+H/2+t)]; taruh(pipa(P, .05, 'emas', putus=True))
-        lampu('SPOT', (X, yb-1.1, Z+H/2+.9), 60, '#ffd08a', .08, (X, yb, Z), 60)
+        lampu('SPOT', (X, yb-1.1, Z+H/2+.9), 20, '#ffd08a', .08, (X, yb, Z), 60)
     for X in (-2.6, 2.6): kandelabra((X, 2.6, 0), 1.5, 5, 12., 20)
     return dict(ut='#ffd08a', bl='#9fb4e8')
-RUANG = dict(balairung=r_balairung, singgasana=r_singgasana, lorong=r_lorong, kosong=r_kosong, katedral=r_katedral, hujan=r_hujan, salju=r_salju, air=r_air, meja=r_meja, galeri=r_galeri)
+from .alam import r_senja, r_badai, r_bara, r_awan, pasukan
+RUANG = dict(senja=r_senja, badai=r_badai, bara=r_bara, awan=r_awan, balairung=r_balairung, singgasana=r_singgasana, lorong=r_lorong, kosong=r_kosong, katedral=r_katedral, hujan=r_hujan, salju=r_salju, air=r_air, meja=r_meja, galeri=r_galeri)
 def main(c, s, o, kain_='merah'):
     """Memainkan susunan dari panggung.susun: o = dict(ruang, pemain, sinar, kamera, fokus)."""
-    R = RUANG[o.get('ruang', 'kosong')](c, s, kain_); c.ut, c.bl = R['ut'], R['bl']; P = [Pemain(d) for d in o['pemain']]; L = []; fk = o.get('fokus', 0); P[o.get('utama', fk)].g['tokoh'] = 1
-    for q in o.get('sinar', []): l = lampu('SPOT', q[0], q[2], q[3], .12, q[1], q[4]); L.append((l, q[2], q[5] if len(q) > 5 else -9, q[6] if len(q) > 6 else 1e9))
+    R = RUANG[o.get('ruang', 'kosong')](c, s, kain_); c.ut, c.bl = R['ut'], R['bl']; P = [Pemain(d) for d in o['pemain']]; [pasukan(q[0], q[1], q[2], q[3], y0=q[4], x0=q[5], hadap=q[6], bolong=q[7]) for q in o.get('latar', [])]; L = []; fk = o.get('fokus', 0); P[o.get('utama', fk)].g['tokoh'] = 1
+    for q in o.get('sinar', []): l = lampu('SPOT', q[0], q[2], q[3], .12, q[1], q[4]); l.visible_glossy = not (q[2] >= 1400 and q[3].startswith('#ff')); L.append((l, q[2], q[5] if len(q) > 5 else -9, q[6] if len(q) > 6 else 1e9))
     k = _lensa(o.get('fov', 36), o.get('bukaan', 3.2)); KM = o['kamera']
     def gerak(t):
         O = []
         for p in P: O += p.gerak(t)
         for l, e, a, z in L: l.data.energy = e*halus((t-a)/.10)*(1-halus((t-z)/.10)); O.append((l.data, 'energy'))
-        k.location = kunci(t, *[(q[0], q[1]) for q in KM]); k.location.z += c.getar(t, .03) if c.pukul is not None else 0.; hadap(k, kunci(t, *[(q[0], q[2]) for q in KM]), kunci(t, *[(q[0], float(q[3]) if len(q) > 3 else 0.) for q in KM])); x = P[fk].titik(t); k.data.dof.focus_distance = max(.4, (Vector(k.location)-Vector((x[0], x[1], 1.0))).length); return O
+        k.location = kunci(t, *[(q[0], q[1]) for q in KM]); k.location.z += c.getar(t, .03) if c.pukul is not None else 0.; hadap(k, kunci(t, *[(q[0], q[2]) for q in KM]), kunci(t, *[(q[0], float(q[3]) if len(q) > 3 else 0.) for q in KM]))
+        bl_ = getattr(c, 'bulan', None)
+        if bl_ is not None: v_ = Vector((*P[fk].titik(t), o['pemain'][fk].get('z', 0.)+TINGGI[P[fk].j]*.80))-Vector(k.location); bl_.location = Vector(k.location)+v_.normalized()*54.; O.append(bl_)   # bulannya selalu tepat di belakang kepala tokohnya
+        x = P[fk].titik(t); u_ = o.get('utama', fk); y_ = P[u_].titik(t); s['fokus'] = (float(y_[0]), float(y_[1]), .25+P[u_].d.get('z', 0.), P[u_].d.get('z', 0.)+TINGGI[P[u_].j]*P[u_].d.get('besar', 1.), .30*P[u_].d.get('besar', 1.)); k.data.dof.focus_distance = max(.4, (Vector(k.location)-Vector((x[0], x[1], 1.0))).length); return O
     return gerak

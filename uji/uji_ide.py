@@ -1,5 +1,5 @@
 """Semua partai bawaan disusun untuk beberapa lagu, lalu diperiksa: langkah terlihat, potongan di ketukan, ujung menyambung. Juga mengukur keragaman dan menguji penjaganya.
-python uji/uji_ide.py   Jalan tanpa Blender, sekitar tiga menit."""
+python uji/uji_ide.py [bagian dari]   Jalan tanpa Blender, sekitar lima menit. uji_ide.py 1 4 hanya menguji seperempat pertama susunannya, supaya bisa dipecah."""
 import sys, os, json, tempfile, random; D_ = tempfile.mkdtemp(); os.environ['CHESSEDIT_RIWAYAT'] = os.path.join(D_, 'riwayat.json')
 A = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'skills', 'chess-edit'); sys.path.insert(0, A)
 import numpy as np
@@ -11,7 +11,7 @@ def peta(bpm, lama, benih=1):
 def bahan(g, p, bn, nama='x', bahasa='en'):
     l = os.path.join(D_, 'l%d_%d.mp3' % (p['bpm'], round(p['lama']))); json.dump(p, open(l[:-4]+'.peta.json', 'w')); K = dict(lagu=l, partai=g, benih=bn, bahasa=bahasa); U = I.susunan(K); K['kocok'] = I.kocok(nama, U, g['langkah'].split(), g.get('fen'), bn); return K, U
 def naskah(K, U, d):
-    k = K['kocok']; P = K['partai']; Q = dict(papan=d['papan'], adegan=d['adegan'], kostum=d['kostum'], kata=d['kata'], cerita=d['cerita'], buka_gaya=k['buka_gaya'], rupa=dict(buah=d['buah'], huruf=d['huruf'], gaya=k['gaya'])); R = S.rinci(U, P['langkah'], P.get('fen'), Q, K['benih']); return R, S.tulis('uji', K['lagu'], 60., P, U, R, Q)
+    k = K['kocok']; P = K['partai']; Q = dict(papan=d['papan'], adegan=d['adegan'], kostum=d['kostum'], kata=d['kata'], cerita=d['cerita'], buka_gaya=k['buka_gaya'], tokoh=d['tokoh'], rupa=dict(buah=d['buah'], huruf=d['huruf'], gaya=k['gaya'], tokoh=d['tokoh'])); R = S.rinci(U, P['langkah'], P.get('fen'), Q, K['benih']); return R, S.tulis('uji', K['lagu'], 60., P, U, R, Q)
 def satu(q):
     g, bpm, lama, bn = q; p = peta(bpm, lama); K, U = bahan(g, p, bn); d = I.acak(K, U); R, s = naskah(K, U, d); M = []; D = U['detik']; kt = np.array(p['ketukan']+[p['lama']])
     if abs(R[0][1]) > .01 or abs(R[-1][2]-p['lama']) > .05 or any(abs(x[2]-y[1]) > .02 for x, y in zip(R, R[1:])): M.append('ada celah')
@@ -31,8 +31,10 @@ if __name__ == '__main__':
     for g in J: Partai(fen=g.get('fen'), langkah=g['langkah'])
     print('%d partai bawaan, semua langkahnya sah' % len(J)); assert len({tuple(g['langkah'].split()) for g in J}) == len(J)
     Q = [(g, bpm, lama, i % 5) for i, g in enumerate(J) for bpm, lama in ((127, 60), (92, 60), (150, 52), (110, 76)) if len(g['langkah'].split()) < lama*.95]
+    if len(sys.argv) > 2: Q = Q[int(sys.argv[1])-1::int(sys.argv[2])]
     with ProcessPoolExecutor(max(1, (os.cpu_count() or 2)-1)) as E: H = list(E.map(satu, Q))
     X += [h[0] for h in H if h[0]]; ok = [h for h in H if not h[0]]; print('%d dari %d susunan lulus, %d sampai %d adegan, cocok lagu %d sampai %d, papan %d sampai %d persen' % (len(ok), len(H), min(h[1] for h in ok), max(h[1] for h in ok), min(h[2] for h in ok), max(h[2] for h in ok), 100*min(h[3] for h in ok), 100*max(h[3] for h in ok)))
+    if len(sys.argv) > 2 and sys.argv[1] != '1': [print('GAGAL', x) for x in X]; print('SEMUA LULUS' if not X else '%d GAGAL' % len(X)); sys.exit(bool(X))
     # keragaman: 12 video berturut turut, lagu sama, tiap video diingat. Katanya diisi suku kata acak supaya yang diukur murni pilihan mesin
     p = peta(127, 60); rd = random.Random(5); SK = 'ka lo mi ru te sa no pe ga di wu fe bo ri tu la'.split(); w = lambda n: ''.join(rd.choice(SK) for _ in range(n)); L = []; dipakai = []
     def video(i, g=None):
@@ -43,9 +45,9 @@ if __name__ == '__main__':
     v = B.banding(B.sidik(a), B.sidik(a))[0]; X += [] if v > .97 else ['salinan tidak dikenali']
     # penjaga lembar ide
     K, U = bahan(g, p, 3); k = K['kocok']; EV = [str(e['ke']) for e in U['peristiwa']]; rg = ['lorong', 'salju', 'katedral', 'hujan', 'galeri', 'air', 'balairung']; kmr = ['dorong', 'geser', 'atas', 'putar', 'mundur', 'bahu', 'kaki']; ch = ['lilin', 'bulan', 'bara', 'emas']
-    B0 = ['cerita: raja hitam mau tidur di rumahnya, tapi pintunya dijaga temannya sendiri, sampai tamu terakhir masuk lewat jendela', 'papan: biru lorong hitam', 'buah: marmer', 'huruf: ukir', 'kostum: raja = mantel biru; ratu = gaun merah', 'buka: he locked / EVERY WINDOW', 'tanya: would you / OPEN IT?', 'sambung: so tonight / AGAIN']+['adegan %s: %s %s %s' % (n, rg[i], ch[i % 4], kmr[i]) for i, n in enumerate(EV)]+['kata %s: and %s / KNOCK %s' % (n, w(2), w(2).upper()) for n in EV]
+    B0 = ['cerita: ratu putih mau pulang ke rumahnya, tapi pintunya dijaga orang asing, sampai ia menyerahkan dirinya di depan jendela', 'papan: biru lorong hitam', 'buah: marmer', 'huruf: ukir', 'tokoh: d1 merah', 'kostum: raja = mantel biru; ratu = gaun merah', 'buka: he locked / EVERY WINDOW', 'tanya: would you / OPEN IT?', 'sambung: so tonight / AGAIN']+['adegan %s: %s %s %s' % (n, rg[i], ch[i % 4], kmr[i]) for i, n in enumerate(EV)]+['kata %s: and %s / KNOCK %s' % (n, w(2), w(2).upper()) for n in EV]
     def uji(G=()): t = [next((y for x, y in G if q.startswith(x)), q) for q in B0]; return I.periksa(I.baca('\n'.join(t)), K, U)[0]
     M = uji(); X += ['lembar yang benar ditolak: %s' % M] if M else []
-    for apa, G in (('cerita kosong', [('cerita', '# x')]), ('tanpa halangan', [('cerita', 'cerita: raja hitam mau tidur di rumahnya yang besar dan hangat sampai pagi datang menjemputnya lagi di sana')]), ('klise', [('buka', 'buka: / GAME OVER')]), ('kata kepanjangan', [('buka', 'buka: he / LOCKED EVERY SINGLE WINDOW')]), ('ruang tidak ada', [('papan', 'papan: biru pantai hitam')]), ('ruang sama berturut turut', [('adegan '+EV[1], 'adegan %s: lorong bulan geser' % EV[1])]), ('tanya tanpa tanda tanya', [('tanya', 'tanya: / OPEN IT')]), ('bukan buah catur', [('cerita', 'cerita: sebuah telur mau pulang ke sarangnya di pohon, tapi hujan turun terus, sampai ia menetas di jalan')]), ('kostum salah', [('kostum', 'kostum: raja = gaun merah; ratu = mantel biru')])):
+    for apa, G in (('cerita kosong', [('cerita', '# x')]), ('tanpa halangan', [('cerita', 'cerita: raja hitam mau tidur di rumahnya yang besar dan hangat sampai pagi datang menjemputnya lagi di sana')]), ('tokoh kosong', [('tokoh', 'tokoh: ')]), ('tokoh salah petak', [('tokoh', 'tokoh: h2 merah')]), ('cerita bukan tentang tokohnya', [('cerita', 'cerita: raja hitam mau tidur di rumahnya, tapi pintunya dijaga temannya sendiri, sampai tamu terakhir masuk lewat jendela')]), ('semua ruang tertutup', [('adegan '+n, 'adegan %s: %s %s %s' % (n, ('lorong', 'katedral', 'galeri', 'balairung')[i % 4], ch[i % 4], kmr[i])) for i, n in enumerate(EV)]), ('klise', [('buka', 'buka: / GAME OVER')]), ('kata kepanjangan', [('buka', 'buka: he / LOCKED EVERY SINGLE WINDOW')]), ('ruang tidak ada', [('papan', 'papan: biru pantai hitam')]), ('ruang sama berturut turut', [('adegan '+EV[1], 'adegan %s: lorong bulan geser' % EV[1])]), ('tanya tanpa tanda tanya', [('tanya', 'tanya: / OPEN IT')]), ('bukan buah catur', [('cerita', 'cerita: sebuah telur mau pulang ke sarangnya di pohon, tapi hujan turun terus, sampai ia menetas di jalan')]), ('kostum salah', [('kostum', 'kostum: raja = gaun merah; ratu = mantel biru')])):
         if not uji(G): X.append('penjaga lolos: '+apa)
-    print('Penjaga lembar ide: 9 kesalahan dicoba'); [print('GAGAL', x) for x in X]; print('SEMUA LULUS' if not X else '%d GAGAL' % len(X)); sys.exit(bool(X))
+    print('Penjaga lembar ide: 13 kesalahan dicoba'); [print('GAGAL', x) for x in X]; print('SEMUA LULUS' if not X else '%d GAGAL' % len(X)); sys.exit(bool(X))

@@ -2,6 +2,13 @@
 import inspect, hashlib, math, os
 letup_waktu = lambda t, a, d=.26: 0. if t < a else min(1., (t-a)/d)
 
+def jenis_bunyi(L, fen=None):
+    """[(jenis, buah)] tiap langkah untuk suara.bidak: langkah, makan, skak, mat, rokade, atau promosi."""
+    from .catur import papan_dari
+    b = papan_dari(fen); O = []
+    for s in L: m = b.parse_san(s); p = b.piece_at(m.from_square).symbol().lower(); x = b.is_capture(m); rk = b.is_castling(m); b.push(m); O.append(('mat' if b.is_checkmate() else 'skak' if b.is_check() else 'promosi' if m.promotion else 'makan' if x else 'rokade' if rk else 'langkah', p))
+    return O
+
 class Film:
     def __init__(f, judul, lama, fps=24, lagu=None, lagu_mulai=0., musik=None, keras_lagu=.9, bahasa='en', rasio=(9, 16), denyut=1., putaran=False):
         """lagu: berkas dari pengguna. musik: dict untuk suara.musik(...) kalau tidak ada lagu. bahasa: bahasa kata di layar. denyut: kuat hentakan lensa otomatis di awal birama, 0 mematikan."""
@@ -33,7 +40,10 @@ class Film:
         if len(L) != len(detik): raise ValueError('%d langkah tapi %d detik' % (len(L), len(detik)))
         if list(detik) != sorted(detik): raise ValueError('Detik langkah harus urut naik')
         f.permainan = dict(langkah=L, detik=list(detik), fen=fen, tanda=dict(tanda or {}))
-        for t in detik: (f.bunyi(t, 'ketuk', .5) if t > 0 else None)
+        for t, (j, b) in zip(detik, jenis_bunyi(L, fen)): (f.bunyi(t, 'bidak', .7, jenis=j, buah=b) if t > 0 else None)   # tiap buah yang mendarat berbunyi
+    def mundurkan(f, a, z):
+        """Partainya diputar balik dari a sampai z: ketukan buahnya terdengar cepat dan pelan, makin rapat lalu melambat."""
+        n = min(14, len(f.permainan['langkah'])); [f.bunyi(round(a+(z-a)*(.08+.80*(i/n)**1.0), 3), 'bidak', .45, jenis='mundur', buah='pnbrq'[i*3 % 5]) for i in range(n)]
     def ketukan(f):
         """Detik semua ketukan film: dari peta lagu, atau dari bpm musik buatan."""
         if f._kt is None:
@@ -77,7 +87,7 @@ class Film:
         from . import suara as S
         x = f.lagu
         if x is None and f.musik is not None: x = S.musik(f.lama, **f.musik)
-        S.tulis_wav(berkas, S.campur(f.lama, x, f.bn, f.keras_lagu, f.lagu_mulai)); return berkas
+        f.dengaran = []; S.tulis_wav(berkas, S.campur(f.lama, x, f.bn, f.keras_lagu, f.lagu_mulai, f.dengaran)); return berkas
     def periksa(f, peta=None):
         """(masalah, catatan). peta = hasil suara.dengar untuk lagu film ini."""
         M, I = [], []

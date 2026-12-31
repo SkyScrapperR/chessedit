@@ -47,13 +47,19 @@ def potong_bidang(v, titik, arah, r=None):
         m = np.abs((a-b+math.pi) % TAU-math.pi) < .09
         if m.any(): o.append((b, R[m].max()))
     o = np.array(o); rr = np.interp(B, o[:, 0], o[:, 1], period=TAU); rr = (rr+np.roll(rr, 1)+np.roll(rr, -1))/3+.004; return [np.array(titik)+e1*rr[i]*math.cos(b)+e2*rr[i]*math.sin(b) for i, b in enumerate(B)]
+def _jala_kuda(v, f, bh):
+    k = 'jala_%s' % (bh if isinstance(bh, str) else bh.name)
+    if k in _HM:
+        try: _HM[k].name; return _HM[k]
+        except ReferenceError: pass
+    _HM[k] = jala('kuda', v, f, bh, True); return _HM[k]
 def kuda_mewah(induk=None, bh='hitam'):
     """Kuda catur utuh menghadap +x, alas di z=0, tinggi sekitar 1,35."""
     if 'v' not in _K:
         p = os.path.join(tempfile.gettempdir(), 'chessedit-kuda-2.npz')
         if os.path.exists(p): z = np.load(p); _K['v'], _K['f'] = z['v'], z['f']
         else: _K['v'], _K['f'] = _pahat(); np.savez(p, v=_K['v'], f=_K['f'])
-    v, f = _K['v'], _K['f']; g = kosong(induk=induk); me = jala('kuda', v, f, bh, True); o = taruh(me, induk=g); m = o.modifiers.new('h', 'SMOOTH'); m.factor = .5; m.iterations = 3
+    v, f = _K['v'], _K['f']; g = kosong(induk=induk); me = _jala_kuda(v, f, bh); o = taruh(me, induk=g); m = o.modifiers.new('h', 'SMOOTH'); m.factor = .5; m.iterations = 3
     taruh(putaran([(0, 0), (.37, 0), (.385, .015), (.385, .07), (.37, .09), (.345, .10), (.355, .12), (.345, .16), (.31, .19), (.285, .215), (.27, .235), (.275, .26), (.268, .29), (.24, .31), (0, .31)], bh, 72, sudut=50), induk=g)
     for z, r in ((.095, .358), (.248, .276)): taruh(pipa([(r*math.cos(a), r*math.sin(a), z) for a in np.linspace(0, TAU, 73)[:-1]], .009, 'emas', putus=True), induk=g)
     H = np.array([.78, 0, -.63])
@@ -66,6 +72,30 @@ def kuda_mewah(induk=None, bh='hitam'):
         ax = np.linspace(0, 1, 14); taruh(pipa([tuple(a+(b-a)*u+np.array([0, sg*.010*math.sin(u*math.pi), 0])) for u in ax], .008, 'emas'), induk=g)
         e = putaran([(0, -1)]+[(math.cos(q), math.sin(q)) for q in np.linspace(-1.3, 1.3, 12)]+[(0, 1)], bahan('mata'), 20); taruh(e, (.150, sg*.072, .998), sk=(.026, .017, .019), induk=g)
     return g
+_HM = {}
+def _hiasan(j):
+    """Hiasan emas satu jenis buah sebagai satu jala, dipakai bersama oleh semua buah sejenis."""
+    if j in _HM:
+        try: _HM[j].name; return _HM[j]
+        except ReferenceError: pass
+    V, F = [], []
+    def tambah(v, f): n = sum(len(q) for q in V); V.append(np.asarray(v, float)); F.extend([tuple(n+i for i in q) for q in f])
+    def cincin(z, R, r=.011, n=64, m=10): a, b = np.meshgrid(np.arange(n)/n*TAU, np.arange(m)/m*TAU, indexing='ij'); tambah(np.stack([(R+r*np.cos(b))*np.cos(a), (R+r*np.cos(b))*np.sin(a), z+r*np.sin(b)], -1).reshape(-1, 3), [(i*m+k, ((i+1) % n)*m+k, ((i+1) % n)*m+(k+1) % m, i*m+(k+1) % m) for i in range(n) for k in range(m)])
+    def bola(c, r, n=20, m=12): a, b = np.meshgrid(np.arange(n)/n*TAU, np.linspace(0, math.pi, m), indexing='ij'); tambah(np.stack([c[0]+r*np.sin(b)*np.cos(a), c[1]+r*np.sin(b)*np.sin(a), c[2]+r*np.cos(b)], -1).reshape(-1, 3), [(i*m+k, i*m+k+1, ((i+1) % n)*m+k+1, ((i+1) % n)*m+k) for i in range(n) for k in range(m-1)])
+    kaki = dict(p=.33, r=.37, b=.36, q=.40, k=.41)[j]; cincin(.097, kaki*.965, .010)
+    for z, R in dict(p=((.615, .218),), r=((.76, .277), (.88, .272)), b=((.76, .237), (.8175, .176)), q=((.925, .267), (.9825, .201)), k=((.995, .277), (1.0525, .211)))[j]: cincin(z, R, .010)
+    if j == 'b': bola((0, 0, 1.352), .068)
+    if j == 'q':
+        bola((0, 0, 1.585), .075); cincin(1.437, .266, .009)
+        for i in range(9): a = i/9*TAU; bola((.272*math.cos(a), .272*math.sin(a), 1.562), .031, 14, 9)
+    if j == 'k':
+        cincin(1.52, .259, .009); P = [(-34, 0), (-24, 190), (-24, 220), (-142, 188), (-142, 332), (-24, 300), (-54, 462), (54, 462), (24, 300), (142, 332), (142, 188), (24, 220), (24, 190), (34, 0)]; q = .28/520; n = len(P); g = .043
+        tambah([(x*q, y, 1.585+z*q) for y in (-g, g) for x, z in P], [tuple(range(n))[::-1], tuple(range(n, 2*n))]+[(i, (i+1) % n, n+(i+1) % n, n+i) for i in range(n)])
+    me = jala('hiasan_'+j, np.concatenate(V), F, 'emas', True, sudut=40); _HM[j] = me; return me
+def buah_mewah(induk, j, bh='hitam'):
+    """Buah catur dengan hiasan emas di alas, kerah, dan mahkotanya. Kudanya dipahat utuh. Menghadap +x."""
+    if j == 'n': return kuda_mewah(induk, bh)
+    g = kosong(induk=induk); taruh(bidak(j, bh), induk=g); taruh(_hiasan(j), induk=g); return g
 def _mata():
     b = Bahan('mata', '#e08a1c', .05, .2, Coat_Weight=1.); b.atur('Emission Color', hexa('#ff9a20')); b.atur('Emission Strength', 1.2); return b
 _RESEP['mata'] = _mata

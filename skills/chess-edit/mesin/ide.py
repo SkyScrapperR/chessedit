@@ -4,7 +4,7 @@ Mesin membaca partainya, menemukan peristiwa terkuat, lalu mengocok usulan ruang
 Model menulis cerita dan katanya. Yang klise, seragam, tidak cocok dengan partainya, atau mirip video sebelumnya ditolak.
 Sengaja tidak ada lembar contoh yang sudah terisi: contoh selalu disalin."""
 import os, re, json, random, difflib
-from . import beda as BD, panggung as PG, rupa as RU, peristiwa as PE
+from . import beda as BD, panggung as PG, rupa as RU, peristiwa as PE, juru as JR
 DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BATAS = .42; BESAR = 14; KECIL = 26
 KLISE = set('watch me|never give up|the end|game over|no mercy|born to win|the king|the queen|legend|unstoppable|i am king|who is next|bow down|no fear|dark horse|the chosen one|rise up|just wait|beast mode|too late|goodbye|the beginning|this is war|revenge|destiny|the hero|the villain|power|silence|checkmate|sacrifice|the gambit|the trap|betrayal|long live the king|lihat aku|tamat|balas dendam|takdir|pahlawan|penjahat|sang raja|tanpa ampun|jangan menyerah|skakmat|pengorbanan'.split('|'))
@@ -45,17 +45,18 @@ def pilih_partai(J, lama=60., nama=None, benih=None, naskah=None):
         if q is None: d = difflib.get_close_matches(nama, [q['nama'] for q in J], 3, .4); raise ValueError('Partai %r tidak ada.%s Semua pilihan: python buat.py partai' % (nama, ' Maksudmu %s?' % ' atau '.join(d) if d else ''))
         return q
     rd = random.Random(benih) if benih is not None else random.SystemRandom(); R = catatan(naskah); pk = [r.get('partai') for r in R]; jn = {q['nama']: q['jenis'] for q in J}; akhir = [jn.get(p) for p in pk[-2:]]
-    return min(J, key=lambda q: (pk.count(q['nama']), len(q['langkah'].split()) < lama/4.4, q['jenis'] in akhir, rd.random()))
+    return min(J, key=lambda q: (pk.count(q['nama'])+(len(q['langkah'].split()) < lama/4.4)+(len(q['langkah'].split()) > lama/1.7), q['jenis'] in akhir, rd.random()))
 def kocok(naskah, U, L, fen=None, benih=None, saran=None):
     """Usulan acak untuk satu video. Yang paling lama tidak dipakai didahulukan, jadi model yang selalu menjawab sama pun mendapat bahan berbeda."""
     rd = random.Random(benih) if benih is not None else random.SystemRandom(); S = [s for _, s in lalu(naskah)[-8:]]; saran = saran or {}
     def ambil(D, n, buang=()): D = list(D); rd.shuffle(D); D.sort(key=lambda q: sum((i+1) for i, b in enumerate(buang) if q == b)); return D[:n]
     rg = [x for s in S for x in s['ruang']]; ch = [x for s in S for x in s['cahaya']]; km = [x for s in S for x in s['kamera']]; pp = [s['papan'] for s in S]; rp = [s['rupa'] for s in S if len(s['rupa']) == 3]
-    ruang = ambil(PG.RUANG, len(PG.RUANG), rg); papan = dict(warna=ambil(PG.PAPAN, 3, [p[0] for p in pp]), ruang=ambil([r for r in PG.RUANG if r != 'kosong'], 3, [p[1] for p in pp]), kain=ambil(PG.KAIN, 3, [p[2] for p in pp])); A = {}
+    ruang = ambil(PG.RUANG, len(PG.RUANG), rg); lp = [q for q in ruang if q in JR.LAPANG]; tt = [q for q in ruang if q not in JR.LAPANG]; ruang = [q for x in zip(lp, tt+tt) for q in x]   # alam terbuka dan ruang tertutup berselang seling
+    papan = dict(warna=ambil(PG.PAPAN, 3, [p[0] for p in pp]), ruang=ambil([r for r in PG.RUANG if r != 'kosong'], 3, [p[1] for p in pp]), kain=ambil(PG.KAIN, 3, [p[2] for p in pp])); A = {}
     for i, e in enumerate(U['peristiwa']): A[str(e['ke'])] = dict(ruang=[ruang[(3*i+j) % len(ruang)] for j in range(3)], cahaya=ambil(PG.CAHAYA, 3, ch), kamera=ambil(PG.KAMERA, 3, km))
     BN = [q for q in ('q', 'k', 'n', 'b', 'r', 'p') if any(q in (e['pelaku'][0], (e['korban'] or ' ')[0]) or q == 'k' for e in U['peristiwa'])]; ks = {}
-    for q in BN: a = ['gaun' if q == 'q' else 'mantel', 'mahkota'] if q in 'qk' else ['mantel']; a = ambil([' '.join(a), a[0], 'kerudung', 'tudung', 'syal', 'lentera'], 2); ks[NM_(q)] = ['%s %s' % (x, w) for x, w in zip(a, ambil(PG.KAIN, 2))]
-    return dict(papan=papan, adegan=A, kostum=ks, buah=ambil(RU.BUAH, 3, [r[0] for r in rp]), huruf=ambil(saran.get('huruf') or RU.HURUF, 3, [r[1] for r in rp]), gaya=ambil([g for g in saran.get('gaya') or RU.GAYA if g not in ('satu_warna', 'mimpi', 'pudar')] or ['sinema'], 1, [r[2] for r in rp])[0], buka_gaya=ambil(('tarik', 'rebah', 'utuh', 'putar', 'dekat'), 1, [s['pembuka'] for s in S])[0], benih=rd.randrange(10**6))
+    for q in BN: a = ['gaun' if q == 'q' else 'mantel', 'mahkota'] if q in 'qk' else ['mantel']; a = ambil([' '.join(a), a[0], 'tudung', 'syal', 'lentera'], 2); ks[NM_(q)] = ['%s %s' % (x, w) for x, w in zip(a, ambil(PG.KAIN, 2))]
+    return dict(syal=ambil(('merah', 'emas', 'biru', 'hijau', 'ungu', 'merah'), 3, [q for s in S for q in s.get('tokoh', '').split()[1:]]), papan=papan, adegan=A, kostum=ks, buah=ambil(RU.BUAH, 3, [r[0] for r in rp]), huruf=ambil(saran.get('huruf') or RU.HURUF, 3, [r[1] for r in rp]), gaya=ambil([g for g in saran.get('gaya') or RU.GAYA if g not in ('satu_warna', 'mimpi', 'pudar', 'dingin', 'kontras')] or ['sinema'], 1, [r[2] for r in rp])[0], buka_gaya=ambil(('tarik', 'rebah', 'utuh', 'putar', 'dekat'), 1, [s['pembuka'] for s in S])[0], benih=rd.randrange(10**6))
 def NM_(h): return next(k for k, v in PG.NAMA_BUAH.items() if v == h)
 def _sekitar(e): return ', '.join(dict.fromkeys('%s %s' % (NM_(b), 'putih' if c else 'hitam') for b, c, _ in e['pemeran'][:5]))
 def formulir(naskah, K, U, sifat=(), bahasa='en'):
@@ -64,7 +65,7 @@ def formulir(naskah, K, U, sifat=(), bahasa='en'):
     B = ['# LEMBAR IDE %s. Isi sesudah tanda titik dua, satu baris satu isian. Baris # jangan diisi.' % os.path.basename(naskah), '#', '# PARTAI: %s' % P['judul'], '#   %s' % P['langkah'], '# INTI: %s' % P.get('inti', 'belum ada, simpulkan sendiri dari kejadian di bawah')]+['# LAGU: '+q for q in sifat]+['# PUNCAK video di detik %.1f. Di situ langkah terakhir, %s, mendarat.' % (U['puncak'], P['langkah'].split()[-1]), '#',
         '# 1. CERITA. Satu kalimat: SIAPA mau APA, TAPI apa yang menghalangi, SAMPAI akhir yang tidak disangka.', '#    Tokohnya buah catur di partai ini. Orang yang tidak main catur harus langsung paham.', 'cerita:', '', '# 2. RUPA. Pilih dari usulan, atau nilai lain dari: python buat.py pilihan',
         '# papan: warna ruang kain. usulan warna %s | ruang %s | kain %s' % tuple(', '.join(k['papan'][q]) for q in ('warna', 'ruang', 'kain')), 'papan:', '# buah: usulan %s' % ', '.join(k['buah']), 'buah:', '# huruf: usulan %s' % ', '.join(k['huruf']), 'huruf:',
-        '# kostum: siapa = pakaian warna; siapa = pakaian warna. Dipakai sama di semua adegan supaya orangnya dikenali. Isi 2 sampai 4 buah.', '# usulan: '+' | '.join('%s: %s' % (a, ' atau '.join(b)) for a, b in k['kostum'].items()), 'kostum:', '',
+        '# kostum: siapa = pakaian warna; siapa = pakaian warna. Dipakai sama di semua adegan supaya orangnya dikenali. Isi 2 sampai 4 buah.', '# usulan: '+' | '.join('%s: %s' % (a, ' atau '.join(b)) for a, b in k['kostum'].items()), 'kostum:', '# tokoh: satu buah yang jadi pusat cerita. Ia memakai syal menyala yang sama di papan dan di semua adegan, jadi penonton selalu tahu harus melihat ke mana.', '#   Calon: '+' | '.join('%s = %s %s, %s' % (a, NM_(b), W(c), t) for a, b, c, t in PE.tokoh_utama(P['langkah'], P.get('fen'))), '#   Tulis petak awalnya lalu warna syalnya. Usulan warna: %s' % ', '.join(k['syal']), 'tokoh:', '',
         '# 3. KATA di layar, bahasa %s: kata kecil / KATA BESAR. Besar paling banyak %d huruf, kecil paling banyak %d.' % (bh, BESAR, KECIL), '#    Dibaca berurutan dari buka sampai sambung harus jadi SATU cerita yang utuh.', '# buka: kalimat pertama di detik nol. Membuat orang berhenti menggulir.', 'buka:', '',
         '# 4. ADEGAN. Tiap peristiwa punya dua baris: adegan N: ruang cahaya kamera   lalu   kata N: kecil / BESAR', '#    Pilih ruang yang artinya cocok dengan nasib tokohnya saat itu. Jangan ruang yang sama dua kali berturut turut.']
     for i, e in enumerate(U['peristiwa']):
@@ -79,7 +80,7 @@ def susunan(K):
 def _kata(v):
     a, g, b = v.partition('/'); a, b = (a.strip(), b.strip()) if g else ('', a.strip()); return [a, b.upper()]
 def baca(teks):
-    d = dict(cerita='', papan={}, buah='', huruf='', kostum={}, kata={}, adegan={}, caption='', galat=[])
+    d = dict(cerita='', papan={}, buah='', huruf='', tokoh='', kostum={}, kata={}, adegan={}, caption='', galat=[])
     for no, l in enumerate(teks.split('\n')):
         l = l.strip().lstrip('-*').strip().replace('**', '')
         if not l or l.startswith('#') or ':' not in l: continue
@@ -88,6 +89,10 @@ def baca(teks):
         n = re.sub(r'\D', '', k)
         try:
             if k in ('cerita', 'caption', 'buah', 'huruf'): d[k] = v if k in ('cerita', 'caption') else v.lower().split()[0].strip(',.')
+            elif k == 'tokoh':
+                w = [q for q in re.split(r'[\s,|=]+', v.lower()) if q]; pt = next((q for q in w if re.fullmatch('[a-h][1-8]', q)), None); wr = next((q for q in w if q in PG.KAIN), None)
+                if not pt or not wr: raise ValueError('tulis petak awal lalu warna syal. Warna: '+', '.join(PG.KAIN))
+                d['tokoh'] = pt+' '+wr
             elif k == 'papan':
                 w = [q for q in re.split(r'[\s,|]+', v.lower()) if q and q not in ('warna', 'ruang', 'kain')]
                 if len(w) != 3: raise ValueError('papan harus tiga kata: warna ruang kain')
@@ -119,6 +124,13 @@ def periksa(d, K, U, naskah=None, bahasa='en'):
         dl = max(((difflib.SequenceMatcher(None, _bersih(r), _bersih(c)).ratio(), n) for n, r in ((x['naskah'], x['sidik'].get('cerita', '')) for x in catatan(naskah) if x.get('sidik')) if r), default=(0, ''))
         if dl[0] > .72: M.append('Ceritanya hampir sama dengan %s. Karang yang lain' % dl[1])
     if not d['papan'] and not any('papan' in q for q in d['galat']): M.append('papan masih kosong. Tulis tiga kata: warna ruang kain')
+    if not d['tokoh']: (None if any(q.startswith('tokoh') for q in d['galat']) else M.append('tokoh masih kosong. Tulis petak awal dan warna syalnya'))
+    else:
+        T = PE.tokoh_utama(K['partai']['langkah'], K['partai'].get('fen')); pt = d['tokoh'].split()[0]
+        if pt not in [q[0] for q in T]: M.append('tokoh %s jarang terlihat di partai ini. Pilih salah satu: %s' % (pt, ', '.join('%s %s' % (q[0], NM_(q[1])) for q in T)))
+        elif c and not re.search(r'\b(%s)' % SEBUT[next(q[1] for q in T if q[0] == pt)], cl): M.append('cerita harus tentang tokohnya, %s di %s' % (NM_(next(q[1] for q in T if q[0] == pt)), pt))
+    lp = [a['ruang'] for _, a in ((n, d['adegan'].get(n)) for n in EV) if a and a['ruang'] in JR.LAPANG]
+    if d['adegan'] and len(lp) < 2: M.append('Terlalu banyak ruang tertutup, videonya jadi gelap semua. Paling sedikit 2 adegan di alam terbuka: '+', '.join(JR.LAPANG))
     for k, D in (('buah', RU.BUAH), ('huruf', RU.HURUF)):
         if not d[k]: M.append('%s masih kosong' % k)
         else:
@@ -163,4 +175,4 @@ def acak(K, U, bahasa='en'):
     for e in U['peristiwa']:
         n = str(e['ke']); u = k['adegan'][n]; r = next(q for q in u['ruang'] if q != pr); km = next(q for q in u['kamera'] if q != pk); pr, pk = r, km; A[n] = dict(ruang=r, cahaya=u['cahaya'][rd.randrange(3)], kamera=km); W[n] = [('move %s, the' if bahasa == 'en' else 'langkah %s, si') % n, N[e['pelaku'][0]]+(' '+e['pelaku'][2].upper())]
     W.update(buka=['test' if bahasa == 'en' else 'uji', K['partai']['nama'].upper()[:BESAR]], tanya=['', 'YOUR MOVE?' if bahasa == 'en' else 'LANGKAHMU?'], sambung=['test' if bahasa == 'en' else 'uji', 'AGAIN' if bahasa == 'en' else 'LAGI'])
-    return dict(cerita='', papan={q: v[0] for q, v in k['papan'].items()}, buah=k['buah'][0], huruf=k['huruf'][0], kostum=dict(list((a, b[0]) for a, b in k['kostum'].items())[:3]), kata=W, adegan=A, caption='', galat=[], uji=True)
+    return dict(cerita='', papan={q: v[0] for q, v in k['papan'].items()}, buah=k['buah'][0], huruf=k['huruf'][0], tokoh=PE.tokoh_utama(K['partai']['langkah'], K['partai'].get('fen'))[0][0]+' '+k['syal'][0], kostum=dict(list((a, b[0]) for a, b in k['kostum'].items())[:3]), kata=W, adegan=A, caption='', galat=[], uji=True)

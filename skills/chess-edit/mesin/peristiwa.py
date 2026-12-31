@@ -14,6 +14,33 @@ def _rugi(b, z):
     L = [m for m in b.legal_moves if m.to_square == z]
     if not L: return 0
     m = min(L, key=lambda q: NILAI[b.piece_at(q.from_square).piece_type]); v = NILAI[p.piece_type]; a = NILAI[b.piece_at(m.from_square).piece_type]; b.push(m); bl = any(q.to_square == z for q in b.legal_moves); b.pop(); return v-(a if bl and a < 99 else 0)
+def jejak(langkah, petak, fen=None):
+    """Letak satu buah sesudah tiap langkah: daftar petak, None sesudah ia dimakan. Isi pertama letak awalnya."""
+    b = papan_dari(fen); q = chess.parse_square(petak); O = [petak]
+    for s in (langkah.split() if isinstance(langkah, str) else langkah):
+        m = b.parse_san(s)
+        if q is not None:
+            if m.from_square == q: q = m.to_square
+            elif m.to_square == q or b.is_en_passant(m) and chess.square(chess.square_file(m.to_square), chess.square_rank(m.from_square)) == q: q = None
+            elif b.is_castling(m) and b.piece_at(q).piece_type == 4 and chess.square_rank(q) == chess.square_rank(m.to_square) and (chess.square_file(q) == 7) == (chess.square_file(m.to_square) == 6): q = chess.square(5 if chess.square_file(m.to_square) == 6 else 3, chess.square_rank(q))
+        b.push(m); O.append(None if q is None else chess.square_name(q))
+    return O
+def potret(E, langkah, petak, fen=None):
+    """Peristiwa E dilihat dari satu buah lain: ia berdiri sendiri di petaknya sesudah langkah itu, dikelilingi tetangganya yang sungguhan."""
+    b = papan_dari(fen); [b.push_san(s) for s in (langkah.split() if isinstance(langkah, str) else langkah)[:E['ke']]]; q = chess.parse_square(petak); p = b.piece_at(q)
+    if p is None: return None
+    dekat = sorted((x for x in b.piece_map() if x != q), key=lambda x: (chess.square_distance(x, q), x))[:7]
+    return dict(E, jenis='diam', pelaku=(HR[p.piece_type], p.color, petak), korban=None, pemakan=None, beri=[], sasaran=[], pemeran=[(HR[b.piece_at(x).piece_type], b.piece_at(x).color, chess.square_name(x)) for x in dekat], potret=True)
+def tokoh_utama(langkah, fen=None):
+    """Calon tokoh utama, terkuat dulu: [(petak awal, buah, putih, alasan)]. Yang banyak terlibat di kejadian penting dan paling lama hidup."""
+    L = langkah.split() if isinstance(langkah, str) else list(langkah); b = papan_dari(fen); R = baca(L, fen); nil = []; aw = {q: b.piece_at(q) for q in b.piece_map()}
+    for q, p in aw.items():
+        J = jejak(L, chess.square_name(q), fen); n = 0.; al = []; g = 0
+        for e, (x, y) in zip(R, zip(J, J[1:])):
+            if x and y != x: g += 1; n += e['bobot'] if y else .8*e['bobot']; al.append((e['bobot'], ('langkah %d: ' % e['ke'])+(e['kalimat'].split('. Artinya')[0] if y else 'dimakan')))
+            elif y and any(y == s for _, s in e['beri']): n += .7*e['bobot']; al.append((e['bobot']*.7, 'langkah %d: ditinggal untuk dimakan' % e['ke']))
+        if g >= 1 or al: nil.append((n+.5*g-(3. if p.piece_type == 1 and g < 3 else 0)-(1.5 if g < 2 else 0), chess.square_name(q), HR[p.piece_type], p.color, '; '.join(t for _, t in sorted(al, key=lambda v: -v[0])[:2])))
+    return [q[1:] for q in sorted(nil, key=lambda q: -q[0])[:4]]
 def baca(langkah, fen=None):
     """[dict(ke, san, jenis, bobot, kalimat, pelaku, korban, raja, pemeran=[(buah, putih, petak)])], satu untuk tiap langkah yang berarti."""
     L = langkah.split() if isinstance(langkah, str) else list(langkah); b = papan_dari(fen); R = []; beri = {}; akhir = papan_dari(fen)

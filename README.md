@@ -1,6 +1,6 @@
 # chessedit
 
-Skill untuk membuat chess edit tegak 9:16 sekitar satu menit yang terasa seperti film, tapi tetap catur. Partai sungguhan dimainkan di papan 3D di ruang gelap yang megah. Di saat saat pentingnya, buah catur yang benar benar ada di sana jadi tokoh berkostum dan memainkan kejadiannya. Semua langkah sah, semuanya mendarat di ketukan lagu, dan gambar terakhir sama dengan gambar pertama, jadi videonya berputar tanpa ujung.
+Skill untuk membuat chess edit tegak 9:16 sekitar satu menit yang terasa seperti film, tapi tetap catur. Partai sungguhan dimainkan di papan 3D di dunia yang gelap dan megah, dan tiap buah yang mendarat berbunyi. Satu buah jadi tokoh utama dengan syal menyala yang sama dari awal sampai akhir. Di saat saat pentingnya, buah catur yang benar benar ada di sana jadi tokoh berkostum dan memainkan kejadiannya. Semua langkah sah, semuanya mendarat di ketukan lagu, dan gambar terakhir sama dengan gambar pertama, jadi videonya berputar tanpa ujung.
 
 Repo ini sengaja tidak memuat naskah atau video contoh. Contoh selalu disalin, padahal yang dicari video yang belum pernah ada.
 
@@ -32,12 +32,14 @@ Perlu Python 3.13, karena Blender dipasang lewat paket `bpy`. Tidak perlu memasa
 
 - **Partainya berganti.** 30 partai bawaan: gambit, jebakan, pengorbanan, mat, promosi, dan partai terkenal, masing masing dengan sumbernya. Yang belum pernah dipakai didahulukan.
 - **Adegannya lahir dari langkahnya.** Mesin mencari peristiwa terkuat: korban, umpan, garpu, pin, skak ganda, raja yang terpaksa keluar, promosi, mat. Pemain dan letaknya di adegan diambil dari papan, jadi partai lain menghasilkan adegan lain.
-- **Suasananya dipilih penulis cerita.** 10 ruang, 8 cahaya, 7 kamera, 7 pakaian, 8 warna kain, 6 warna papan, 7 bahan buah, 6 gaya huruf. Usulannya dikocok dan mendahulukan yang lama tidak dipakai.
+- **Suasananya dipilih penulis cerita.** 12 ruang, 8 cahaya, 7 kamera, 6 pakaian, 8 warna kain, 6 warna papan, 7 bahan buah, 6 gaya huruf. Usulannya dikocok dan mendahulukan yang lama tidak dipakai.
 - **Papannya selalu terbaca.** Juru kamera menghitung sudut yang tidak membuat buah saling menutupi, lalu bergerak mengikuti langkahnya. Ancaman diberi panah, korban diberi sorotan, petak lari raja yang tertutup diberi silang.
+- **Bunyinya bunyi catur.** Melangkah, makan, skak, rokade, promosi, dan skakmat punya bunyi masing masing, buah berat terdengar lebih berat. Lagunya mengalah sebentar di tiap pendaratan supaya bunyinya selalu terdengar.
+- **Yang lemah ditahan.** Sebelum render penuh, tiap adegan digambar kecil dan dinilai: terang dan besarnya tokoh, bedanya dengan latar, keterbacaan kata, langkah yang keluar layar atau tertutup. Yang lemah diganti otomatis, dan `video` menolak jalan sebelum lulus.
 - **Berangkat dari lagu.** Dari 40 cara membagi waktu dipilih yang langkah pentingnya jatuh di hentakan terkeras. `cek` memberi nilai kecocokan, di bawah 60 ditolak.
 - **Tiap naskah dibandingkan dengan semua video sebelumnya.** Lebih dari 42 persen mirip, ditolak. Lihat angkanya: `python buat.py beda a.py b.py`.
 
-Di uji `uji/uji_ide.py`, 30 partai disusun untuk empat lagu berbeda tempo dan semuanya lulus. Dua belas video berturut turut memakai dua belas partai dan rata rata 18 persen mirip. Itu ukuran partai, ruang, cahaya, kamera, kostum, dan susunan, bukan ukuran bagus tidaknya. Yang masih sama di semua video: papan 3D, gaya gelap, cincin dan notasi di tiap langkah, dan ujung yang memutar balik.
+Di uji `uji/uji_ide.py`, 30 partai disusun untuk empat lagu berbeda tempo dan semuanya lulus. Dua belas video berturut turut memakai dua belas partai dan rata rata 20 persen mirip. Itu ukuran partai, ruang, cahaya, kamera, kostum, dan susunan, bukan ukuran bagus tidaknya. Yang masih sama di semua video: papan 3D, gaya gelap, cincin di tiap langkah, dan ujung yang memutar balik.
 
 **Batasnya.** Mesin mengukur bunyi, tidak mengerti lirik atau vokal. Pemeriksa ide hanya tahu bahan sebuah cerita: ada tokoh, halangan, akhir, dan kata yang cocok dengan partainya. Bagus atau tidaknya tetap dinilai manusia.
 
@@ -63,7 +65,9 @@ python buat.py potong lagu-utuh.mp3 1:12  # atau tentukan menitnya sendiri
 | `mesin/peristiwa.py` | Pembaca partai: menemukan kejadian yang pantas jadi adegan |
 | `mesin/sutradara.py` | Membagi waktu lagu, menaruh langkah di ketukan, menulis naskah |
 | `mesin/juru.py`, `mesin/papan.py` | Juru kamera dan papan 3D |
-| `mesin/panggung.py`, `mesin/lakon.py` | Susunan pemain, kostum, dan sepuluh ruang |
+| `mesin/panggung.py`, `mesin/lakon.py` | Susunan pemain, kostum, dan ruang tertutup |
+| `mesin/alam.py` | Alam terbuka: ladang senja, laut badai, medan membara, lautan awan |
+| `mesin/suara.py` | Bunyi bidak dan penyatuan dengan lagu |
 | `mesin/ide.py`, `mesin/beda.py` | Lembar ide dan pengukur kemiripan |
 | `panduan/` | Mencari dan memotong lagu, menulis adegan sendiri |
 | `uji/` | Uji logika catur, papan, penyusun, keragaman, dan pemandu |

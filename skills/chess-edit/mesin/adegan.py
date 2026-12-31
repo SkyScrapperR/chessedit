@@ -31,7 +31,7 @@ class _Ruang:
     def nyala(c, t, d=.10): w = t-(c.pukul if c.pukul is not None else c.a); return math.exp(-w/d) if w >= -.01 else 0.
     def tulis(c, lok, tinggi=.8, lebar=2.1, kecil=(-.5, .72), **k):
         """Pasang kata kecil dan besar. Kata besar muncul di pukulan, atau di ketukan kedua bidikan."""
-        ks, bs = c.o.get('kecil'), c.o.get('besar'); K = [q for q in c.K if q >= c.a-.02] or [c.a]; t2 = c.pukul if c.pukul is not None else (K[1] if len(K) > 1 and ks and c.z-K[1] > .8 else K[0]); t1 = (c.a-1. if c.a < .01 else min(c.a, t2-.2)) if ks else t2; x, y, z = lok; q = dict(pijarnya=1.1, alas=.55); q.update(k)
+        ks, bs = c.o.get('kecil'), c.o.get('besar'); K = [q for q in c.K if q >= c.a-.02] or [c.a]; t2 = c.pukul if c.pukul is not None else (K[1] if len(K) > 1 and ks and c.z-K[1] > .8 else K[0]); t1 = (c.a-1. if c.a < .01 else min(c.a, t2-.2)) if ks else t2; x, y, z = lok; q = dict(pijarnya=1.1, alas=.93); q.update(k)
         from .rupa import huruf_kini; F = huruf_kini(c.film); ut_ = {'ut': c.__dict__.get('ut', '#ffd48a'), 'bl': c.__dict__.get('bl', '#9fd0ff')}; wb = ut_.get(F[4], F[4]); wk = ut_.get(F[5], F[5]); q.update({k_: v for k_, v in (('tebal', F[2]), ('warna_', wb), ('nyala', wb)) if v is not None and k_ not in (('warna_', 'nyala') if 'warna_' in k else ())}); q.update(font=F[0], logam=F[3], pijarnya=q['pijarnya']*F[6]) if q['pijarnya'] else q.update(font=F[0], logam=F[3])
         rapi = lambda w: w.capitalize() if F[0].startswith('Pirata') else w   # huruf patah tidak terbaca kalau kapital semua
         if bs: c.H.append((huruf(rapi(bs), tinggi*F[7], lok, lebar=lebar, **q), max(c.a, t2)))
@@ -65,7 +65,7 @@ class _Ruang:
 
 def _isi():
     """Sidik mesin, supaya gambar lama tidak dipakai sesudah mesinnya berubah."""
-    import hashlib, os; d = os.path.dirname(os.path.abspath(__file__)); return hashlib.sha1(b''.join(open(os.path.join(d, q+'.py'), 'rb').read() for q in ('adegan', 'papan', 'juru', 'lakon', 'panggung', 'peristiwa', 'rupa', 'benda', 'dunia', 'dasar', 'buah'))).hexdigest()[:10]
+    import hashlib, os; d = os.path.dirname(os.path.abspath(__file__)); return hashlib.sha1(b''.join(open(os.path.join(d, q+'.py'), 'rb').read() for q in ('adegan', 'alam', 'papan', 'pahat', 'juru', 'lakon', 'panggung', 'peristiwa', 'rupa', 'benda', 'dunia', 'dasar', 'buah'))).hexdigest()[:10]
 def adegan(kuat=.5):
     """Mendaftarkan adegan. Fungsi di bawahnya menerima (c, s) dan mengembalikan gerak(t)."""
     def d(fn):
@@ -80,6 +80,8 @@ def adegan(kuat=.5):
                 def aman(t): R = g(t)+(c.kata(t) if c.depan else []); c.jaga(k, t); return R
                 return aman
             bid.__name__ = '%s%d' % (fn.__name__, 1+sum(q[2].__name__.rstrip('0123456789') == fn.__name__ for q in film.bd)); bid.resep = (sorted(o.items()), repr(sorted(film.rupa.items())), repr(film.permainan), _isi(), fn.__name__); bid.jenis = fn.__name__; bid.o = o; film.bidikan(dari, sampai)(bid)
+            if fn.__name__ == 'peran': _bunyi_peran(film, dari, sampai, o)
+            if o.get('mundur'): film.mundurkan(dari, sampai)
             if o.get('pukul') is not None: film.kilat(o['pukul'], o.get('kuat', kuat))
             if o.get('masuk'): film.sapu(dari, o['masuk'])
             return bid
@@ -92,6 +94,27 @@ def _lensa(fov, f=4.): k = kamera(fov); k.data.dof.use_dof = True; k.data.dof.ap
 def _harus(o, k, D):
     import difflib
     if k in o and o[k] not in D: q = difflib.get_close_matches(str(o[k]), D, 1, .5); raise ValueError('%s=%r tidak ada.%s Pilih: %s' % (k, o[k], ' Maksudmu %r?' % q[0] if q else '', ', '.join(D)))
+def _tokoh(film):
+    """film.rupa['tokoh'] = 'g1 merah' : buah yang mulai di g1 memakai syal merah di semua adegan. Kembalikan (petak, pakaian, warna)."""
+    k = ((getattr(film, 'rupa', None) or {}).get('tokoh') or '').split(); return None if not k else (k[0], ' '.join(q for q in k[1:] if q in ('mahkota', 'syal')) or 'syal', next((q for q in k[1:] if q in PG.KAIN), 'merah'))
+def _tokoh_di(film, ke):
+    """(petak tokoh sesudah langkah ke, pakaian, warna), atau petak 'x..' kalau ia dimakan di langkah itu."""
+    q = _tokoh(film)
+    if not q: return None
+    J = PE.jejak(film.permainan['langkah'], q[0], film.permainan['fen']); return (J[ke] or ('x'+J[ke-1] if J[ke-1] else ''),)+q[1:]
+def _kejadian(film, E, o):
+    """jenis='potret' mengganti pusat adegannya jadi tokoh utama yang menyaksikan kejadian itu, jenis='pemenang' jadi buah yang melangkah."""
+    if o.get('jenis') == 'pemenang': G = film.permainan; return PE.potret(E, G['langkah'], E['pelaku'][2], G['fen']) or E
+    if o.get('jenis') == 'potret': G = film.permainan; q = _tokoh_di(film, E['ke']); return (PE.potret(E, G['langkah'], q[0], G['fen']) if q and q[0] and q[0][0] != 'x' else None) or E
+    return dict(E, jenis=o['jenis']) if o.get('jenis') else E
+def _bunyi_peran(film, a, z, o):
+    """Bunyi adegan peran: buah pecah, mahkota menggelinding, raja roboh, petir. Pelan, supaya bunyi langkah di papan tetap yang utama."""
+    G = film.permainan; E = _kejadian(film, PE.baca(G['langkah'], G['fen'])[o['langkah']-1], o); pk = PG.pukul(a, z, o.get('saat', 'tepat'), o.get('pukul'), film.ketukan()); d = PG.susun(E, a, z, pk, o.get('ruang', 'kosong'), o.get('cahaya', 'lilin'), o.get('kamera', 'dorong'), o.get('kostum'), None, o.get('benih', 1), tokoh=_tokoh_di(film, o['langkah'])); t = max(a+.02, pk)
+    if t > z-.05 or pk < a-.2: return
+    for p in d['pemain']:
+        if p.get('pecah') is not None: film.bunyi(t, 'runtuh', .42); ('mahkota' in p.get('kostum', '')) and film.bunyi(t+.42, 'logam', .20)
+        if p.get('jatuh'): film.bunyi(t+.10, 'jatuh', .45); film.bunyi(t+.46, 'hantam', .40); 'mahkota' in p.get('kostum', '') and film.bunyi(t+.50, 'logam', .18)
+    if o.get('ruang') in ('badai', 'hujan'): film.bunyi(t+.06, 'dentum', .22)
 def _cek_papan(film, o):
     _harus(o, 'gaya', JR.GAYA); _harus(o, 'ruang', PG.RUANG); _harus(o, 'warna', PG.PAPAN); _harus(o, 'kain', PG.KAIN); _harus(o, 'pandang', ('putih', 'hitam'))
 @adegan(.45)
@@ -101,18 +124,19 @@ def papan(c, s):
     petak='g5 d8' ikut dibingkai. akhir='d8' tujuan gaya selam. padam=[(dari, sampai, 'd8')] menyorot petak itu saja. panah=[(detik, 'g5d8')] ancaman. mundur=True memutar partainya balik ke awal."""
     from . import papan as P_
     G = c.film.permainan; o = c.o; dt = G['detik']; w = o.get('warna', 'anggur'); R = P_.ruang_papan(c, s, o.get('ruang', 'balairung'), o.get('kain', 'merah')); c.ut, c.bl = R['ut'], R['bl']; md = o.get('mundur')
-    P = P_.Papan(G['langkah'], dt, fen=G['fen'], tanda=G['tanda'], warna=w, balik=o.get('pandang') == 'hitam', hias=not md, panah=[(q[0], q[1], q[2] if len(q) > 2 else '#ff2a2a', q[3] if len(q) > 3 else 9.) for q in o.get('panah', [])])
+    P = P_.Papan(G['langkah'], dt, fen=G['fen'], tanda=G['tanda'], warna=w, balik=o.get('pandang') == 'hitam', hias=not md, tokoh=_tokoh(c.film), panah=[(q[0], q[1], q[2] if len(q) > 2 else '#ff2a2a', q[3] if len(q) > 3 else 9.) for q in o.get('panah', [])])
+    P.suasana(c.ut, c.bl)
     for q in o.get('padam', []): P.padam(*q)
     if P.br.is_checkmate() and o.get('jaring'): P.jaring(o['jaring'] if o['jaring'] is not True else dt[-1]+.24)
-    k = kamera(JR.FOV); P.kam = k; k.data.clip_end = 400; k.data.dof.use_dof = True; k.data.dof.aperture_fstop = .7; L = P_.garis_lensa(k, o.get('cahaya', '#7ff0e6')); LS = o.get('lensa'); J = jalur_papan(c.film, c.a, c.z, o)['jalur']; D = [d for d in dt if c.a-.3 < d < c.z+.2]
+    k = kamera(JR.FOV); P.kam = k; k.data.clip_end = 400; k.data.dof.use_dof = True; k.data.dof.aperture_fstop = .7; L = P_.garis_lensa(k, o.get('cahaya', '#7ff0e6')); LS = o.get('lensa'); J = jalur_papan(c.film, c.a, c.z, o)['jalur']; q = J[len(J)//2]; P.samping(math.degrees(math.atan2(q[1][0]-q[2][0], q[2][1]-q[1][1]))); D = [d for d in dt if c.a-.3 < d < c.z+.2]
     mulai = -9. if not md else dt[0]-1.; tv = (lambda t: t) if not md else lambda t: (dt[-1]+.05)+(mulai-dt[-1]-.05)*(lambda u: u*u*(3-2*u) if u < 1 else 1.)(max(0., min(1., (t-c.a-.08)/(c.z-c.a-.30))))
     def gerak(t):
-        v = tv(t); e = 0. if md else max([math.exp(-(t-d)/.11)*math.cos((t-d)*40) for d in D if t >= d] or [0.]); K, T, r = (kunci(t, *[(q[0], q[i]) for q in J]) for i in (1, 2, 3)); k.location = (K[0], K[1], K[2]-.10*e); hadap(k, T, r); y = P.tempat(v); k.data.dof.focus_distance = max(.5, (Vector(k.location)-Vector(T)).length)
+        v = tv(t); e = 0. if md else max([math.exp(-(t-d)/.11)*math.cos((t-d)*40) for d in D if t >= d] or [0.]); K, T, r = (kunci(t, *[(q[0], q[i]) for q in J]) for i in (1, 2, 3)); k.location = (K[0], K[1], K[2]-.10*e); hadap(k, T, r); y = P.tempat(v); s.__setitem__('fokus', (float(y[0]), float(y[1]), .05, 1.25, .30)) if not md else None; k.data.dof.focus_distance = max(.5, (Vector(k.location)-Vector(T)).length)
         return P.gerak(v)+L((y[0], y[1], .8), math.exp(-(t-LS)/.22) if LS is not None and t >= LS else 0.)
     return gerak
 def jalur_papan(film, a, z, o):
     """Jalur kamera satu adegan papan. Adegan pertama dan terakhir film yang berputar memakai letak kamera yang sama di ujungnya."""
-    G = film.permainan; pt = (o.get('petak') or '').split(); q = JR.rancang(G['langkah'], G['detik'], G['fen'], a, z, o.get('gaya', 'ayun'), o.get('pandang', 'putih'), pt, bool(o.get('besar') or o.get('kecil')), o.get('benih', 0), o.get('akhir'))
+    G = film.permainan; pt = (o.get('petak') or '').split(); q = JR.rancang(G['langkah'], G['detik'], G['fen'], a, z, o.get('gaya', 'ayun'), o.get('pandang', 'putih'), pt, bool(o.get('besar') or o.get('kecil')), o.get('benih', 0), o.get('akhir'), o.get('ruang') in JR.LAPANG)
     if o.get('mundur') and film.bd and film.putaran:
         f = next(b for b in film.bd if b[0] < .01); J = jalur_papan(film, f[0], f[1], f[2].o)['jalur'][0]; q['jalur'][-1] = (z,)+tuple(J[1:])
     return q
@@ -124,5 +148,5 @@ def _cek_peran(film, o):
 def peran(c, s):
     """Satu langkah di partainya dimainkan sebagai adegan oleh buah buah yang benar benar ada di sana. langkah=nomor langkahnya, saat=sebelum, tepat, atau sesudah.
     kostum={'q': 'gaun mahkota merah'}. Letak pemain dan kejadiannya diambil dari papan, jadi langkah lain menghasilkan adegan lain."""
-    from . import lakon as LK; G = c.film.permainan; o = c.o; E = PE.baca(G['langkah'], G['fen'])[o['langkah']-1]; E = dict(E, jenis=o['jenis']) if o.get('jenis') else E; pk = PG.pukul(c.a, c.z, o.get('saat', 'tepat'), o.get('pukul'), c.K)
-    d = PG.susun(E, c.a, c.z, pk, o.get('ruang', 'kosong'), o.get('cahaya', 'lilin'), o.get('kamera', 'dorong'), o.get('kostum'), None, o.get('benih', 1)); return LK.main(c, s, d, o.get('kain', 'merah'))
+    from . import lakon as LK; G = c.film.permainan; o = c.o; E = PE.baca(G['langkah'], G['fen'])[o['langkah']-1]; E = _kejadian(c.film, E, o); pk = PG.pukul(c.a, c.z, o.get('saat', 'tepat'), o.get('pukul'), c.K)
+    d = PG.susun(E, c.a, c.z, pk, o.get('ruang', 'kosong'), o.get('cahaya', 'lilin'), o.get('kamera', 'dorong'), o.get('kostum'), None, o.get('benih', 1), tokoh=_tokoh_di(c.film, o['langkah'])); return LK.main(c, s, d, o.get('kain', 'merah'))

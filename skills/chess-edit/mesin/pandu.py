@@ -63,9 +63,9 @@ def mata(jawab):
 
 # ---------- lihat: menilai lembar dengan angka ----------
 def nilai_gambar(L):
-    """L = [(nama, [gambar PIL sesudah pasca])]. Mengembalikan [(nama, dict angka, [masalah])]."""
-    import numpy as np; from PIL import Image; R = []; lalu = None
-    for nama, G in L:
+    """L = [(nama, [gambar PIL sesudah pasca], [letak tokoh dan kata])]. Mengembalikan [(nama, dict angka, [masalah])]."""
+    import numpy as np; from PIL import Image; from .pasca import _potong; R = []; lalu = None
+    for nama, G, *KT in L:
         A = [np.asarray(g.convert('RGB').resize((90, 160), Image.BILINEAR), 'f4')/255 for g in G]; Y = [a @ np.array([.2126, .7152, .0722], 'f4') for a in A]; y = np.mean(Y, 0); a = np.mean(A, 0); M = []
         gelap = float(np.mean([np.mean(q < .06) for q in Y])); hitam = max(float(np.mean(q < .06)) for q in Y); silau = float(np.mean([np.mean(q > .93) for q in Y])); rinci = float(np.mean([np.abs(np.diff(q, axis=0)).mean()+np.abs(np.diff(q, axis=1)).mean() for q in Y])); gerak = float(np.mean([np.abs(p-q).mean() for p, q in zip(Y, Y[1:])])) if len(Y) > 1 else 1.; w = np.array([a[i:i+80].reshape(-1, 3).mean(0) for i in (0, 80)]).ravel()
         if gelap > .72: M.append('%d persen layar hitam. Ganti cahaya= atau pilih adegan lain' % (100*gelap))
@@ -73,8 +73,21 @@ def nilai_gambar(L):
         if silau > .16: M.append('%d persen layar putih menyala. Ganti cahaya= atau benda=' % (100*silau))
         if rinci < .012: M.append('hampir tidak ada yang bisa dilihat')
         if gerak < .008: M.append('tiga gambarnya nyaris sama, kamera kurang bergerak')
-        if lalu is not None and np.abs(w-lalu[1]).mean() < .022: M.append('warnanya nyaris sama dengan %s sebelumnya. Tukar urutannya atau ganti cahaya=' % lalu[0])
-        lalu = (nama, w); ch = a.reshape(-1, 3).mean(0); warna = ('merah jingga' if ch[0] > ch[2]*1.25 else 'biru' if ch[2] > ch[0]*1.25 else 'netral')+(' gelap' if y.mean() < .14 else ' terang' if y.mean() > .42 else ''); R.append((nama, dict(gelap=round(gelap, 2), silau=round(silau, 2), rinci=round(rinci, 3), gerak=round(gerak, 3), warna=warna), M))
+        if lalu is not None and not ('papan' in nama and 'papan' in lalu[0]) and np.abs(w-lalu[1]).mean() < .022: M.append('warnanya nyaris sama dengan %s sebelumnya. Tukar urutannya atau ganti cahaya=' % lalu[0])
+        TK = []; samar = []   # tokohnya harus terang, terpisah dari latarnya, dan cukup besar; katanya harus terbaca
+        for q, g, kt in zip(Y, G, KT[0] if KT else []):
+            t_ = kt.get('tokoh'); y2 = np.asarray(g.convert('L'), 'f4')/255
+            if t_ and t_[1] > .05 and t_[0] < .95 and t_[3] > .02 and t_[2] < .95: i_ = _potong(q, t_); l_ = _potong(q, t_, .13); p9 = float(np.percentile(i_, 90)); lt = (l_.sum()-i_.sum())/max(1, l_.size-i_.size) if l_.size > i_.size else 0.; TK.append((p9, max(p9-float(lt), float(lt)-float(np.median(i_))), kt.get('besar', 1.)))
+            for b_ in kt.get('kata', []):
+                k_ = _potong(y2, b_); samar.append(min(min(float(np.percentile(v, 93)-np.percentile(v, 30)), 1.2-1.4*float(np.percentile(v, 30))) for v in np.array_split(k_, 3, 1)))
+        if KT and TK:
+            tr, ps, bs = (float(np.median([q[j] for q in TK])) for j in range(3))
+            if tr < .30: M.append('tokohnya terlalu gelap, cuma %.2f dari 1. Ganti cahaya= atau ruang=' % tr)
+            elif ps < .13: M.append('tokohnya menyatu dengan latarnya, bedanya cuma %.2f. Ganti cahaya= atau ruang=' % ps)
+            if bs < .11: M.append('tokohnya cuma %d persen tinggi layar. Ganti kamera= atau gaya=' % (100*bs))
+        elif KT and any('tokoh' in q for q in KT[0]): M.append('tokohnya tidak ada di layar. Ganti kamera= atau gaya=')
+        if samar and np.median(samar) < .22: M.append('katanya sulit dibaca, kontrasnya cuma %.2f. Ganti ruang= atau cahaya=' % np.median(samar))
+        lalu = (nama, w); ch = a.reshape(-1, 3).mean(0); warna = ('merah jingga' if ch[0] > ch[2]*1.25 else 'biru' if ch[2] > ch[0]*1.25 else 'netral')+(' gelap' if y.mean() < .14 else ' terang' if y.mean() > .42 else ''); R.append((nama, dict(gelap=round(gelap, 2), silau=round(silau, 2), rinci=round(rinci, 3), gerak=round(gerak, 3), warna=warna, tokoh='%.2f beda %.2f besar %.2f' % tuple(np.median([q[j] for q in TK]) for j in range(3)) if KT and TK else '-'), M))
     return R
 
 # ---------- lanjut ----------
@@ -94,7 +107,7 @@ def lanjut(naskah, kerja_dari, cek):
     K = kerja_dari(naskah); d = _baca(os.path.join(K, 'jalan.json'), {})
     if not cek(): return _kotak('LANGKAH 5 dari 9. Baiki yang bertanda BAIKI di atas, lalu jalankan lagi:', *(['python buat.py lanjut '+naskah, 'Tidak bisa memperbaikinya? Kembali ke versi terakhir yang lulus:', 'python buat.py pulih '+naskah] if os.path.exists(naskah+'.lulus') else ['python buat.py lanjut '+naskah]))
     if not sudah(naskah, K, 'tata'): return _kotak('LANGKAH 6 dari 9. Periksa dan baiki tata letak otomatis. Jalankan:', 'python buat.py baiki '+naskah)
-    if not sudah(naskah, K, 'lihat'): return _kotak('LANGKAH 7 dari 9. Gambar tiap adegan. Jalankan:', 'python buat.py lembar '+naskah, 'Kalau hasilnya BAIKI, dibaiki otomatis dengan: python buat.py otomatis '+naskah)
+    if not sudah(naskah, K, 'lihat'): return _kotak('LANGKAH 7 dari 9. Gambar tiap adegan, nilai mutunya, dan ganti yang lemah. Jalankan:', 'python buat.py otomatis '+naskah, 'Tertulis DITAHAN? Jalankan lagi, tiap kali ia mencoba pilihan lain.')
     if not sudah(naskah, K, 'coba'):
         L = ['Kirim ke pengguna: berkas %s, semua kata di layar berurutan, cerita dalam dua kalimat, nama partainya, dan sumbernya.' % os.path.join(K, 'lembar.png')]
         if k['mata']: L.insert(0, 'Buka lembar.png dan periksa sendiri dengan daftar "Mata" di SKILL.md.')

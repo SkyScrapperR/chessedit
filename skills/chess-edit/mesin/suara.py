@@ -43,7 +43,7 @@ def _bp(x, a, b, o=2): return signal.sosfilt(signal.butter(o, [a, b], 'band', fs
 def gema(x, d=2.2, basah=.3, b=3):
     t = _t(d); n = len(t); ir = [_lp(_r(n, b+i)*np.exp(-t*6.9/d), 5200)*np.minimum(1, t/.012) for i in (0, 1)]; y = np.stack([signal.fftconvolve(np.r_[x, np.zeros(n)], q)[:len(x)+n] for q in ir], 1); y /= np.abs(y).max()+1e-9; k = np.r_[x, np.zeros(n)][:, None]; return k*(1-basah)+y*basah*np.abs(x).max()
 def bunyi(nama, benih=0, **k):
-    """hantam, geser, desing, ketuk, detak, kaca, naik, dentum, lonceng, air, jantung, jatuh. Hasil stereo."""
+    """hantam, geser, desing, runtuh, logam, ketuk, detak, kaca, naik, dentum, lonceng, air, jantung, jatuh. Hasil stereo."""
     r = lambda n: _r(n, benih+11)
     if nama == 'hantam': t = _t(1.6); x = np.sin(6.283*(38*t+70*(1-np.exp(-t*22))/22*1.6))*np.exp(-t*4.2)+_lp(r(len(t)), 900)*np.exp(-t*26)*.9+_bp(r(len(t)), 1800, 5200)*np.exp(-t*60)*.8; return gema(np.tanh(x*1.6)*.8, 2.4, .28)
     if nama == 'ketuk': t = _t(.35); x = sum(a*np.sin(6.283*f*t)*np.exp(-t*d) for f, a, d in ((410, 1, 48), (905, .6, 70), (1730, .35, 95), (190, .8, 40)))+_bp(r(len(t)), 1500, 7000)*np.exp(-t*220)*.8; return gema(x*.55, .9, .16)
@@ -63,21 +63,75 @@ def bunyi(nama, benih=0, **k):
     if nama == 'air': t = _t(1.4); f = 520+900*np.exp(-t*7)*np.sin(t*60)*.25+700*t; x = np.sin(6.283*np.cumsum(f)/SR)*np.exp(-t*9)*np.minimum(1, t/.01)+_bp(r(len(t)), 600, 3000)*np.exp(-t*7)*.35; return gema(x*.5, 2.4, .45)
     if nama == 'jantung': t = _t(.7); g = lambda q: np.sin(6.283*(46*q+22*(1-np.exp(-q*30))/30))*np.exp(-q*13)*(q >= 0); return gema((g(t)+.75*g(np.maximum(0, t-.24))*(t > .24))*.95, .6, .1)
     if nama == 'jatuh': t = _t(1.3); x = np.zeros(len(t))
+    if nama == 'runtuh':   # buah batu pecah berantakan
+        d = np.random.RandomState(benih+5); t = _t(1.5); x = (_bp(r(len(t)), 900, 5200)*np.exp(-t*34)*1.3+np.sin(6.283*(62*t+50*(1-np.exp(-t*20))/20))*np.exp(-t*11)*.8)
+        for _ in range(34): a = min(1.25, d.exponential(.26)+.02); i = int(a*SR); q = _tok(d.uniform(.25, .8), d, d.uniform(.10, .42)*math.exp(-a*1.4), 1.3, .10); q = q[:len(x)-i]; x[i:i+len(q)] += q
+        return gema(x*.5, 1.3, .22)
+    if nama == 'logam':   # mahkota jatuh, memantul, menggelinding
+        d = np.random.RandomState(benih+9); x = np.zeros(int(2.*SR))
+        for a, v in ((0, 1.), (.24, .6), (.41, .42), (.53, .3), (.62, .22), (.70, .16), (.77, .12), (.84, .09)): i = int(a*SR); m = int(.6*SR); t = np.arange(m)/SR; q = sum(k*np.sin(6.283*f*d.uniform(.99, 1.01)*t)*np.exp(-t*w) for f, k, w in ((1510, .5, 7), (2377, .6, 9), (3620, .5, 12), (5105, .4, 16), (7340, .2, 24)))*v; q = q[:len(x)-i]; x[i:i+len(q)] += q
+        return gema(x*.4, 1.6, .28)
     if nama == 'jatuh':
         q = bunyi('ketuk', benih).mean(1)
         for a, v in ((0, 1), (.28, .55), (.46, .33), (.58, .2), (.66, .13)): i = int(a*SR); w = q[:len(x)-i]; x[i:i+len(w)] += w*v
         return gema(x, 1.2, .2)
     raise KeyError('Bunyi tidak dikenal: '+nama)
 
-def campur(lama, lagu=None, daftar=(), keras_lagu=.9, mulai=0.):
-    """daftar: (detik, nama, keras, {pilihan}). Mengembalikan stereo."""
+# ---------- bunyi bidak: kayu dan batu yang mendarat di papan ----------
+BERAT = dict(p=.72, n=.95, b=.92, r=1.10, q=1.22, k=1.30)
+def _ragam(n, F, r):
+    """Jumlah getar yang meredam: F = [(frekuensi, keras, redam per detik)]."""
+    t = np.arange(n)/SR; return sum(a*np.sin(6.283*f*t+r.uniform(0, 1.2))*np.exp(-t*d) for f, a, d in F)
+def _tok(berat, r, keras=1., cerah=1., n=.30):
+    """Satu sentuhan buah ke papan: klik permukaan, badan buah, lalu papan yang ikut bergetar."""
+    m = int(n*SR); s = 1/berat**.55*r.uniform(.96, 1.04); t = np.arange(m)/SR
+    x = _ragam(m, [(1180*s, 1., 62), (1870*s, .62, 88), (2960*s, .44*cerah, 120), (4350*s, .26*cerah, 170), (640*s, .55, 46)], r)
+    x += _ragam(m, [(148, .85*berat, 21), (236, .60*berat, 27), (392, .42, 34)], r)
+    x += _bp(r.randn(m), 1800, 8200)*np.exp(-t*420)*1.5*cerah; return x*np.minimum(1, t/.0006)*keras
+def bidak(jenis='langkah', buah='p', benih=0):
+    """Bunyi buah catur. jenis: langkah, makan, skak, mat, rokade, promosi, mundur. Detik nol = saat buahnya menyentuh papan, kecuali geserannya yang mendahului.
+    Mengembalikan (stereo, detik awalan)."""
+    r = np.random.RandomState(benih*7+3); w = BERAT.get(buah, 1.); aw = .17; n = int((aw+(2.6 if jenis == 'mat' else 1.5))*SR); x = np.zeros(n)
+    def isi(t0, q, v=1.): i = int((aw+t0)*SR); q = np.array(q[:max(0, n-i)]); e = min(len(q), int(.03*SR)); q[len(q)-e:] *= np.linspace(1, 0, e); x[i:i+len(q)] += q*v
+    if jenis != 'mundur': g = int(.13*SR); u = np.linspace(0, 1, g); isi(-.15, _bp(r.randn(g), 700, 3600)*np.sin(np.pi*u)**1.6, .10 if buah != 'n' else .04)   # alasnya menyapu papan sebelum mendarat
+    k = dict(langkah=1., makan=1.15, skak=1.15, mat=1.5, rokade=1., promosi=1.1, mundur=.55)[jenis]; isi(0, _tok(w, r, k))
+    for d, v in ((.027, .30), (.049, .13)): isi(d*r.uniform(.9, 1.15), _tok(w, r, k, 1.1, .12), v)   # goyah sebentar sebelum diam
+    if jenis in ('makan', 'mat'):   # beradu dengan buah lain, lalu yang kalah terguling keluar
+        m = int(.5*SR); isi(-.045, _ragam(m, [(2350, .9, 40), (3620, .7, 52), (5240, .5, 70), (7100, .26, 95)], r)*np.minimum(1, np.arange(m)/SR/.0005), .72)
+        for d in ((.17, .30, .40, .47, .52) if jenis == 'makan' else (.34, .52, .66, .76, .83, .88, .92)): isi(d*r.uniform(.95, 1.05), _tok(.7 if jenis == 'makan' else 1.25, r, .42*math.exp(-d*1.5), 1.2, .14))
+    if jenis == 'rokade': isi(.135, _tok(BERAT['r'], r, .95))
+    if jenis in ('skak', 'mat'): m = int(1.3*SR); t = np.arange(m)/SR; f0 = 293.7 if jenis == 'skak' else 146.8; isi(0, sum(a*np.sin(6.283*f0*h*t)*np.exp(-t*d) for h, a, d in ((1, .5, 3.4), (2.01, .42, 4.4), (2.76, .34, 6), (5.4, .22, 9), (8.9, .10, 14))), .42)
+    if jenis == 'mat': m = int(1.9*SR); t = np.arange(m)/SR; isi(0, np.tanh(2.*np.sin(6.283*(36*t+60*(1-np.exp(-t*11))/11))*np.exp(-t*2.1)), 1.15)
+    if jenis == 'promosi': isi(.05, sum(a*np.sin(6.283*f*np.arange(SR)/SR)*np.exp(-np.arange(SR)/SR*3.6) for f, a in ((587.3, .5), (880, .4), (1174.7, .3), (1760, .16))), .34)
+    x = x/(np.abs(x).max()+1e-9); return gema(x, .55 if jenis not in ('mat', 'skak') else 1.7, .10 if jenis != 'mat' else .18)[:n+int(.4*SR)], aw
+def _tegas(x): return _hp(_lp(x, 7500), 900)   # daerah yang membuat ketukan buah terdengar di pengeras suara ponsel
+def dengar_bidak(m, e):
+    """Seberapa jauh bunyi bidak (e) di atas lagunya (m) di daerah yang terdengar, dalam desibel."""
+    q = lambda v: float(np.sqrt((_tegas(v)**2).mean())+1e-7); return 20*math.log10(q(e)/q(m))
+def campur(lama, lagu=None, daftar=(), keras_lagu=.9, mulai=0., catat=None):
+    """daftar: (detik, nama, keras, {pilihan}). nama 'bidak' punya aturan sendiri: lagunya menunduk sekejap dan bunyinya dikuatkan sampai pasti terdengar di atas lagu.
+    catat: daftar kosong yang diisi (detik, jenis, desibel di atas lagu). Mengembalikan stereo."""
     n = int(lama*SR); x = np.zeros((n, 2))
     if lagu is not None: q = baca(lagu, mulai, lama, True) if isinstance(lagu, str) else lagu; q = q[:n]; x[:len(q)] += q*keras_lagu/(np.abs(q).max()+1e-9)*.8
+    B = [d for d in daftar if d[1] == 'bidak']; E = np.zeros((n, 2))
+    if B:
+        g = np.zeros(n)   # tundukan lagu dalam desibel
+        for d in B:
+            j = d[3].get('jenis', 'langkah'); dl, l = dict(mat=(11., .62), skak=(8., .24), makan=(8., .26), promosi=(7., .24), mundur=(2.5, .08)).get(j, (6.5, .16)); i = int((d[0]-.030)*SR); m = int((l+.45)*SR); t = np.arange(m)/SR; k = dl*np.minimum(1, t/.022)*np.where(t < l, 1., np.exp(-(t-l)/.10)); a = max(0, i); k = k[a-i:][:max(0, n-a)]; g[a:a+len(k)] = np.maximum(g[a:a+len(k)], k)
+        x *= (10**(-g/20))[:, None]
+    for d in B:
+        o = dict(d[3]); q, aw = bidak(o.get('jenis', 'langkah'), o.get('buah', 'p'), int(d[0]*10) % 97); i = int((d[0]-aw)*SR); a = int(d[0]*SR); w = int(.085*SR); ls = x[max(0, a-int(.01*SR)):a+w].mean(1); ps = q[int(aw*SR)-int(.01*SR):int(aw*SR)+w].mean(1)
+        if len(ls) < 100: continue
+        tuju = dict(mat=9., skak=8., makan=8., promosi=7., mundur=1.).get(o.get('jenis'), 6.5)+20*math.log10(max(.05, d[2])/.7); v = min(1.25, max(.16, 10**((tuju-dengar_bidak(ls, ps))/20)))
+        if i < 0: q = q[-i:]; i = 0
+        q = q[:max(0, n-i)]*v; E[i:i+len(q)] += q
+        if catat is not None: catat.append((round(d[0], 2), o.get('jenis', 'langkah'), round(dengar_bidak(ls, ps*v), 1)))
     for d in daftar:
+        if d[1] == 'bidak': continue
         q = bunyi(d[1], int(d[0]*10) % 97, **(d[3] if len(d) > 3 else {})); i = int(d[0]*SR)
         if i < 0: q = q[-i:]; i = 0
         q = q[:max(0, n-i)]; x[i:i+len(q)] += q*d[2]
-    p = np.abs(x).max(); x = np.tanh(x*1.1)/np.tanh(1.1) if p > .9 else x; x = x/max(.95, np.abs(x).max())*.95; k = int(.02*SR); x[-k:] *= np.linspace(1, 0, k)[:, None]; return x
+    x = x+E; p = np.abs(x).max(); x = np.tanh(x*1.1)/np.tanh(1.1) if p > .9 else x; x = x/max(.95, np.abs(x).max())*.95; k = int(.02*SR); x[-k:] *= np.linspace(1, 0, k)[:, None]; return x
 
 # ---------- musik buatan untuk contoh atau saat pengguna tidak punya sound ----------
 def musik(lama, bpm=120, ledakan=(6., 22.), sepi=((14., 18.),), nada=57, benih=1, mode='minor'):

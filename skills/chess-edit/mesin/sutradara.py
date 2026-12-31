@@ -80,21 +80,26 @@ def _pecah(AD, K, KB, D):
 def rinci(U, langkah, fen, K, benih=0):
     """Melengkapi tiap adegan dengan gaya kamera papan, sudut pandang, ancaman, dan sorotan. Mengembalikan [(jenis, a, z, pilihan)]."""
     # sesudah pengorbanan terbesar papannya pindah ke ruang peristiwa terakhir, dan kembali ke ruang awal saat partainya mundur
-    rd = random.Random(benih*7+3); L = langkah.split() if isinstance(langkah, str) else list(langkah); D = U['detik']; R = U['semua']; pn = K['papan']; O = []; lalu = ''; utama = K.get('pandang', 'putih'); sisi = utama; sel = 0; AD = U['adegan']; ak = U['peristiwa'][-1]; seri = {}; EV = U['peristiwa']; rumah = K.get('adegan', {}).get(str(ak['ke']), pn)['ruang']; bl = max(EV[:-1] or EV, key=lambda e: (e['bobot']+2*(e['ke'] > .5*len(L)))); balik = max([z for n, a, z, x in AD if n == 'peran' and x['e'] is bl and z <= D[-1]] or [D[-1]]); mat = ak['jenis'].startswith('mat'); T = max(z for _, _, z, _ in AD)
+    rd = random.Random(benih*7+3); K = dict(K); K['jejak'] = PE.jejak(langkah, K['tokoh'].split()[0], fen) if K.get('tokoh') else []; L = langkah.split() if isinstance(langkah, str) else list(langkah); D = U['detik']; R = U['semua']; pn = K['papan']; O = []; lalu = ''; utama = K.get('pandang', 'putih'); sisi = utama; sel = 0; AD = U['adegan']; ak = U['peristiwa'][-1]; seri = {}; EV = U['peristiwa']; rumah = K.get('adegan', {}).get(str(ak['ke']), pn)['ruang']; bl = max(EV[:-1] or EV, key=lambda e: (e['bobot']+2*(e['ke'] > .5*len(L)))); balik = max([z for n, a, z, x in AD if n == 'peran' and x['e'] is bl and z <= D[-1]] or [D[-1]]); mat = ak['jenis'].startswith('mat'); T = max(z for _, _, z, _ in AD)
+    potret_ = {}; bab = _bab(AD, K, pn['ruang'], D[-1])   # papan dan peran satu bab berdiri di dunia yang sama
     for k, (n, a, z, x) in enumerate(AD):
         if n == 'peran':
             e = x['e']; w = K.get('adegan', {}).get(str(e['ke']), {}); m = seri.get(e['ke'], 0); seri[e['ke']] = m+1; km = w.get('kamera')
             if m and km: sisa = [q for q in PG.KAMERA if q != km]; km = sisa[(benih+5*m+3*e['ke']) % len(sisa)]
             o = dict(langkah=e['ke'], saat='lama' if x.get('usai') and x.get('dua') else 'sesudah' if x.get('usai') or x.get('kilas') else 'sebelum' if x.get('siap') else 'sesudah' if m else 'tepat', benih=1+benih % 5+3*x.get('dua', 0)+7*x.get('belah', 0))
+            ptr = K.get('tokoh') and not x.get('usai') and not x.get('siap') and potret_.get('n', 0) < 3 and (x.get('dua') == 2 and potret_.get('ke') != e['ke'] or not m and e['bobot'] < 2 and x.get('dua') != 2)
+            if ptr and K['jejak'][e['ke']] and K['jejak'][e['ke']] != e['pelaku'][2]: o['jenis'] = 'potret'; potret_['n'] = potret_.get('n', 0)+1; potret_['ke'] = e['ke']   # sudut keduanya wajah tokoh utama yang menyaksikan
             if w: o.update(ruang=w['ruang'], cahaya=w['cahaya'], kamera=km, kostum=K.get('kostum') or {}, kain=K.get('kain_', {}).get(str(e['ke']), pn['kain']))
+            if x.get('usai') and x.get('dua') == 2:   # gambar terakhir sebelum kembali: bukan raja jatuh yang sama, tapi tokohnya sesudah semuanya selesai
+                lp = [q for q in ('awan', 'senja', 'hujan', 'salju', 'badai', 'air') if q not in (o.get('ruang'), O[-1][3].get('ruang'))]; o.update(jenis='potret' if K.get('tokoh') and K['jejak'][-1] else 'pemenang', saat='sesudah', ruang=lp[benih % 3], cahaya='emas' if lp[benih % 3] == 'senja' else 'dingin', kamera=('mundur', 'putar', 'geser')[benih % 3])
             O.append(('peran', a, z, o)); sisi = utama if rd.random() < .7 else sisi; continue
-        o = dict(ruang=rumah if n != 'mundur' and a >= balik else pn['ruang'], warna=pn['warna'], kain=pn['kain']); m = x if n == 'papan' else []; E = [R[i] for i in m if R[i]['bobot'] >= 4 or i == len(L)-1]; e = max(E, key=lambda q: q['bobot']) if E else None; dep = AD[k+1] if k+1 < len(AD) else None
+        o = dict(ruang=bab[k], warna=pn['warna'], kain=pn['kain']); m = x if n == 'papan' else []; E = [R[i] for i in m if R[i]['bobot'] >= 4 or i == len(L)-1]; e = max(E, key=lambda q: q['bobot']) if E else None; dep = AD[k+1] if k+1 < len(AD) else None
         if n == 'mundur': O.append(('papan', a, z, dict(o, gaya=O[0][3]['gaya'], pandang=O[0][3]['pandang'], mundur=True, benih=benih % 7))); continue
         if k == 0: g = K['buka_gaya']
         elif not m and D[-1] < a+.05: g = rd.choice([q for q in ('dekat', 'atas', 'putar') if q != lalu])
         elif m and m[-1] == len(L)-1: g = rd.choice([q for q in ('rebah', 'dekat', 'tarik') if q != lalu])   # langkah terakhir: rajanya wajib kelihatan utuh
         elif dep and dep[0] == 'peran' and len(m) <= 1 and sel < 3 and rd.random() < .5 and z-a < 2.4: g = 'selam'; sel += 1
-        elif len(m) >= 3: g = rd.choice([q for q in ('ayun', 'utuh', 'atas', 'ayun') if q != lalu])
+        elif len(m) >= 3: g = rd.choice([q for q in ('ayun', 'dekat', 'atas', 'tarik', 'ayun') if q != lalu])
         else: g = rd.choice([q for q in ('dekat', 'rebah', 'putar', 'tarik', 'ayun') if q != lalu])
         lalu = g; o.update(gaya=g, benih=(benih+k) % 7); pt = []; w = True
         if e:
@@ -102,8 +107,8 @@ def rinci(U, langkah, fen, K, benih=0):
             if z-t > .45:
                 S = [ps+q for _, q in e['sasaran']] if e['jenis'] in ('garpu', 'pin') else [ps+e['raja']] if e['jenis'].startswith(('mat', 'skak')) else []
                 S = [q for q in S if chess.square_distance(chess.parse_square(q[:2]), chess.parse_square(q[2:])) > 1][:2]
-                if S: o['panah'] = [(round(t+.10+.12*i, 2), q) for i, q in enumerate(S)]; pt += [q[2:] for q in S]
-                if e['bobot'] >= 5: o['padam'] = [(round(t+.08, 2), round(z+.3, 2), ' '.join([ps]+[q[2:] for q in S[:1]]), .30, 900)]
+                if S and not e['jenis'].startswith('mat'): o['panah'] = [(round(t+.10+.12*i, 2), q) for i, q in enumerate(S)]; pt += [q[2:] for q in S]
+                if e['bobot'] >= 5: o['padam'] = [(round(t+.08, 2), round(z+.3, 2), ' '.join([ps]+[q[2:] for q in S[:1]]), .45, 900)]
             if e['bobot'] >= 6: o['lensa'] = t
             o['pukul'] = t; o['kuat'] = .55 if e['ke'] == len(L) else .3
         if D[-1] < a+.05 or (m and m[-1] == len(L)-1):
@@ -112,13 +117,28 @@ def rinci(U, langkah, fen, K, benih=0):
             sisi = 'putih' if ak['pelaku'][1] else 'hitam'
         if g == 'selam': o['akhir'] = dep[3]['e']['pelaku'][2] if dep and dep[3]['e']['ke'] <= max([i+1 for i in m] or [0]) else (e or ak)['pelaku'][2] if m else ak['raja']
         if pt: o['petak'] = ' '.join(dict.fromkeys(pt))
+        if n == 'papan' and m and g != 'selam':   # gaya yang membuat langkahnya kecil, tertutup, atau di luar layar diganti
+            def nilai(gy, bn, kt=bool(K.get('kata')) and k == 0):
+                q = JR.rancang(L, D, fen, a, z, gy, sisi, o.get('petak', '').split(), kt, bn, None, o['ruang'] in JR.LAPANG); return sum(w_ for _, _, w_ in JR.cacat(JR.ukur(L, D, fen, a, z, q['jalur'], sisi)))
+            v0 = nilai(g, o['benih'])
+            for bn, gy in [((o['benih']+d) % 7, gy) for d in (0, 1, 3) for gy in ('ayun', 'dekat', 'tarik', 'rebah', 'atas', 'utuh')]:
+                if v0 <= 0: break
+                v_ = nilai(gy, bn)
+                if v_ < v0-1e-6: v0 = v_; o.update(gaya=gy, benih=bn); g = lalu = gy
         c = {}
         for s_ in ('putih', 'hitam'):
-            try: q = JR.rancang(L, D, fen, a, z, g, s_, o.get('petak', '').split(), bool(K.get('kata')) and (k == 0 or D[-1] < z), o['benih'], o.get('akhir')); c[s_] = q['tutup']-(.20 if s_ == sisi else 0)
+            try: q = JR.rancang(L, D, fen, a, z, g, s_, o.get('petak', '').split(), bool(K.get('kata')) and (k == 0 or D[-1] < z), o['benih'], o.get('akhir'), o['ruang'] in JR.LAPANG); c[s_] = q['tutup']-(.20 if s_ == sisi else 0)+.8*sum(w_ for _, _, w_ in JR.cacat(JR.ukur(L, D, fen, a, z, q['jalur'], s_)))
             except (ValueError, AttributeError): c[s_] = 9
         o['pandang'] = min(c, key=c.get) if O and O[-1][0] == 'peran' or not O else (O[-1][3].get('pandang') or sisi) if c[O[-1][3].get('pandang', sisi)] < .45 else min(c, key=c.get); O.append(('papan', a, z, o))
     if K.get('kata'): _kata(O, K['kata'], ak['ke'], len(L), D)
     return O
+def _bab(AD, K, awal, tm):
+    """Ruang papan tiap adegan: papan pertama dan pemutaran balik di ruang awal, sisanya di ruang peristiwa yang sedang dituju."""
+    W = K.get('adegan', {}); R = []
+    for k, (n, a, z, x) in enumerate(AD):
+        if n == 'mundur' or k == 0: R.append(awal); continue
+        dep = [str(q[3]['e']['ke']) for q in AD[k:] if q[0] == 'peran' and not q[3].get('kilas')]; blk = [str(q[3]['e']['ke']) for q in AD[:k] if q[0] == 'peran']; c = (dep[:1] if a < tm+.01 else blk[-1:]) or blk[-1:] or dep[:1]; r = W.get(c[0], {}).get('ruang') if c else None; R.append(r if r and r not in ('meja', 'kosong') else awal)
+    return R
 def _kata(O, W, ak, N, D):
     """Menaruh kata di adegannya. Peristiwa dengan dua adegan sebelum puncak: kata kecil dulu, kata besar di adegan berikutnya."""
     def isi(i, a, b): O[i][3].update({k: v for k, v in (('kecil', a), ('besar', b)) if v})

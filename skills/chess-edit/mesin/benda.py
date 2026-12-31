@@ -37,7 +37,7 @@ def syal(induk, z=.60, r=(.185, .185), tebal=.075, panjang=1.5, lebar=.17, arah=
     return kum
 _HIDUP = []   # fungsi(t) yang mengatur kunci bentuk, dipanggil tiap bingkai
 
-def gaun(induk, pinggang=.86, r0=.17, kaki=.72, lipat=17, bh='gaun', belakang=.35, trim=True):
+def gaun(induk, pinggang=.86, r0=.17, kaki=.72, lipat=17, bh='gaun', belakang=.35, trim=True, kerah=True):
     def fn(u, w):
         a = w*TAU; z = pinggang*(1-u)+.012*u; k = np.sin(u*math.pi/2)**1.7; R = r0+(kaki-r0)*(.18*u+.82*u**1.9); R = R+(.012+.085*u**1.1)*np.sin(lipat*a+1.6*np.sin(a*3)+u*1.2)+.03*u*np.sin(a*5+2); y = R*np.sin(a); y = y+belakang*u**2.2*np.maximum(0, np.sin(a)); return np.stack([R*np.cos(a), y, z], -1)
     taruh(permukaan(fn, 60, 420, bh, 'rok'), induk=induk)
@@ -47,7 +47,7 @@ def gaun(induk, pinggang=.86, r0=.17, kaki=.72, lipat=17, bh='gaun', belakang=.3
     def bd(u, w): a = w*TAU; z = pinggang+u*.30; R = r0*(1.0-.12*np.sin(u*math.pi))+.085*u**2+.004*np.sin(a*30); return np.stack([R*np.cos(a), R*np.sin(a), z], -1)
     taruh(permukaan(bd, 24, 140, bh, 'badan'), induk=induk)
     def rl(u, w): a = w*TAU; R = r0+.085+.055*np.sin(u*math.pi)+.014*np.sin(a*24)*u; return np.stack([R*np.cos(a), R*np.sin(a), pinggang+.31-.10*u], -1)
-    taruh(permukaan(rl, 12, 260, bh, 'kerut'), induk=induk)
+    if kerah: taruh(permukaan(rl, 12, 260, bh, 'kerut'), induk=induk)
 
 def mahkota(induk=None, r=.30, bh='emas'):
     k = kosong(induk=induk); P = [(r*.97, 0), (r*1.05, .0), (r*1.07, .02), (r*1.03, .035), (r*1.02, .05), (r*1.02, .13), (r*1.03, .145), (r*1.07, .16), (r*1.05, .18), (r*.97, .18), (r*.97, 0)]; taruh(putaran(P, bh, 96, 'gelang', 35), induk=k)

@@ -25,7 +25,17 @@ def jalankan(film, i, luar, lebar, sampel, hanya=None, kabur=.5):
     for f in (range(n) if hanya is None else hanya):
         p = os.path.join(luar, '%04d.png' % f)
         if os.path.exists(p): continue
-        a = time.time(); s.frame_set(f); r.filepath = p+'.sementara.png'; bpy.ops.render.render(write_still=True); os.replace(p+'.sementara.png', p); print('  bingkai %d dari %d, %.1f detik' % (f+1, n, time.time()-a), flush=True)
+        a = time.time(); s.frame_set(f); gerak((i0+f)/fps); s.frame_set(f); _catat(s, os.path.join(luar, '%04d.json' % f)); r.filepath = p+'.sementara.png'; bpy.ops.render.render(write_still=True); os.replace(p+'.sementara.png', p); print('  bingkai %d dari %d, %.1f detik' % (f+1, n, time.time()-a), flush=True)
+
+def _catat(s, p):
+    """Letak tokoh dan kata di layar pada bingkai ini, dipakai pasca untuk menyinari tokoh dan pemeriksa untuk menilai gambarnya. (kiri, kanan, bawah, atas), 0 sampai 1."""
+    import json; from .tata import _kotak, _titik
+    k = s.camera; bpy.context.view_layer.update(); f = s.get('fokus'); d = {}
+    if f:
+        x, y, z0, z1, r = f; q = _kotak(s, k, [Vector((x+a*r, y+b*r, z)) for a in (-1, 1) for b in (-1, 1) for z in (z0, z1)])
+        if q[4] > 0: m = (q[1]-q[0])*.14; d['tokoh'] = [round(v, 3) for v in (q[0]+m, q[1]-m, q[2], q[3])]; d['besar'] = round(q[3]-q[2], 3)
+    d['kata'] = [[round(v, 3) for v in _kotak(s, k, _titik(o))[:4]] for o in s.objects if o.type == 'FONT' and o.matrix_world.to_scale().x > .9*o.get('ukur', 1.)]
+    json.dump(d, open(p, 'w'))
 
 _PR = None
 def perangkat():

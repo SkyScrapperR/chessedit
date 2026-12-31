@@ -234,7 +234,7 @@ def rancang(a):
         d = ide_(argparse.Namespace(**dict(vars(a), lain=[])))
         if d is None: return None
         K = I.bahan(a.naskah)
-    U = I.susunan(K); P = K['partai']; k = K['kocok']; Q = dict(papan=d['papan'], adegan=d['adegan'], kostum=d['kostum'], kata=d['kata'], cerita=d['cerita'], buka_gaya=k['buka_gaya'], rupa=dict(buah=d['buah'], huruf=d['huruf'], gaya=k['gaya'])); R = SU.rinci(U, P['langkah'], P.get('fen'), Q, K['benih']); lama = _peta_lagu(K['lagu'])['lama']
+    U = I.susunan(K); P = K['partai']; k = K['kocok']; Q = dict(papan=d['papan'], adegan=d['adegan'], kostum=d['kostum'], kata=d['kata'], cerita=d['cerita'], buka_gaya=k['buka_gaya'], tokoh=d['tokoh'], rupa=dict(tokoh=d['tokoh'], buah=d['buah'], huruf=d['huruf'], gaya=k['gaya'])); R = SU.rinci(U, P['langkah'], P.get('fen'), Q, K['benih']); lama = _peta_lagu(K['lagu'])['lama']
     open(a.naskah, 'w', encoding='utf-8').write(SU.tulis(K.get('judul') or os.path.splitext(os.path.basename(a.naskah))[0].replace('_', ' '), K['lagu'], lama, P, U, R, Q, K['bahasa'])); print('Naskah jadi: %s, %d adegan, %.0f detik, langkah terakhir di detik %.1f' % (a.naskah, len(R), lama, U['puncak'])); return a.naskah
 def otomatis(a):
     """Dari ide yang lulus sampai lembar gambar: menyusun, memeriksa, dan membaiki sendiri. Bisa diulang kalau terputus."""
@@ -250,13 +250,24 @@ def otomatis(a):
     print('== 2 dari 3: memeriksa dan membaiki tata letak', flush=True)
     if not pandu.sudah(a.naskah, k, 'tata'): baiki(a)
     print('== 3 dari 3: menggambar tiap adegan', flush=True)
-    for putaran in range(3):
-        a.pilih = None; H = lembar(a)
+    d = pandu._baca(os.path.join(k, 'jalan.json'), {}); mulai = int(d.get('putaran', 0))   # dijalankan ulang berarti mencoba pilihan berikutnya, bukan yang sama
+    for putaran in range(mulai, mulai+4):
+        a.pilih = None; H = lembar(a); pandu.catat(a.naskah, k, 'putaran', putaran+1)
         if not H: break
-        if putaran == 2 or not _ganti(a, H, putaran, 'gambar'): print('Masih ada %d adegan bertanda. Itu penilaian angka, lihat sendiri atau tanyakan ke pengguna.' % len(H)); pandu.catat(a.naskah, k, 'lihat'); break
+        if putaran == mulai+3 or not _ganti(a, H, putaran, 'gambar'): break
         if not cek(a): pulih(a); break
         baiki(a)
+    if H: _tahan(a, H)
     lanjut(a)
+LEGA = ('senja', 'badai', 'hujan', 'katedral', 'awan')   # ruang yang hampir selalu menghasilkan gambar kuat
+def _tahan(a, H):
+    """Hasil yang masih lemah tidak boleh diteruskan ke render penuh. Satu dua adegan yang cacatnya ringan masih boleh lewat, asal disebutkan."""
+    from mesin import pandu; n = len(pandu.adegan_di(a.naskah)); berat = {i: m for i, m in H.items() if any(q in ' '.join(m) for q in ('terlalu gelap', 'menyatu', 'sulit dibaca', 'hitam', 'menyala', 'tidak ada di layar'))}; k = folder(a.naskah); mutu = round(100*(1-(len(berat)+.4*(len(H)-len(berat)))/n))
+    pandu.catat(a.naskah, k, 'mutu', mutu); pandu.catat(a.naskah, k, 'sisa', '; '.join('adegan %d %s' % (i+1, m[0]) for i, m in H.items()))
+    if not berat and mutu >= 92: print('Mutu gambar %d dari 100. %d adegan masih kurang mulus, sebutkan ke pengguna.' % (mutu, len(H))); return pandu.catat(a.naskah, k, 'lihat')
+    print('DITAHAN. Mutu gambar %d dari 100, belum boleh dirender penuh. Yang lemah:' % mutu)
+    for i, m in H.items(): print('  adegan %d: %s' % (i+1, m[0]))
+    print('Jalankan lagi perintah ini, ia mencoba pilihan lain: python buat.py otomatis '+a.naskah)
 def _ganti(a, H, ke, soal='tata'):
     """Mengganti satu pilihan di tiap adegan bermasalah. H = {nomor bidikan: [masalah]}. Mengembalikan jumlah yang diganti."""
     from mesin import pandu, panggung as PG; A = pandu.adegan_di(a.naskah); n = 0
@@ -264,8 +275,8 @@ def _ganti(a, H, ke, soal='tata'):
         nm, o = A[i][2], A[i][5]; d = {}; teks = ' '.join(m); tt = [A[j][5].get('kamera') for j in (i-1, i+1) if 0 <= j < len(A)]
         if nm == 'papan':
             if o.get('mundur') or i == 0 and soal == 'gambar': continue
-            g = [q for q in ('utuh', 'ayun', 'atas', 'tarik') if q != o.get('gaya')]; d = dict(gaya=g[ke % len(g)], akhir='') if ke % 2 == 0 else dict(pandang='hitam' if o.get('pandang') != 'hitam' else 'putih')
-        elif soal == 'gambar' and 'hitam' in teks: q = [c for c in ('emas', 'lilin', 'dingin') if c != o.get('cahaya')]; d = dict(cahaya=q[ke % len(q)])
+            g = [q for q in (('ayun', 'dekat', 'tarik', 'atas') if soal == 'gambar' else ('utuh', 'ayun', 'atas', 'tarik')) if q != o.get('gaya')]; d = dict(gaya=g[(ke//2) % len(g)], akhir='') if ke % 2 == 0 else dict(ruang=[q for q in LEGA if q != o.get('ruang')][(ke//2+i) % 4]) if soal == 'gambar' else dict(pandang='hitam' if o.get('pandang') != 'hitam' else 'putih')
+        elif soal == 'gambar' and any(q in teks for q in ('gelap', 'menyatu', 'hitam', 'menyala', 'dibaca', 'nyaris sama')): q = [c for c in ('emas', 'dingin', 'lilin') if c != o.get('cahaya')]; d = dict(cahaya=q[(ke//2) % len(q)]) if ke % 2 == 0 and 'dibaca' not in teks and 'sama' not in teks else dict(ruang=[q for q in LEGA if q != o.get('ruang')][(ke//2+i) % 4])   # cahaya dulu, lalu ruangnya
         elif ke % 2 == 0: q = [c for c in ('dorong', 'mundur', 'geser', 'atas', 'putar') if c != o.get('kamera') and c not in tt]; d = dict(kamera=q[(ke//2) % len(q)])
         else: d = dict(benih=int(o.get('benih', 1))+1+ke)
         lama = open(a.naskah, encoding='utf-8').read()
@@ -331,6 +342,10 @@ def cek(a, f=None):
         if nc < 60: M.append('Videonya kurang menyatu dengan lagunya, nilainya %d. Yang lemah: %s' % (nc, ', '.join(sc)))
     if f.permainan:
         G = f.permainan; pp = [q for q in O if q[0] == 'papan' and not q[3].get('mundur')]; tak = [str(i+1) for i, t in enumerate(G['detik']) if not any(x-.02 <= t < z-.08 for _, x, z, _ in pp)]; bg = sum(z-x for n_, x, z, _ in O if n_ == 'papan')/f.lama
+        from mesin import juru as JR, adegan as AD_
+        for i, q in enumerate(O):
+            if q[0] != 'papan' or q[3].get('mundur'): continue
+            for n_, kt, _ in JR.cacat(JR.ukur(G['langkah'], G['detik'], G['fen'], q[1], q[2], AD_.jalur_papan(f, q[1], q[2], q[3])['jalur'], q[3].get('pandang', 'putih'))): (M if 'luar' in kt else I).append('Adegan %d, langkah %d: %s. Ganti gaya= atau benih= adegan itu' % (i+1, n_, kt))
         if tak: M.append('Langkah %s tidak terlihat di papan. Tiap langkah harus mendarat saat papannya tampil' % ', '.join(tak[:8]))
         I.append('%d langkah terlihat di papan, papan tampil %d persen video' % (len(G['langkah'])-len(tak), 100*bg))
         if bg < .38: M.append('Papannya cuma %d persen video. Penonton catur mau melihat langkahnya' % (100*bg))
@@ -344,24 +359,28 @@ def cek(a, f=None):
     if not M: shutil.copyfile(a.naskah, a.naskah+'.lulus')
     print('LULUS pemeriksaan hitungan. Sekarang lihat lembar.png dengan mata.' if not M else '%d hal perlu dibaiki.' % len(M)); return not M
 def render(a, f, lebar, sampel, kerja, hanya=None, pilih=None):
-    """Satu proses per bidikan, supaya ingatan Blender selalu bersih. hanya = {i: [bingkai]}."""
+    """Satu proses per bidikan, supaya ingatan Blender selalu bersih. hanya = {i: [bingkai]}. Kalau cuma beberapa bingkai, dua sampai tiga bidikan dikerjakan sekaligus."""
+    from concurrent.futures import ThreadPoolExecutor
     pl = pilihan(f, a.pilih) if pilih is None else pilih; out = {}
-    for i in pl:
+    def satu(i):
         d = os.path.join(kerja, '%d-%d' % (lebar, sampel), f.nama(i)+'-'+f.sidik(i)); out[i] = d; x, z = f.bingkai(i); h = hanya[i] if hanya else list(range(z-x))
         if a.ulang and f.bd[i][2].__name__ in a.ulang.split(','): shutil.rmtree(d, True)
-        if all(os.path.exists(os.path.join(d, '%04d.png' % q)) for q in h): continue
+        if all(os.path.exists(os.path.join(d, '%04d.png' % q)) for q in h): return
         print(f.nama(i), flush=True); c = [sys.executable, os.path.abspath(__file__), '_satu', a.naskah, str(i), d, str(lebar), str(sampel), ','.join(map(str, h)) if hanya else '-']+(['--bahasa', a.bahasa] if a.bahasa else [])+(['--lagu', a.lagu, '--lagu-mulai', str(a.lagu_mulai or 0.)] if a.lagu else [])
         p = subprocess.Popen(c, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace'); ekor = []
         for b in p.stdout:
             ekor = (ekor+[b])[-25:]
-            if b.startswith('  '): print(b.rstrip(), flush=True)
-        if p.wait(): sys.exit(''.join(ekor)+'\nBidikan %s gagal.' % f.nama(i))
+            if b.startswith('  ') and not hanya: print(b.rstrip(), flush=True)
+        if p.wait(): raise RuntimeError(''.join(ekor)+'\nBidikan %s gagal.' % f.nama(i))
+    try:
+        with ThreadPoolExecutor(max(1, min(3, (os.cpu_count() or 2)-1)) if hanya else 1) as E: list(E.map(satu, pl))
+    except RuntimeError as e: sys.exit(str(e))
     return out
 def _satu(a):
     from mesin import bangun; f = muat(a); i, d, w, s, h = a.lain; bangun.jalankan(f, int(i), d, int(w), int(s), None if h == '-' else [int(q) for q in h.split(',')])
 def _jadi(f, i, b, D, w, h):
     """Satu gambar mentah sesudah diberi warna akhir, sama seperti di video."""
-    from PIL import Image; from mesin.pasca import olah, gaya_film; t = (f.bingkai(i)[0]+b)/f.fps; return Image.fromarray(olah(os.path.join(D[i], '%04d.png' % b), w, h, t, f.cahaya(t), terang=f.terang(t), rupa=gaya_film(f)))
+    from PIL import Image; from mesin.pasca import olah, gaya_film, kuat_sinar; import glob; t = (f.bingkai(i)[0]+b)/f.fps; return Image.fromarray(olah(os.path.join(D[i], '%04d.png' % b), w, h, t, f.cahaya(t), terang=f.terang(t), rupa=gaya_film(f), sinar=kuat_sinar(sorted(q for q in glob.glob(os.path.join(D[i], '[0-9]*.png')) if 'sementara' not in q))))
 def gambar(a):
     f = muat(a); w = a.lebar or 540; k = folder(a.naskah); H = {}
     for t in map(float, a.lain):
@@ -375,21 +394,26 @@ def lembar(a):
     D = render(a, f, w, a.sampel or 4, k, H, P); h = int(w*f.rasio[1]/f.rasio[0]/2)*2; q = [(i, b) for i in P for b in H[i]]; kl = a.kolom; im = Image.new('RGB', (kl*w, -(-len(q)//kl)*h)); G_ = {(i, b): _jadi(f, i, b, D, w, h) for i, b in q}; dr = ImageDraw.Draw(im)
     for j, (i, b) in enumerate(q): x, y = j % kl*w, j//kl*h; im.paste(G_[i, b], (x, y)); dr.rectangle([x, y, x+110, y+13], fill=(0, 0, 0)); dr.text((x+3, y+1), '%.2f %s' % ((f.bingkai(i)[0]+b)/f.fps, f.bd[i][2].__name__), fill=(255, 230, 0))
     p = os.path.join(k, a.keluar or 'lembar.png'); im.save(p); print(p)
-    from mesin import pandu; N = pandu.nilai_gambar([(f.nama(i), [G_[i, b] for b in H[i]]) for i in P]); m = 0; MS = {}; print('\nDinilai dengan angka (gelap, silau, rinci, gerak 0 sampai 1):')
-    for i, (n, q, M) in zip(P, N): MS.update({i: M} if M else {}); print('  %-20s %-20s gelap %.2f silau %.2f rinci %.3f gerak %.3f' % (n, q['warna'], q['gelap'], q['silau'], q['rinci'], q['gerak'])); [print('      BAIKI: '+z) for z in M]; m += len(M)
+    from mesin import pandu, pasca; N = pandu.nilai_gambar([(f.nama(i), [G_[i, b] for b in H[i]], [pasca.kotak(os.path.join(D[i], '%04d.png' % b)) for b in H[i]]) for i in P]); m = 0; MS = {}; print('\nDinilai dengan angka (gelap, silau, rinci, gerak, tokoh 0 sampai 1):')
+    for i, (n, q, M) in zip(P, N): MS.update({i: M} if M else {}); print('  %-20s %-20s gelap %.2f silau %.2f rinci %.3f gerak %.3f tokoh %s' % (n, q['warna'], q['gelap'], q['silau'], q['rinci'], q['gerak'], q['tokoh'])); [print('      BAIKI: '+z) for z in M]; m += len(M)
     print('LULUS penilaian angka.' if not m else '%d hal perlu dibaiki.' % m)
     if not a.pilih:
         if f.putaran and not a.keluar: m += _putar(a, f, D, H)
-        if not m: pandu.catat(a.naskah, k, 'lihat')
+        if f.lagu and f.permainan:
+            f.suara(os.path.join(k, 'suara.wav')); q = [x[2] for x in getattr(f, 'dengaran', []) if x[1] != 'mundur']
+            if q: print('Bunyi bidak: %d pendaratan, yang paling pelan %.1f dB di atas lagunya.' % (len(q), min(q)))
+        if not MS: pandu.catat(a.naskah, k, 'lihat'); pandu.catat(a.naskah, k, 'mutu', 100); pandu.catat(a.naskah, k, 'sisa', 'ujung videonya belum menyambung mulus' if m else '')
         print('Berikutnya: python buat.py lanjut '+a.naskah)
     return MS
 def _putar(a, f, D, H):
     """Membandingkan gambar terakhir dengan gambar pertama. 0 kalau menyambung."""
-    from PIL import Image; import numpy as np; n = len(f.bd)-1; w = a.lebar or 252; z = f.bingkai(n)[1]-f.bingkai(n)[0]-1; k = folder(a.naskah); E = render(a, f, w, a.sampel or 4, k, {0: [0], n: [z]}, [0, n]); A = [np.asarray(Image.open(os.path.join(E[i], '%04d.png' % b)).convert('RGB').resize((90, 160)), 'f4')/255 for i, b in ((0, 0), (n, z))]; d = float(np.abs(A[0]-A[1])[44:].mean()); gl = A[0].mean() < .03; print('BAIKI: gambar pertama hitam, ganti tempat= di adegan pertama dan terakhir') if gl else print('Putaran: gambar terakhir dan pertama beda %.3f. %s' % (d, 'Menyambung.' if d < .05 else 'BAIKI: belum menyambung, samakan tempat dan cahaya adegan pertama dan terakhir')); return int(d >= .05 or gl)
+    from PIL import Image; import numpy as np; n = len(f.bd)-1; w = a.lebar or 252; z = f.bingkai(n)[1]-f.bingkai(n)[0]-1; k = folder(a.naskah); E = render(a, f, w, a.sampel or 4, k, {0: [0], n: [z]}, [0, n]); A = [np.asarray(Image.open(os.path.join(E[i], '%04d.png' % b)).convert('RGB').resize((90, 160)), 'f4')/255 for i, b in ((0, 0), (n, z))]; d = float(np.abs(A[0]-A[1])[44:].mean()); gl = A[0].mean() < .03; print('BAIKI: gambar pertama hitam, ganti tempat= di adegan pertama dan terakhir') if gl else print('Putaran: gambar terakhir dan pertama beda %.3f. %s' % (d, 'Menyambung.' if d < .10 else 'BAIKI: belum menyambung, samakan tempat dan cahaya adegan pertama dan terakhir')); return int(d >= .10 or gl)
 def video(a, coba=False):
     from mesin.pasca import rakit; f = muat(a); k = folder(a.naskah); w, s = (216, 3) if coba else MUTU[a.mutu]; w, s = a.lebar or w, a.sampel or s
-    if not coba and not a.paksa and not cek(a, f): sys.exit('Baiki dulu, atau tambah --paksa kalau memang disengaja.')
     from mesin import pandu
+    if not coba and not a.paksa:
+        if not cek(a, f): sys.exit('Baiki dulu, atau tambah --paksa kalau memang disengaja.')
+        if not a.pilih and not pandu.sudah(a.naskah, k, 'lihat'): sys.exit('Gambarnya belum lulus penilaian mutu, jadi belum dirender penuh. Jalankan: python buat.py otomatis '+a.naskah)
     D = render(a, f, w, s, k)
     if a.pilih: print('Bidikan pilihan selesai. Jalankan lagi tanpa --pilih untuk menggabungkan.'); return
     L = [os.path.join(D[i], '%04d.png' % q) for i in range(len(f.bd)) for q in range(f.bingkai(i)[1]-f.bingkai(i)[0])]; wav = f.suara(os.path.join(k, 'suara.wav')); o = a.keluar or os.path.join(k, 'coba.mp4' if coba else 'video.mp4'); print('Menggabungkan %d gambar' % len(L), flush=True); rakit(f, L, o, 360 if coba else 1080, wav, laju=a.laju); print('JADI:', o, '%.1f MB' % (os.path.getsize(o)/1e6))
