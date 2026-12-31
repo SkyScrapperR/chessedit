@@ -29,7 +29,7 @@ def kostum(K):
 def pukul(a, z, saat='tepat', detik=None, K=()):
     """Detik kejadiannya di dalam adegan a sampai z."""
     if detik is not None: return detik
-    if saat == 'sesudah': return a+.04
+    if saat == 'sesudah': return a-.06
     if saat == 'lama': return a-3.
     P = [q for q in K if a+.30*(z-a) <= q <= a+.72*(z-a)]
     if saat == 'sebelum': Q = [q for q in K if z-.75 <= q <= z-.22]; return Q[-1] if Q else z-.30
