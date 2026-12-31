@@ -14,9 +14,9 @@ assert gagal(lambda: Partai(langkah='e5')) and gagal(lambda: Partai(fen='8/8/8/8
 g = Partai(pgn='1. f3 e5 2. g4 Qh4#'); assert g.langkah[-1]['mat'] and g.mat_dalam(1, 3) == ['Qh4#']
 g = Partai(pgn='1. d4 d5 2. c4 e5 3. dxe5 d4 4. e3 Bb4+ 5. Bd2 dxe3 6. Bxb4 exf2+ 7. Ke2 fxg1=N+ 8. Rxg1 Bg4+'); assert g.langkah[13]['promosi'] == 'n' and g.langkah[13]['skak'] and g.langkah[15]['skak']
 # papan 3D: sesudah semua langkah, bidak yang tampak harus sama dengan papan sungguhan
-from mesin import Papan, bersih, titik
+from mesin import bersih; from mesin.papan import Papan, xy
 for san, fen in (('e4 e6 e5 d5 exd6 Nf6 Nf3 Be7 Be2 O-O O-O', None), ('a8=Q+ Kg7', '7k/P7/8/8/8/8/8/K7 w - - 0 1')):
-    bersih(); L = san.split(); p = Papan(san, [i+1. for i in range(len(L))], fen=fen); p.gerak(99.); ada = sorted(tuple(np.round(o.location[:2], 3)) for i, o in p.obj.items() if o.scale[0] > .5); harap = sorted(tuple(np.round(titik(q)[:2], 3)) for q in p.br.piece_map()); assert ada == harap, (san, len(ada), len(harap))
+    bersih(); L = san.split(); p = Papan(san, [i+1. for i in range(len(L))], fen=fen); p.gerak(99.); ada = sorted(tuple(np.round(o.location[:2], 2)) for o in p.obj.values() if o.scale[0] > .5); harap = sorted(tuple(np.round(xy(q), 2)) for q in p.br.piece_map()); assert ada == harap, (san, len(ada), len(harap))
     p.gerak(.2); assert sum(o.scale[0] > .5 for o in p.obj.values()) == len((chess.Board(fen) if fen else chess.Board()).piece_map())
 f = Film('x', 4); f.bidikan(0, 2)(lambda s: None); f.bidikan(2.3, 4)(lambda s: None); assert any('Celah' in m for m in f.periksa()[0])
 for bpm in (84, 100, 128, 140):

@@ -32,7 +32,7 @@ def olah(p, W, H, t, kilat=0., gerak=None, i=0, terang=1., rupa=None):
     return (np.clip(x, 0, 1)*255+.5).astype('u1')
 
 def _satu(q): p, W, H, t, kl, i, tr, g, rp = q; return olah(p, W, H, t, kl, g, i, tr, rp).tobytes()
-def gaya_film(f): g = (getattr(f, 'rupa', None) or {}).get('gaya'); return (g, f.tokoh.warna if f.tokoh else '#d3141a') if g else None
+def gaya_film(f): g = (getattr(f, 'rupa', None) or {}).get('gaya'); return (g, (getattr(f, 'rupa', None) or {}).get('aksen', '#d3141a')) if g else None
 def rakit(film, daftar, keluar, lebar, wav, crf='19', laju=12000):
     """daftar = berkas png tiap bingkai film, berurutan."""
     from multiprocessing import get_context

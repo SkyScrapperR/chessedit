@@ -1,127 +1,164 @@
-"""Papan catur 3D: langkah diperiksa python-chess, tiap langkah mendarat tepat di detik yang diminta."""
+"""Papan catur 3D: partai SUNGGUHAN dimainkan buah utuh yang berdiri di papan marmer, di tengah ruang yang sama dengan adegan perannya.
+
+Buah yang jalan terangkat lalu menghentak, yang dimakan terpental, petaknya menyala menurut mutu langkah, ancamannya berupa busur,
+dan sesudah mat semua petak lari raja disilang satu per satu. Semua langkah lewat python-chess, jadi yang tidak sah tidak bisa tampil."""
 from .dasar import *
 from .dasar import _RESEP
 from .benda import *
+from . import dasar as A, benda as B
+from .catur import papan_dari
 from mathutils import Matrix, Vector
 import chess
-from .catur import papan_dari
-def titik(sq): return (chess.square_file(sq)-3.5, chess.square_rank(sq)-3.5, 0.)
-WARNA = {'!!': '#1fd6c8', '!': '#5b9dff', '?': '#ff8a2a', '??': '#ff3030', '': '#ffd34d', 'x': '#ff4a3a'}
-from .mainan import PAPAN_, GERAK_, MAKAN_, TUTUP_
-LAMA_ = dict(geser=1., lompat=1.15, sulap=1.3, terbang=1.45, guling=1.25, selam=1.4, layang=1.6)
-def _hash(*a): x = math.sin(sum(v*w for v, w in zip(a, (12.9898, 78.233, 37.719))))*43758.5453; return x-math.floor(x)
+MUTU = {'!!': '#19d8c8', '!': '#5b9dff', '?!': '#a54cff', '?': '#ff9a2a', '??': '#ff2a2a', '#': '#ff2436', '+': '#ff6a3a', '': '#e9c46a'}
+GAYA_PAPAN = dict(abu=('#b4b6ba', '#4b4f57', '#0b0c0e'), biru=('#a9bccb', '#2c5273', '#06101a'), anggur=('#c9b3ac', '#6a2230', '#12040a'), zamrud=('#b4c4b2', '#275c4f', '#04120e'), gading=('#d8cbb0', '#6e523c', '#120b06'), ungu=('#bdb2cc', '#4c3873', '#0c0716'))
+def xy(sq): return (chess.square_file(sq)-3.5, chess.square_rank(sq)-3.5)
+TINGGI = dict(p=.98, r=1.12, n=1.30, b=1.42, q=1.66, k=1.86)
+BESAR = .90
+_BP = {}; RUPA = dict(buah='marmer')
+def _bahan_buah(putih):
+    """Marmer gading dan eboni. Eboninya sedikit lebih terang dan mengilap dari yang di adegan peran, supaya terbaca di petak gelap."""
+    k = ('bb', putih)
+    if RUPA['buah'] != 'marmer': return bahan('putih' if putih else 'hitam')
+    try: _BP[k].name; return _BP[k]
+    except (KeyError, ReferenceError): pass
+    if putih: m = bahan('putih').copy(); _BP[k] = m; return m
+    b = Bahan('eboni', '#15151a', .22, kabut=0, Coat_Weight=.8, Coat_Roughness=.10); d = b.derau(7, 8, .65); b.ke(b.rentang(d, .3, .7, .16, .38), 'Roughness'); ge = b.n('ShaderNodeNewGeometry'); w = b.rentang(ge.outputs['Pointiness'], .512, .555); b.ke(b.campur(w, '#141419', '#8d7a5c'), 'Base Color'); _BP[k] = b.m; return b.m
+def _marmer(nama, terang, urat, gelap, kasar, kuat=.60):
+    b = Bahan(nama, terang, .2, kabut=0, Coat_Weight=.4, Coat_Roughness=.08); k = b.koor('Object'); d = b.derau(.9, 10, .64, .5, k); v = b.derau(1.5, 10, .70, 2.6, k); u = b.mat('SUBTRACT', 1., b.rentang(b.mat('ABSOLUTE', b.mat('SUBTRACT', v, .5)), 0, .028)); b.ke(b.campur(b.mat('MULTIPLY', u, kuat), b.campur(b.rentang(d, .32, .70), terang, gelap), urat), 'Base Color'); b.ke(b.rentang(b.derau(2.6, 9, .7, .4, k), .3, .72, kasar, kasar+.20), 'Roughness'); return b.m
 class Papan:
-    """p = Papan('d4 d5 c4 ...', {ply: detik}, tanda={ply: '!!'}); panggil p.gerak(t) tiap bingkai.
-    cara: dict(papan=, gerak=, makan=, petak=[...], bahaya=[...], nyala=bool). Semua pilihannya di mainan.py."""
-    def __init__(b, langkah, detik, fen=None, tanda=None, lama=.20, bh=('putih', 'hitam'), balik=False, buat_bidak=None, cara=None):
-        b.cara = cara or {}; b.g = kosong(rot=(0, 0, 180 if balik else 0)); b.mb = -1 if balik else 1; b.lama = lama; b.loncat = {}; b.br = papan_dari(fen); b.ev = []; b.ob = {}; b.semua = []; tanda = tanda or {}; b.korban = {}; b.lain = []; b.baris = {}
-        pt = b.cara.get('petak'); b.ada = {chess.parse_square(q) for q in pt} if pt else set(range(64)); gy = b.cara.get('papan', 'rata')
-        b.H = {titik(q)[:2]: (.30*_hash(chess.square_file(q), chess.square_rank(q)) if gy == 'pulau' else .20+.20*math.sin(chess.square_file(q)*.9)*math.cos(chess.square_rank(q)*.8) if gy == 'pilar' else 0.) for q in range(64)}
-        buat = buat_bidak or (lambda pc, sq=None, dari=None: taruh(bidak(pc.symbol().lower(), bh[0] if pc.color else bh[1]), rot=(0, 0, 90 if pc.color else -90), induk=b.g))
-        b.papan()
-        for sq, pc in b.br.piece_map().items(): o = buat(pc, sq); o.location = titik(sq); b.ob[sq] = o; b.semua.append((o, titik(sq), 0., None))
-        b.jejak = {id(o): [(-9, p, 1.)] for o, p, _, _ in b.semua}; b.obj = {id(o): o for o, *_ in b.semua}; b.cahaya = []; b.lm = {}; lalu = -9.
-        for i, s in enumerate(langkah.split()):
-            m = b.br.parse_san(s); t = detik[i]; a, z = m.from_square, m.to_square; o = b.ob.pop(a); kor = z; b.lm[t] = max(.10, .80*(t-lalu)); lalu = t
-            if b.br.is_en_passant(m): kor = chess.square(chess.square_file(z), chess.square_rank(a))
-            BR = b.baris.setdefault(id(o), []) if b.cara.get('makan') == 'pengikut' else None; mundur = [titik(a)]+[r[1] for r in (BR or [])]
-            if kor in b.ob and BR is not None: q = b.ob.pop(kor); BR.append([q, None]); mundur.append(None)
-            for n_, r in enumerate(BR or []):   # barisan: tiap pengikut pindah ke tempat yang baru ditinggalkan depannya
-                tp = mundur[n_]
-                if r[1] is None:   # yang baru didatangi melompat ke samping dulu, supaya berdua terlihat dalam satu gambar
-                    sb = [m_ for m_ in (1, -1) if 0 <= chess.square_file(z)+m_*b.mb < 8 and z+m_*b.mb not in b.ob and z+m_*b.mb in b.ada and z+m_*b.mb != a]; tp = (titik(z)[0]+.70*sb[0]*b.mb, titik(z)[1]+.12*b.mb, 0.) if sb and not (len(BR) > 1) else titik(a); b.H.setdefault(tp[:2], b.H[titik(z)[:2]])
-                b.jejak[id(r[0])].append((t+.09*(n_+1), tp, 1.)); b.lm.setdefault(t+.09*(n_+1), b.lm[t]); r[1] = tp
-            if kor in b.ob: q = b.ob.pop(kor); b.jejak[id(q)].append((t, None, 0.)); d = np.array(titik(kor)[:2])-np.array(titik(a)[:2]); b.korban[id(q)] = (t, d/max(.1, np.linalg.norm(d)), titik(kor))
-            b.jejak[id(o)].append((t, titik(z), 1.)); b.ob[z] = o
-            if b.br.is_castling(m): k = chess.square_file(z) > 4; r = chess.square_rank(z); ra, rz = chess.square(7 if k else 0, r), chess.square(5 if k else 3, r); w = b.ob.pop(ra); b.jejak[id(w)].append((t, titik(rz), 1.)); b.ob[rz] = w
-            if m.promotion:
-                b.jejak[id(o)].append((t+.001, None, 0.)); w = buat(chess.Piece(m.promotion, b.br.turn), None, o); b.obj[id(w)] = w; b.jejak[id(w)] = [(-9, titik(z), 0.), (t, titik(z), 1.)]; b.ob[z] = w
-            for sq, k in ((a, .45), (z, 1.)):
-                n = Bahan('sorot%d_%d' % (i, sq), '#000000', 1., kabut=0); e = n.n('ShaderNodeEmission'); e.inputs[0].default_value = hexa(b.cara.get('warna_nyala', '#ffd34d') if b.cara.get('nyala') else WARNA.get(tanda.get(i, ''), '#ffd34d')); c = n.n('ShaderNodeTexCoord'); s_ = n.n('ShaderNodeSeparateXYZ'); n.nt.links.new(c.outputs['Object'], s_.inputs[0]); r = n.mat('MAXIMUM', n.mat('ABSOLUTE', s_.outputs[0]), n.mat('ABSOLUTE', s_.outputs[1])); n.nt.links.new(n.mat('MULTIPLY', n.rentang(r, .30, .49, .22, 1.), 1.), e.inputs[1]); tr = n.n('ShaderNodeBsdfTransparent'); ad = n.n('ShaderNodeMixShader'); n.nt.links.new(tr.outputs[0], ad.inputs[1]); n.nt.links.new(e.outputs[0], ad.inputs[2]); ad.inputs[0].default_value = 0.; n.nt.links.new(ad.outputs[0], n.o.inputs[0])
-                o2 = taruh(jala('sorot', [(-.5, -.5, 0), (.5, -.5, 0), (.5, .5, 0), (-.5, .5, 0)], [(0, 1, 2, 3)], n.m, False), (titik(sq)[0], titik(sq)[1], .006+.0005*i+b.H[titik(sq)[:2]]), induk=b.g); b.cahaya.append((t, k, ad.inputs[0], 1e9 if b.cara.get('nyala') and k == 1. else detik[i+1] if i+1 < len(detik) else t+1.5))
-            b.br.push(m); b.ev.append((t, a, z, s))
-        if b.cara.get('bahaya'):   # petak yang dijaga lawan, supaya penonton bisa ikut berpikir
-            mt = pijar('bahaya', '#ff2414', 1.5).m
-            for q in b.cara['bahaya']:
-                x, y, _ = titik(chess.parse_square(q)); h = b.H[(x, y)]+.012
-                for u, v in (((-.34, -.34), (.34, .34)), ((-.34, .34), (.34, -.34))): taruh(pipa([(x+u[0], y+u[1], h), (x+v[0], y+v[1], h)], .030, mt, res=1), nama='cahaya', induk=b.g)
-        b.rot0 = {i: o.rotation_euler.to_matrix() for i, o in b.obj.items()}
-    @staticmethod
-    def puncak_loncat(j): return 1.5 if j == 'n' else .14   # kuda melompati buah lain, sisanya meluncur
-    def papan(b):
-        gy = b.cara.get('papan', 'rata'); utuh = len(b.ada) == 64; G_ = lambda sq: (chess.square_file(sq)+chess.square_rank(sq)) % 2
-        if gy in ('rata', 'bundar') and utuh:
-            for w, n in ((0, 'petak_gelap'), (1, 'petak_terang')):
-                v, f = [], []
-                for sq in range(64):
-                    x, y, _ = titik(sq)
-                    if G_(sq) == w: k = len(v); q = .492; v += [(x-q, y-q, 0), (x+q, y-q, 0), (x+q, y+q, 0), (x-q, y+q, 0)]; f.append((k, k+1, k+2, k+3))
-                taruh(jala(n, v, f, n, False), induk=b.g)
-            o = balok((-4.02, -4.02, -.25), (4.02, 4.02, -.006), 'emas', .0); o.parent = b.g
-            if gy == 'bundar':
-                for P, bh in (([(0, -.34), (6.15, -.34), (6.3, -.26), (6.3, -.12), (6.15, -.03), (0, -.03)], 'kayu'), ([(6.02, -.05), (6.10, -.01), (6.16, -.05)], 'emas')): taruh(putaran(P, bh, 72, sudut=30), induk=b.g, nama='mejabundar')
-                return
-            for a, z in (((-4.5, -4.5, -.3), (4.5, -4.03, .04)), ((-4.5, 4.03, -.3), (4.5, 4.5, .04)), ((-4.5, -4.03, -.3), (-4.03, 4.03, .04)), ((4.03, -4.03, -.3), (4.5, 4.03, .04))): o = balok(a, z, 'kayu', .03); o.parent = b.g
-            return
-        if gy == 'garis':   # hanya garis cahaya di udara, petak terang seperti lempeng tipis
-            mt = pijar('garispapan', b.cara.get('warna_nyala', '#7fd0ff'), 2.6).m; v, f = [], []
-            for sq in b.ada:
-                x, y, _ = titik(sq); q = .47; taruh(pipa([(x-q, y-q, 0), (x+q, y-q, 0), (x+q, y+q, 0), (x-q, y+q, 0)], .011, mt, putus=True, res=1), induk=b.g, nama='cahaya')
-            for w, n in ((0, 'petak_gelap'), (1, 'petak_terang')): me = _lempeng(.44, .05, n); [taruh(me, (titik(sq)[0], titik(sq)[1], -.055), induk=b.g, nama=n) for sq in b.ada if G_(sq) == w]
-            return
-        tb = dict(pulau=.42, pilar=3.2, kaca=.13, ubin=.10).get(gy, .22); lb = dict(pulau=.455, pilar=.46, kaca=.465, ubin=.45).get(gy, .485); M_ = {0: _lempeng(lb, tb, 'petak_gelap', gy == 'pulau'), 1: _lempeng(lb, tb, 'petak_terang', gy == 'pulau')}
-        ml = pijar('tepikaca', b.cara.get('warna_nyala', '#7fd0ff'), 1.7).m if gy == 'kaca' else None
-        for sq in b.ada:
-            x, y, _ = titik(sq); h = b.H[(x, y)]; r = (0, 0, (7*(_hash(sq, 3)-.5) if gy == 'ubin' else 0)); taruh(M_[G_(sq)], (x, y, h-tb), r, induk=b.g, nama='petak')
-            if ml: q = lb+.004; taruh(pipa([(x-q, y-q, -.065), (x+q, y-q, -.065), (x+q, y+q, -.065), (x-q, y+q, -.065)], .010, ml, putus=True, res=1), induk=b.g, nama='cahaya')
+    """Papan(langkah, detik, fen=, tanda={ke: '!!'}, warna='abu', panah=[(detik, 'g5d8', '#ff2a2a', lama)], balik=False). Panggil gerak(t) tiap bingkai.
+    hias=False menghilangkan nyala, jejak, dan lencana, dipakai saat partainya diputar mundur."""
+    def __init__(b, langkah, detik, fen=None, tanda=None, warna='anggur', panah=(), balik=False, lama=.29, hias=True):
+        b.g = kosong(rot=(0, 0, 180 if balik else 0)); b.balik = balik; b.lama = lama; b.br = papan_dari(fen); b.ob = {}; b.jejak = {}; b.obj = {}; b.ev = []; b.anim = []; b.korban = {}; b.kam = None; b.gelap = []; T, G, D = GAYA_PAPAN[warna]; tanda = tanda or {}
+        for w, m in ((1, _marmer('mterang', T, '#6b5a4c', '#9a8578', .12, .42)), (0, _marmer('mgelap', G, '#b5735a', D, .10, .22))):
+            v, f = [], []
+            for sq in range(64):
+                if (chess.square_file(sq)+chess.square_rank(sq)) % 2 == w: x, y = xy(sq); i = len(v); q = .487; v += [(x-q, y-q, 0), (x+q, y-q, 0), (x+q, y+q, 0), (x-q, y+q, 0)]; f.append((i, i+1, i+2, i+3))
+            taruh(jala('petak', v, f, m, False), induk=b.g)
+        balok((-4.03, -4.03, -.30), (4.03, 4.03, -.006), 'emas', .0).parent = b.g; bk = _marmer('mbingkai', '#1b1216', '#8a6a48', '#09070a', .10, .35)
+        for p, q in (((-4.62, -4.62), (4.62, -4.03)), ((-4.62, 4.03), (4.62, 4.62)), ((-4.62, -4.03), (-4.03, 4.03)), ((4.03, -4.03), (4.62, 4.03))): balok((*p, -.55), (*q, .035), bk, .05).parent = b.g
+        taruh(pipa([(-4.64, -4.64, -.20), (4.64, -4.64, -.20), (4.64, 4.64, -.20), (-4.64, 4.64, -.20)], .045, 'emas', putus=True), induk=b.g)
+        for sq, pc in b.br.piece_map().items(): b._baru(sq, pc)
+        for i, s in enumerate(langkah.split() if isinstance(langkah, str) else langkah):
+            m = b.br.parse_san(s); t = detik[i]; a, z = m.from_square, m.to_square; o = b.ob.pop(a); kor = chess.square(chess.square_file(z), chess.square_rank(a)) if b.br.is_en_passant(m) else z; pc = b.br.piece_at(a)
+            if kor in b.ob: q = b.ob.pop(kor); d = np.array(xy(kor))-np.array(xy(a)); b.korban[q.name] = (t, d/np.linalg.norm(d))
+            b.jejak[o.name].append((t, xy(z))); b.ob[z] = o
+            if b.br.is_castling(m): r = chess.square_rank(z); kn = chess.square_file(z) > 4; w = b.ob.pop(chess.square(7 if kn else 0, r)); rz = chess.square(5 if kn else 3, r); b.jejak[w.name].append((t+.05, xy(rz))); b.ob[rz] = w
+            if m.promotion: o['gugur'] = t; b.ob.pop(z); w = b._baru(z, chess.Piece(m.promotion, pc.color)); w['lahir'] = t
+            if hias:
+                mu = tanda.get(i, ''); c = MUTU.get(mu, MUTU['']); ak = detik[i+1] if i+1 < len(detik) else 1e9; b._nyala(a, c, t-.16, ak, .30); b._nyala(z, c, t-.04, ak, 1.)
+                if mu: b._lencana(z, mu, c, t+.03, ak)
+                b._ekor(a, z, c, pc.piece_type == chess.KNIGHT); b._cincin(z, c, t)
+            b.br.push(m); b.ev.append((t, a, z, s, pc.piece_type))
+        for t, q, c, l in panah: b.panah(t, q, c, l)
+        b.sorot = lampu('SPOT', (0, 0, 9.), 0, '#ffffff', .25, (0, 0, 0), 15); b.L = []
+        for lok, e, c, u, ar in (((-5.5, -4.5, 11.), 2300, '#ffe6c6', 4., (0, 0, 0)), ((1.5, 9.5, 9.), 2300, '#86a8ff', 5., (0, 0, .5)), ((-9.5, 6.5, 3.2), 420, '#9fbcff', (1.2, 5.), (0, 1., .9)), ((9.5, 6., 3.2), 420, '#ffb070', (1.2, 5.), (0, 1., .9)), ((8.5, -4., 4.), 420, '#ffcaa0', 3., (0, 0, .6))): l = lampu('AREA', lok, e, c, u, ar); b.L.append((l, e))
+        b.L[1][0].visible_glossy = False
+    def _baru(b, sq, pc):
+        j = pc.symbol().lower(); o = kosong((*xy(sq), 0.), induk=b.g); b.ob[sq] = o; b.obj[o.name] = o; b.jejak[o.name] = [(-99., xy(sq))]; o['j'] = j; h = 90 if pc.color else -90
+        me = bidak(j, _bahan_buah(pc.color)); taruh(me, rot=(0, 0, h-52 if j == 'n' else h), sk=BESAR, induk=o); return o
+    def _nyala(b, sq, c, t0, t1, k):
+        c = '#f2a20c' if c == MUTU[''] else c; k *= 1.12
+        n = Bahan('nyala', '#000000', 1., kabut=0); e = n.n('ShaderNodeEmission'); e.inputs[0].default_value = hexa(c); tc = n.n('ShaderNodeTexCoord'); s = n.n('ShaderNodeSeparateXYZ'); n.nt.links.new(tc.outputs['Object'], s.inputs[0]); r = n.mat('MAXIMUM', n.mat('ABSOLUTE', s.outputs[0]), n.mat('ABSOLUTE', s.outputs[1])); n.nt.links.new(n.mat('ADD', .55, n.mat('MULTIPLY', n.rentang(r, .30, .5), 1.5)), e.inputs[1]); tr = n.n('ShaderNodeBsdfTransparent'); mx = n.n('ShaderNodeMixShader'); n.nt.links.new(tr.outputs[0], mx.inputs[1]); n.nt.links.new(e.outputs[0], mx.inputs[2]); mx.inputs[0].default_value = 0.; n.nt.links.new(mx.outputs[0], n.o.inputs[0])
+        o_ = taruh(jala('nyala', [(-.5, -.5, 0), (.5, -.5, 0), (.5, .5, 0), (-.5, .5, 0)], [(0, 1, 2, 3)], n.m, False), (*xy(sq), .003+.0002*len(b.anim)), induk=b.g, nama='cahaya'); inp = mx.inputs[0]
+        def f(t): inp.default_value = 0. if t < t0 else k*.80*min(1, (t-t0)/.06)*(1. if t < t1 else math.exp(-(t-t1)/.10)); o_.hide_render = inp.default_value < .004; return [(inp, 'default_value'), (o_, 'hide_render')]   # disembunyikan saat padam: lapisan bening yang menumpuk membuat petaknya hitam
+        b.anim.append(f)
+    def _lencana(b, sq, mu, c, t0, t1):
+        """Lencana mutu langkah melayang di samping kepala buahnya dan selalu menghadap kamera."""
+        x, y = xy(sq); m = -1 if b.balik else 1; h = TINGGI[b.ob[sq]['j']]*BESAR; g = kosong(); d = .30
+        taruh(putaran([(0, -.05), (d, -.05), (d+.02, -.03), (d+.02, .03), (d, .05), (0, .05)], pijar('lc'+c, c, .95).m, 48), induk=g); taruh(putaran([(d+.02, -.04), (d+.055, -.03), (d+.055, .03), (d+.02, .04)], Bahan('lctepi', '#ffffff', .4, kabut=0, Emission_Color='#ffffff', Emission_Strength=.6).m, 48), induk=g)
+        o = taruh(tulis(mu, pijar('lct', '#ffffff', 2.4).m, .44, .02, 'PlayfairDisplaySC-Bold'), (0, 0, .06), induk=g); bpy.context.view_layer.update(); o.location.y = -sum(v[1] for v in o.bound_box)/8
+        def f(t):
+            u = (t-t0)/.22; s = 0. if u <= 0 else (1+1.9*(u-1)**3+.9*(u-1)**2 if u < 1 else 1.); s *= 1. if t < t1-.02 else max(0, 1-(t-t1+.02)/.08); g.scale = (max(.001, 1.15*s*(1+.05*math.exp(-((t-t0) % .4724)/.10))),)*3
+            if b.kam: R = b.kam.rotation_euler.to_matrix(); p = Vector((x*m, y*m, h*.86))+R @ Vector((.56, .10, .45)); g.location = p; g.rotation_euler = b.kam.rotation_euler
+            return [g]
+        b.anim.append(f)
+    def _ekor(b, a, z, c, kuda):
+        p, q = np.array(xy(a)), np.array(xy(z)); u = np.linspace(0, 1, 26); n = np.linalg.norm(q-p); o = taruh(pipa(np.c_[p[0]+(q[0]-p[0])*u, p[1]+(q[1]-p[1])*u, .10+(.5 if kuda else .10)*np.sin(math.pi*u)], .032, pijar('ekd'+c, c, 7.).m, res=2), induk=b.g, nama='cahaya');
+        d = o.data; d.bevel_factor_mapping_end = d.bevel_factor_mapping_start = 'SPLINE'; i = len(b.ev)
+        def f(t):
+            ta = b.ev[i][0]; v = (t-ta+b.lama)/b.lama; d.bevel_factor_end = max(0., min(1., v*v*(3-2*v) if 0 < v < 1 else float(v >= 1))); d.bevel_factor_start = max(0., min(1., (t-ta)/.34)); o.scale = (1,)*3 if -.26 < t-ta < .34 else (.001,)*3; return [(d, 'bevel_factor_end'), (d, 'bevel_factor_start'), o]
+        b.anim.append(f)
+    def _cincin(b, z, c, t0):
+        o = taruh(pipa([(math.cos(v), math.sin(v), 0) for v in np.linspace(0, TAU, 48, endpoint=False)], .020, pijar('ekd'+c, c, 7.).m, putus=True, res=1), (*xy(z), .06), induk=b.g, nama='cahaya')
+        def f(t): v = t-t0; o.scale = ((.40+.42*keluar(v/.45, 3),)*2+(max(.01, 1-v/.45),)) if 0 <= v < .45 else (.001,)*3; return [o]
+        b.anim.append(f)
+    def tinggi(b, sq, t, kalau=0.):
+        """Tinggi buah yang berdiri di petak sq pada detik t."""
+        for n, J in b.jejak.items():
+            o = b.obj[n]
+            if [q for d, q in J if d <= t+.03][-1] == xy(sq) and not (n in b.korban and b.korban[n][0] <= t) and o.get('lahir', -99) <= t+.03 and t <= o.get('gugur', 1e9): return TINGGI[o['j']]*BESAR
+        return kalau
+    def panah(b, t0, dari_ke, c='#ff2a2a', lama=9., kedip=True):
+        """Ancaman: busur menyala dari kepala penyerang ke kepala sasaran, melompati buah di antaranya."""
+        a, z = chess.parse_square(dari_ke[:2]), chess.parse_square(dari_ke[2:4]); p = np.array(xy(a)); d = np.array(xy(z))-p; n = np.linalg.norm(d); m = pijar('panah'+c, c, 2.2).m; g = kosong((*p, 0), (0, 0, math.degrees(math.atan2(d[1], d[0]))), b.g); h0 = b.tinggi(a, t0, 1.2)+.10; h1 = b.tinggi(z, t0, .10)+.22
+        pk = .16+.24*min(n, 2.5)+.04*n; U = np.linspace(0, 1, 40); Z = lambda u: h0+(h1-h0)*u+4*pk*u*(1-u); e = 1-.42/n; o = taruh(pipa([(n*u, 0, Z(u)) for u in U*e], .050, m, res=2), induk=g, nama='cahaya'); D = o.data; D.bevel_factor_mapping_end = D.bevel_factor_mapping_start = 'SPLINE'; q = kosong(induk=g); taruh(putaran([(0, 0), (.17, 0), (0, .46)], m, 24), induk=q, nama='cahaya')
+        for w in (o, *q.children): w.visible_shadow = False
+        def f(t):
+            u = keluar((t-t0)/.30, 3) if t > t0 else 0.; k = 1. if t < t0+lama else max(0, 1-(t-t0-lama)/.1); D.bevel_factor_end = max(u, .02); tt = not (u > 0 and k >= 1); o.hide_render = tt; q.children[0].hide_render = tt; v = max(.01, u*e); s = np.array([n, (Z(v+.01)-Z(v-.01))/.02]); q.location = (n*v, 0, Z(v)); q.rotation_euler = (0, math.pi/2-math.atan2(s[1], s[0]), 0); kd = 1+(.30*math.exp(-((t-t0) % .4724)/.12) if kedip else 0); q.scale = (kd,)*3; return [g, q, (D, 'bevel_factor_end'), (o, 'hide_render'), (q.children[0], 'hide_render')]
+        b.anim.append(f)
+    def jaring(b, t0, jeda=.118):
+        kg = b.br.king(b.br.turn); L = [q for q in chess.SquareSet(chess.BB_KING_ATTACKS[kg]) if not (b.br.piece_at(q) and b.br.piece_at(q).color == b.br.turn)]; x0, y0 = xy(kg); L.sort(key=lambda q: math.atan2(xy(q)[1]-y0, xy(q)[0]-x0)); mt = pijar('silangjaring', '#ff2a2a', 5.).m
+        for i, q in enumerate(L):
+            t = t0+jeda*i; b._nyala(q, '#ff2020', t, 1e9, .80); x, y = xy(q); g = kosong((x, y, .07), induk=b.g)
+            if not b.br.piece_at(q):
+                for s in (1, -1): taruh(pipa([(-.26, -.26*s, 0), (.26, .26*s, 0)], .034, mt, res=2), induk=g, nama='cahaya')
+            def f(t_, t=t, g=g): u = (t_-t)/.16; g.scale = (max(.001, 0 if u <= 0 else 1+.9*(1-min(1, u))**2),)*3; return [g]
+            b.anim.append(f)
+        b._nyala(kg, '#ffffff', t0-.02, 1e9, .65); return [chess.square_name(q) for q in L]+[chess.square_name(kg)]
+    def padam(b, t0, t1, petak=None, sisa=.06, kuat=900):
+        """Seluruh papan meredup dari t0 sampai t1, hanya petak itu yang disorot."""
+        b.gelap.append((t0, t1, sisa, petak and [xy(chess.parse_square(q)) for q in petak.split()], kuat))
+    def tempat(b, t):
+        """Petak yang sedang jadi pusat kejadian, di ruang dunia, bergerak halus."""
+        m = -1 if b.balik else 1; K = [(e[0], np.array(xy(e[1]))*m, np.array(xy(e[2]))*m) for e in b.ev]
+        if not K: return np.zeros(2)
+        p = K[0][1]
+        for t0, a, z in K:
+            u = halus((t-t0+b.lama+.22)/.30); p = p+(a-p)*u; u = halus((t-t0+b.lama)/(b.lama+.10)); p = p+(z-p)*u
+        return p
     def gerak(b, t):
-        R = []; gy = b.cara.get('gerak', 'geser'); mk = b.cara.get('makan', 'pecah'); L0 = b.lama*LAMA_[gy]
-        for i, J in b.jejak.items():
-            o = b.obj[i]; pos, sk = J[0][1], J[0][2]; h = 0.; S = [1., 1., 1.]; Q = None
-            for (ta, p, s) in J[1:]:
-                if p is None:
-                    v = t-ta
-                    if i in b.korban and mk != 'pecah' and v >= -.12: pos, sk, h, S, Q = b._makan(mk, v, b.korban[i], sk)
-                    elif t >= ta-.02: sk = s
-                    continue
-                L = min(L0, b.lm.get(ta, L0)); u = (t-(ta-L))/L
+        R = []
+        for n, J in b.jejak.items():
+            o = b.obj[n]; p = np.array(J[0][1], float); h = 0.; sk = 1.; gp = 1.; mi = np.zeros(2); j = o['j']
+            if t < o.get('lahir', -99) or t > o.get('gugur', 1e9): o.scale = (.001,)*3; R.append(o); continue
+            for t0, q in J[1:]:
+                L = b.lama; u = (t-t0+L)/L
                 if u <= 0: break
-                dx, dy = p[0]-pos[0], p[1]-pos[1]; jr = math.hypot(dx, dy)
-                if u < 1 and jr < .01 and s > sk: sk = s*(u*u*(3-2*u)) if gy != 'geser' else s; break
-                if u < 1:
-                    q = u*u*(3-2*u); st = 'lompat' if gy == 'geser' and b.loncat.get(i, 0) > 1 else gy; h = b.loncat.get(i, .55)*math.sin(math.pi*u); x0, y0 = pos[0], pos[1]
-                    if st == 'lompat': h = max(h, .55+.16*jr)*math.sin(math.pi*u)/max(.2, math.sin(math.pi*u))*math.sin(math.pi*u) if gy == 'lompat' else h; w = math.sin(math.pi*u); S = [1-.10*w, 1-.10*w, 1+.18*w] if gy == 'lompat' else S
-                    elif st == 'sulap': q = 0. if u < .5 else 1.; w = abs(2*u-1)**.6; S = [w, w, 1+1.4*(1-w)]; h = .25*(1-w); Q = ((0, 0, 1), 5*(1-w))
-                    elif st == 'terbang': q = u*u*(3-2*u); h = (2.1+.12*jr)*math.sin(math.pi*u)**.8*(1 if u < .5 else (2-2*u)**.35 if u < 1 else 0); Q = ((-dy/max(jr, .1), dx/max(jr, .1), 0), .5*math.sin(2*math.pi*u))
-                    elif st == 'guling': h = .42*math.sin(math.pi*u); Q = ((-dy/max(jr, .1), dx/max(jr, .1), 0), 2*math.pi*q)
-                    elif st == 'selam': q = 0. if u < .5 else 1.; h = -1.75*math.sin(math.pi*u)**.7
-                    elif st == 'layang': h = .75*min(1, u*4, (1-u)*4); q = max(0., min(1., (u-.18)/.64)); q = q*q*(3-2*q); Q = ((-dy/max(jr, .1), dx/max(jr, .1), 0), .28*math.sin(math.pi*u))
-                    z0, z1 = b.H.get((x0, y0), 0.), b.H.get((p[0], p[1]), 0.); pos = (x0+dx*q, y0+dy*q, z0+(z1-z0)*q); sk = max(s, sk); break
-                pos, sk = p, s; d = t-ta
-                if gy in ('lompat', 'terbang') and 0 <= d < .34 and jr > .01: w = math.exp(-d/.07)*math.cos(d*26); S = [1+.20*w, 1+.20*w, 1-.30*w]
-            z = pos[2] or b.H.get((pos[0], pos[1]), 0.); o.location = (pos[0], pos[1], z+h if sk > .02 else -30); o.scale = tuple(max(.001, sk*q) for q in S)
-            if Q is not None or o.get('putar_'): o['putar_'] = 1; o.rotation_euler = (Matrix.Rotation(Q[1], 3, Vector(Q[0])) @ b.rot0[i] if Q else b.rot0[i]).to_euler('XYZ', o.rotation_euler)
-            R.append(o)
-        for ta, k, inp, tz in b.cahaya: inp.default_value = 0. if t < ta-.10 else k*(.85 if t < tz else .85*math.exp(-(t-tz)/.25)); R.append((inp, 'default_value'))
-        for f in b.lain: R += f(t)
-        return R
-    def _makan(b, mk, v, K, sk):
-        """Nasib buah yang dimakan v detik sesudah tersentuh: (letak, skala, tinggi, gepeng, putaran)."""
-        ta, d, p = K; S = [1., 1., 1.]; sm = -d[1]*.4, d[0]*.4
-        if v < 0 and mk not in ('lubang', 'hisap'): return p, 1., 0., S, None
-        if mk == 'pental': h = 5.6*v-6.2*v*v; return (p[0]+(d[0]*4.6+sm[0])*v, p[1]+(d[1]*4.6+sm[1])*v, 0.), (1. if v < .75 else max(0., 1-(v-.75)/.25)), h, S, ((-d[1], d[0], .3), 11*v)
-        if mk == 'hisap': u = max(0., min(1., (v+.12)/.34)); w = 1-u; return (p[0]+.45*u*w*2*math.cos(9*u), p[1]+.45*u*w*2*math.sin(9*u), 0.), w**1.3, .7*u, [1, 1, 1+.8*u], ((0, 0, 1), 12*u)
-        if mk == 'gepeng': u = min(1., v/.05); return p, (1. if v < .9 else max(0., 1-(v-.9)/.2)), .005, [1+.45*u, 1+.45*u, 1-.94*u], None
-        if mk == 'lubang': u = max(0., min(1., (v+.12)/.42)); return p, (1. if u < 1 else 0.), -2.2*u*u, [1-.25*u, 1-.25*u, 1.], ((0, 0, 1), 2.5*u)
-        if mk == 'balon': return (p[0]+.28*math.sin(v*2.1)+d[0]*.55*min(1, v*3), p[1]+d[1]*.55*min(1, v*3)+.18*v, 0.), max(0., 1. if v < 2.4 else 1-(v-2.4)/.5), 1.0*v+.9*v*v*.5+.35*min(1, v*5), S, ((d[1], -d[0], .5), .35*math.sin(v*2.6)+.6*v)
-        return p, 0., 0., S, None
-def _lempeng(q, tb, bh, batu=False):
-    """Satu petak tebal, sudutnya tumpul. batu=True meruncing ke bawah seperti pulau kecil."""
-    c = min(.03, tb*.3); L = [(q-c, tb), (q, tb-c), (q*(.80 if batu else 1), .5*tb if batu else c), (q*(.30 if batu else 1)-c*(not batu), 0)]; V = [(sx*r, sy*r, z) for r, z in L for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; F = [(0, 1, 2, 3)]+[(4*i+4+k, 4*i+4+(k+1) % 4, 4*i+(k+1) % 4, 4*i+k) for i in range(3) for k in range(4)]+[(15, 14, 13, 12)]; return jala(bh, V, F, bh, False)
-def _petak(a, c, vn):
-    def f():
-        b = Bahan('petak', a, .16, Coat_Weight=.5); c0 = b.koor('Object'); v = b.derau(1.3, 9, .68, 2.4, c0); ur = b.mat('SUBTRACT', 1., b.rentang(b.mat('ABSOLUTE', b.mat('SUBTRACT', v, .5)), 0, .028)); b.ke(b.campur(b.mat('MULTIPLY', ur, .55), b.campur(b.derau(.8, 8, .6, .3, c0), a, c), vn), 'Base Color'); b.ke(b.rentang(b.derau(3, 9, .7, .5, c0), .35, .7, .08, .30), 'Roughness'); return b
+                q = np.array(q, float)
+                if u < 1: d = q-p; l = max(.1, np.linalg.norm(d)); v = u*u*(3-2*u); h = (1.55 if j == 'n' else .42)*math.sin(math.pi*u**.9); mi = d/l*.34*math.sin(TAU*u)*-1; p = p+d*v; break
+                p = q; w = t-t0; gp = 1-.16*math.exp(-w/.05)*math.cos(w*34); h = 0.
+            rot = (mi[1]*-1, mi[0], 0.)
+            if n in b.korban and t >= b.korban[n][0]-.02:   # yang dimakan terpental berputar keluar papan
+                t0, d = b.korban[n]; w = t-t0+.02; p = p+d*6.5*w+np.array([-d[1], d[0]])*1.6*w; h = 5.2*w-6.5*w*w; rot = (d[1]*-11*w, d[0]*11*w, 2*w); sk = max(0., 1-max(0., w-.55)/.30)
+            o.location = (p[0], p[1], h); o.rotation_euler = rot; o.scale = (max(.001, sk*(2-gp)**.5), max(.001, sk*(2-gp)**.5), max(.001, sk*gp)); R.append(o)
+        for f in b.anim: R += f(t)
+        k = 1.; e = 0.; P = None
+        for a, z, s_, pt, kw in b.gelap:
+            u = halus((t-a)/.16)*(1-halus((t-z)/.10)); k = min(k, 1+(s_-1)*u); e = max(e, kw*u)
+            if pt and a <= t <= z+.1: P = np.mean(pt, 0)*(-1 if b.balik else 1)
+        x = b.tempat(t) if P is None else P
+        for i, (l, en) in enumerate(b.L): l.data.energy = en*(k if i not in (1, 2, 3) else k**.7); R.append((l.data, 'energy'))
+        b.sorot.data.energy = e*2.4; b.sorot.location = (x[0]-1.2, x[1]-3.2, 9.); hadap(b.sorot, (x[0], x[1], .5)); return R+[(b.sorot.data, 'energy'), b.sorot]
+def garis_lensa(k, c='#7ff0e6', kuat=6.):
+    """Garis cahaya mendatar seperti pantulan lensa. Kembalikan fungsi(t, titik, kekuatan)."""
+    b = Bahan('lensa', '#000000', 1., kabut=0); e = b.n('ShaderNodeEmission'); e.inputs[0].default_value = hexa(c); uv = b.n('ShaderNodeTexCoord'); s = b.n('ShaderNodeSeparateXYZ'); b.nt.links.new(uv.outputs['UV'], s.inputs[0]); x = b.mat('SUBTRACT', 1., b.mat('ABSOLUTE', b.mat('SUBTRACT', b.mat('MULTIPLY', s.outputs[0], 2.), 1.))); y = b.mat('SUBTRACT', 1., b.mat('ABSOLUTE', b.mat('SUBTRACT', b.mat('MULTIPLY', s.outputs[1], 2.), 1.))); q = b.mat('MULTIPLY', b.mat('POWER', x, 2.), b.mat('POWER', y, 7.)); v = b.n('ShaderNodeValue'); v.outputs[0].default_value = 0.; q2 = b.mat('MULTIPLY', q, v.outputs[0]); e.inputs[1].default_value = kuat; tr = b.n('ShaderNodeBsdfTransparent'); mx = b.n('ShaderNodeMixShader'); b.nt.links.new(q2, mx.inputs[0]); b.nt.links.new(tr.outputs[0], mx.inputs[1]); b.nt.links.new(e.outputs[0], mx.inputs[2]); b.nt.links.new(mx.outputs[0], b.o.inputs[0])
+    o = taruh(jala('lensa', [(-1, -.05, 0), (1, -.05, 0), (1, .05, 0), (-1, .05, 0)], [(0, 1, 2, 3)], b.m, False, [(0, 0), (1, 0), (1, 1), (0, 1)]), nama='cahaya'); o.visible_shadow = o.visible_glossy = o.visible_diffuse = False
+    def f(titik, w, panjang=6.): o.rotation_euler = k.rotation_euler; o.location = k.location+(Vector(titik)-k.location)*.9; o.scale = (panjang*max(.01, w), 1+2*w, 1); v.outputs[0].default_value = w; return [o, (v.outputs[0], 'default_value')]
     return f
+
+def ruang_papan(c, s, ruang='balairung', kain_='merah'):
+    """Ruang di sekeliling papan: ruang yang sama dengan adegan peran, diperbesar 2,7 kali, papannya di atas meja di tengahnya."""
+    from . import lakon as LK
+    dulu = set(s.objects); A.KABUT['skala'] = 2.7
+    try: R = LK.RUANG[ruang if ruang != 'meja' else 'kosong'](c, s, kain_)
+    finally: A.KABUT['skala'] = 1.
+    G = kosong((0, 1.5, -2.6)); G.scale = (2.7,)*3
+    for o in set(s.objects)-dulu-{G}:
+        if o.parent is None: o.parent = G
+        if o.type == 'LIGHT' and o.data.type != 'POINT': o.data.energy *= 5.
+    if ruang == 'meja': taruh(putaran([(.05, .30), (.07, .28), (.34, .02), (.36, 0), (.33, .01), (.06, .26)], 'besi', 40), (0, 1.2, 9.2), sk=4.); taruh(pipa([(0, 1.2, 10.2), (0, 1.2, 20)], .04, 'besi')); berkas_cahaya((0, 1.2, 9.2), (0, .6, 0), .9, 5.2, '#ffcf8a', .10)
+    balok((-5.1, -5.1, -2.7), (5.1, 5.1, -.62), 'kayu', .08); taruh(pipa([(-5.12, -5.12, -.75), (5.12, -5.12, -.75), (5.12, 5.12, -.75), (-5.12, 5.12, -.75)], .05, 'emas', putus=True)); return R
 def _kayu():
     b = Bahan('kayu', '#2a130a', .3, Coat_Weight=.5); d = b.derau(3, 9, .6, 2., b.koor('Object', (1, 1, 6))); b.ke(b.campur(d, '#3a1a0c', '#120704'), 'Base Color'); return b
-_RESEP.update(petak_gelap=_petak('#10151c', '#050608', '#5a6a78'), petak_terang=_petak('#c9bda6', '#94876f', '#4a3d2c'), kayu=_kayu)
+_RESEP['kayu'] = _kayu

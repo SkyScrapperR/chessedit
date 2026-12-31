@@ -1,10 +1,9 @@
 """rupa: wajah tiap video. Bahan buah dan papan, gaya huruf, dan warna akhir. Ditulis di naskah: film.rupa = dict(buah='kaca', huruf='poster', gaya='pudar').
 
 Bagian daftarnya jalan tanpa Blender."""
-BUAH = dict(marmer='marmer gading lawan batu hitam', porselen='porselen putih lawan hitam retak emas', kaca='kaca susu lawan kaca asap', kayu='kayu maple lawan kayu gelap', logam='perak lawan perunggu tua', lahar='es lawan batu yang retak menyala', kertas='kertas polos lawan arang', cahaya='putih bersih lawan hitam bertepi cahaya', giok='giok pucat lawan batu merah tua', tanah='tanah liat terang lawan tanah bakar')
+BUAH = dict(marmer='marmer gading lawan batu hitam', porselen='porselen putih lawan hitam retak emas', kaca='kaca susu lawan kaca asap', kayu='kayu maple lawan kayu gelap', logam='perak lawan perunggu tua', lahar='es lawan batu yang retak menyala', giok='giok pucat lawan batu merah tua')
 HURUF = dict(ukir='huruf ukir emas dengan tulisan tangan', gotik='huruf patah patah abad tengah', poster='huruf tegak rapat, besar dan rata', koran='huruf buku klasik', neon='huruf menyala seperti papan lampu', sunyi='huruf tipis tanpa kilau')
 GAYA = dict(sinema='hangat di terang, biru di gelap', pudar='foto lama, hitamnya terangkat', satu_warna='hitam putih, hanya warna tokoh yang tersisa', dingin='biru baja', bara='jingga pekat dan hitam dalam', kontras='warna tipis, kontras keras', mimpi='lembut dan terang, pinggirnya mekar', malam='hijau toska di bayangan, merah muda di terang')
-AWAL = dict(langit='papan dari atas', rendah='sejajar papan, menatap barisan lawan', sisi='dari samping papan', tokoh='dekat di belakang tokoh lalu mundur', sudut='dari pojok papan, menukik')
 def cek(r):
     import difflib
     for k, D in (('buah', BUAH), ('huruf', HURUF), ('gaya', GAYA)):
@@ -15,11 +14,12 @@ _H = dict(ukir=('CinzelDecorative-Bold', 'GreatVibes-Regular', None, 1., None, N
 def huruf_kini(film): return _H[(getattr(film, 'rupa', None) or {}).get('huruf', 'ukir')]
 def pasang(film):
     """Ganti resep bahan buah dan papan sesuai rupa film. Dipanggil sebelum tiap adegan dibangun."""
-    from . import dasar as A, papan as P
+    from . import dasar as A
     from .dasar import Bahan, hexa
-    r = getattr(film, 'rupa', None) or {}; n = cek(r).get('buah', 'marmer'); w = film.tokoh.warna if film.tokoh else '#d3141a'; R = A._RESEP
-    if not hasattr(A, '_ASLI'): A._ASLI = {k: R[k] for k in ('putih', 'hitam', 'petak_terang', 'petak_gelap', 'kayu')}
+    r = getattr(film, 'rupa', None) or {}; n = cek(r).get('buah', 'marmer'); w = r.get('aksen', '#d3141a'); R = A._RESEP
+    if not hasattr(A, '_ASLI'): A._ASLI = {k: R[k] for k in ('putih', 'hitam')}
     R.update(A._ASLI)
+    from . import papan as P; P.RUPA['buah'] = n
     if n == 'marmer': return
     def urat(b, a, c, lebar=.02, skala=2.2, kuat=1.):
         v = b.derau(skala, 9, .7, 3.); u = b.mat('SUBTRACT', 1., b.rentang(b.mat('ABSOLUTE', b.mat('SUBTRACT', v, .5)), 0, lebar)); return b.campur(b.mat('MULTIPLY', u, kuat), a, c), u
@@ -40,20 +40,13 @@ def pasang(film):
     def polos(nm, a, c, r_, **k):
         def f(): b = Bahan(nm, a, r_, **k); b.ke(bawah(b, a, c, 7.), 'Base Color'); b.tonjol(b.derau(38, 6, .7), .16, .01); return b
         return f
-    def cahaya(nm, a, warna, k):
-        def f(): b = Bahan(nm, a, .3, Coat_Weight=.4); tepi(b, warna, k, 2.6); return b
-        return f
-    terang_gelap = lambda a, a2, a3, g, g2, g3: dict(petak_terang=P._petak(a, a2, a3), petak_gelap=P._petak(g, g2, g3))
     D = dict(
-        porselen=dict(putih=porselen_p, hitam=porselen_h, kayu=polos('kayu', '#e8e6e0', '#c9ccd4', .15), **terang_gelap('#e9ebee', '#ccd3de', '#3f6fb8', '#233a63', '#16264a', '#8fb0e6')),
-        kaca=dict(putih=kaca('putih', '#eef6ff', '#ffffff', .22), hitam=kaca('hitam', '#23262e', w, .10), kayu=logam('kayu', '#3a3e46', '#1c1f24', .2), **terang_gelap('#b9c8d6', '#93a6b8', '#ffffff', '#1c2430', '#0e141c', '#54708c')),
-        kayu=dict(putih=kayu('putih', '#e2b878', '#b98544'), hitam=kayu('hitam', '#35190c', '#170a05'), kayu=kayu('kayu', '#4a2411', '#241007'), **terang_gelap('#d9b078', '#b98b50', '#7a5228', '#5a3018', '#3c1e0e', '#a0683a')),
-        logam=dict(putih=logam('putih', '#d6dae2', '#8e96a4', .2), hitam=logam('hitam', '#7a4a26', '#2f6f62', .3), kayu=logam('kayu', '#2a2622', '#100e0c', .4), **terang_gelap('#a8a49c', '#86827a', '#d8c08a', '#2c2a28', '#1a1816', '#8a5a30')),
-        lahar=dict(putih=es_, hitam=lahar, kayu=polos('kayu', '#1a1414', '#0a0808', .7), **terang_gelap('#9fb8c8', '#6f8c9e', '#e8f8ff', '#1a1212', '#0c0808', '#c23a0c')),
-        kertas=dict(putih=polos('putih', '#f4eee0', '#ddd2ba', .92), hitam=polos('hitam', '#26262a', '#131315', .95), kayu=polos('kayu', '#c9b48c', '#a08a62', .9), **terang_gelap('#efe6d0', '#dccfb2', '#b8a67e', '#8a7a62', '#6c5e4a', '#4a3f30')),
-        cahaya=dict(putih=cahaya('putih', '#cfd4dc', '#ffffff', .8), hitam=cahaya('hitam', '#08080c', w, 5.), kayu=polos('kayu', '#101116', '#08090c', .3), **terang_gelap('#8a93a4', '#6d7688', '#ffffff', '#0c0e14', '#06070a', w)),
-        giok=dict(putih=lambda: Bahan('putih', '#cfe8cf', .14, Subsurface_Weight=.5, Coat_Weight=.6), hitam=polos('hitam', '#4a0f14', '#22060a', .18, Coat_Weight=.6), kayu=logam('kayu', '#b88a3c', '#5a3a10', .3), **terang_gelap('#c8d8bc', '#9fb698', '#5f8f6a', '#5a1a1e', '#360c12', '#c08040')),
-        tanah=dict(putih=polos('putih', '#e6cfae', '#c8a880', .8), hitam=polos('hitam', '#7a3018', '#43160a', .78), kayu=polos('kayu', '#8a5a3a', '#5a3620', .85), **terang_gelap('#dcc3a0', '#bfa07a', '#8a6a48', '#9a4a28', '#6e3018', '#d89060')))
+        porselen=dict(putih=porselen_p, hitam=porselen_h),
+        kaca=dict(putih=kaca('putih', '#eef6ff', '#ffffff', .22), hitam=kaca('hitam', '#23262e', w, .10)),
+        kayu=dict(putih=kayu('putih', '#e2b878', '#b98544'), hitam=kayu('hitam', '#35190c', '#170a05')),
+        logam=dict(putih=logam('putih', '#d6dae2', '#8e96a4', .2), hitam=logam('hitam', '#7a4a26', '#2f6f62', .3)),
+        lahar=dict(putih=es_, hitam=lahar),
+        giok=dict(putih=lambda: Bahan('putih', '#cfe8cf', .14, Subsurface_Weight=.5, Coat_Weight=.6), hitam=polos('hitam', '#4a0f14', '#22060a', .18, Coat_Weight=.6)))
     R.update(D[n])
 def warna_akhir(x, gaya, aksen='#d3141a'):
     """Gambar akhir (tinggi, lebar, 3) nilai 0 sampai 1 sesudah pasca biasa."""

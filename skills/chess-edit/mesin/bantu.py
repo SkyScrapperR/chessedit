@@ -16,28 +16,3 @@ def nilai(a):
             r = max(0, C(s0)-C(s1)); t = b.san(x['pv'][0]); m = 'terbaik' if t == l['san'] else 'setara' if r < 15 else 'baik' if r < 50 else '?!' if r < 100 else '?' if r < 250 else '??'
             print('%-4s%-8s rugi %5.2f pion  %-8s%s' % ('%d.' % b.fullmove_number if q else '...', l['san'], r/100, m, '' if t == l['san'] else ' lebih baik '+t))
     print('Tanda !! hanya untuk pengorbanan yang tetap terbaik. Hitungannya singkat, jadi angkanya perkiraan.')
-
-KERANGKA = '''"""JUDUL. Cerita dalam satu kalimat: ...  Sumber partai: ..."""
-import sys
-sys.path.insert(0, r'%s')
-from mesin import *
-
-film = Film('JUDUL', 30, lagu='lagu.mp3', bahasa='en')      # tanpa lagu: musik=dict(bpm=120, ledakan=(6., 18.))
-film.kamus = dict(en=dict(satu='FIRST'), id=dict(satu='PERTAMA'))
-film.partai('1. e4 e5')                                       # semua langkah yang tampil, supaya cek membuktikannya
-
-@film.bidikan(0, 2.0)
-def pembuka(s):
-    suasana(s, '#0a1428', .03)                                # kabut dasar
-    # bangun dunia di sini: lantai, benda, lampu, huruf
-    k = kamera(38); k.data.dof.use_dof = True; k.data.dof.aperture_fstop = 5.
-    def gerak(t):                                             # t = detik film
-        u = t/2.0; k.location = (.5-.5*u, -5+u, 1.2); hadap(k, (0, 0, .8), 4-4*u); k.data.dof.focus_distance = 5-u
-        return []                                             # kembalikan benda yang bergerak, kamera sudah otomatis
-    return gerak
-
-# film.kilat(detik, .5) dan film.bunyi(detik, 'hantam', .7) tepat di ketukan
-'''
-def baru(a):
-    if os.path.exists(a.naskah): sys.exit('Sudah ada: '+a.naskah)
-    open(a.naskah, 'w', encoding='utf8').write(KERANGKA % DIR); print('Dibuat:', a.naskah)

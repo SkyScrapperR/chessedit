@@ -11,8 +11,7 @@ if bpy is not None:
     from .benda import *
     from .benda import _HIDUP as HIDUP, _butir
     from .pahat import *
-    from .papan import *
     from .dunia import *
     from . import benda as B, dasar as A
     from mathutils import Vector, Matrix, Euler
-VERSI = '7.0'
+VERSI = '8.0'

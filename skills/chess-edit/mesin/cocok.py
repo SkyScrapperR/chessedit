@@ -28,7 +28,7 @@ def babak(peta):
 def sifat(lagu, peta=None):
     """Ukuran rasa lagu dan artinya untuk video. Disimpan di samping peta ketukannya."""
     n = os.path.splitext(lagu)[0]+'.peta.json'; peta = peta or json.load(open(n))
-    if peta.get('sifat', {}).get('versi') == 3: return peta['sifat']
+    if peta.get('sifat', {}).get('versi') == 4: return peta['sifat']
     from . import lagu as L
     x = S.baca(lagu); r = L.rasa(x, peta); nd, yk = _tangga(x); e = np.array(peta['energi']); bpm = peta['bpm']; sp = [i/10 for i, v in enumerate(e) if v < .18]; J = []
     for t in sp:
@@ -39,11 +39,10 @@ def sifat(lagu, peta=None):
     d = (nd == 'minor')*min(1., yk*1.6)+gelap*1.+berat*.7; mood = 'gelap dan menekan' if d >= 1.5 else 'megah tapi berbayang' if d >= .8 else 'gagah dan percaya diri' if tegas and nd == 'mayor' and r['ayun'] < 8 else 'cerah dan ringan' if nd == 'mayor' else 'lembut dan rindu'
     K = ['%.0f ketukan per menit, %s' % (bpm, 'cepat' if bpm > 125 else 'lambat' if bpm < 92 else 'sedang'), 'Nadanya %s%s, rasanya %s' % (nd, '' if yk > .5 else ' (kurang yakin)', mood), 'Bunyinya %s, basnya %s, pukulannya %s' % ('gelap' if gelap else 'terang', 'tebal' if berat else 'tipis', 'rapat' if r['padat'] > 3 else 'jarang' if r['padat'] < 2 else 'sedang')]
     B = babak(peta); K.append('Jalannya: '+', '.join('%s %.0f sampai %.0f detik' % (v, a, b) for a, b, v in B)); K.append('Hentakan terbesar di detik %.1f' % pk+(', dan ada hening di detik %s' % ', '.join('%.1f' % a for a, b in J[:4]) if J else ''))
-    P = dict(gaya=['mimpi', 'pudar', 'dingin', 'sinema'], huruf=['sunyi', 'koran', 'ukir'], gerak=['layang', 'selam', 'geser', 'sulap'], makan=['balon', 'hisap', 'lubang'], irama=['lambat', 'menanjak']) if tenang else dict(gaya=['sinema', 'malam', 'bara', 'dingin', 'satu_warna', 'kontras'], huruf=['gotik', 'ukir', 'poster', 'koran'], gerak=['terbang', 'geser', 'selam', 'guling', 'lompat'], makan=['pecah', 'lubang', 'pental', 'gepeng', 'hisap'], irama=['cepat', 'sedang', 'menanjak']) if d >= .8 else dict(gaya=['mimpi', 'pudar', 'sinema', 'malam', 'kontras'], huruf=['poster', 'neon', 'koran', 'ukir'], gerak=['lompat', 'layang', 'guling', 'sulap', 'terbang'], makan=['balon', 'pental', 'gepeng', 'hisap', 'pecah'], irama=['cepat', 'sedang', 'menanjak'])
-    q = dict(versi=3, bpm=bpm, nada=nd, yakin=round(yk, 2), mood=mood, tenang=bool(tenang), tegas=bool(tegas), puncak=round(pk, 2), hening=J, babak=B, kalimat=K, saran=P); peta['sifat'] = q
+    P = dict(gaya=['mimpi', 'pudar', 'dingin', 'sinema'], huruf=['sunyi', 'koran', 'ukir']) if tenang else dict(gaya=['sinema', 'malam', 'bara', 'dingin', 'satu_warna', 'kontras'], huruf=['gotik', 'ukir', 'poster', 'koran']) if d >= .8 else dict(gaya=['mimpi', 'pudar', 'sinema', 'malam', 'kontras'], huruf=['poster', 'neon', 'koran', 'ukir'])
+    q = dict(versi=4, bpm=bpm, nada=nd, yakin=round(yk, 2), mood=mood, tenang=bool(tenang), tegas=bool(tegas), puncak=round(pk, 2), hening=J, babak=B, kalimat=K, saran=P); peta['sifat'] = q
     if os.path.exists(n): json.dump(peta, open(n, 'w'))
     return q
-TENANG_AKSI = ('diam', 'muncul', 'terbang', 'maju', 'berputar'); KERAS_AKSI = ('hantam', 'goyah', 'lompat', 'seberang'); TENANG_KAMERA = ('dorong', 'orbit', 'naik', 'mundur', 'intip', 'samping'); KERAS_KAMERA = ('sumur', 'jungkir', 'susul', 'turun', 'tegak', 'orbit'); TENANG_LAGA = ('elang', 'siluet', 'atas', 'orbit', 'sisi'); KERAS_LAGA = ('sambar', 'kejar', 'rendah', 'bahu', 'pusar', 'mahkota', 'sisi')
 def tingkat(peta, a, z):
     """sepi, sedang, atau keras untuk rentang a sampai z."""
     B = babak(peta); s = {}
@@ -55,10 +54,11 @@ def nilai(peta, adegan, detik, puncak):
     pt = [a for _, a, _, _ in adegan[1:]]; R['potongan di ketukan'] = np.mean([dk(t, H) < .07 for t in pt]) if pt else 1.
     R['langkah di ketukan'] = np.mean([dk(t, setengah) < .07 for t in detik]) if len(detik) else 1.
     pk = [o['pukul'] for *_, o in adegan if o.get('pukul') is not None]; R['kata dan hantaman di ketukan'] = np.mean([dk(t, H) < .07 for t in pk]) if pk else 1.
-    lj = lambda t: float(e[int(t*10):int(t*10)+12].mean()-e[max(0, int(t*10)-10):max(1, int(t*10))].mean()) if int(t*10) < len(e) else 0.; J = sorted((lj(t) for t in peta['birama'] if .30*peta['lama'] <= t <= .85*peta['lama']), reverse=True); q = lj(puncak); R['puncak di hentakan besar'] = 1. if not J or q >= J[min(2, len(J)-1)]-.02 else max(0., q/max(.05, J[0]))
+    lj = lambda t: float(e[int(t*10):int(t*10)+6].mean()-e[max(0, int(t*10)-8):max(1, int(t*10))].mean()) if int(t*10) < len(e) else 0.; J = sorted((lj(t) for t in peta['birama'] if .15*peta['lama'] <= t <= .85*peta['lama']), reverse=True); pn = sorted({round(o['pukul'], 2) for *_, o in adegan if o.get('pukul') is not None} | {round(puncak, 2)}, key=lj, reverse=True)
+    R['puncak di hentakan besar'] = min(1., .5*(lj(pn[0]) >= J[min(3, len(J)-1)]-.04)+.5*max(0., min(1., sum(map(lj, pn[:3]))/max(.05, sum(J[:3])))+.15)) if J else 1.
     B = babak(peta); s = []
     for n, a, z, o in adegan:
-        v = tingkat(peta, a, z); x = o.get('aksi') if n == 'dunia' else o.get('kamera') if n == 'laga' else None
-        if x: s.append({'sepi': x in (TENANG_AKSI if n == 'dunia' else TENANG_LAGA), 'keras': x in (KERAS_AKSI if n == 'dunia' else KERAS_LAGA)}.get(v, True))
+        v = tingkat(peta, a, z); r = sum(a-.02 <= t < z for t in detik)/(z-a)
+        s.append({'sepi': r <= 1.35, 'keras': r >= .3 or n == 'peran' or o.get('pukul') is not None}.get(v, True))
     R['tenang saat lagu tenang, liar saat lagu keras'] = float(np.mean(s)) if s else 1.
     w = dict(zip(R, (.25, .20, .15, .25, .15))); n = 100*sum(w[k]*R[k] for k in R); M = [k for k in R if R[k] < .6]; return n, {k: round(100*float(v)) for k, v in R.items()}, M

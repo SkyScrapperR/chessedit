@@ -7,17 +7,15 @@ Clone https://github.com/SkyScrapperR/chessedit (kalau sudah ada, git pull).
 Pindah ke folder skills/chess-edit, baca SKILL.md, lalu pasang seperti tertulis di sana.
 
 Lagu: [lokasi berkas mp3]
-Lagunya tentang: [satu kalimat, atau tulis: tidak tahu. Mesin tidak mengerti lirik]
-Cara main dan tokoh: karang sendiri
+Partai atau gambit: [nama gambit atau PGN, atau tulis: pilihkan]
 Bahasa di layar: Inggris
 
 Ulangi "python buat.py lanjut video.py" dan kerjakan tepat satu langkah yang dicetaknya,
-sampai tertulis SELESAI. Jangan melompati langkah, jangan menulis kode sendiri.
-Di langkah lembar ide, baca dulu ukuran lagunya, lalu tulis tiga calon ide yang berbeda jauh dan
-pilih yang paling kuat, bukan yang pertama. Tokohnya boleh benda atau makhluk apa pun. Ceritanya
-harus langsung dimengerti orang yang tidak main catur, dan kejadian terbesarnya jatuh di hentakan
-terbesar lagu. Kalau mesin menulis idenya lemah, karang ulang, jangan cuma mengganti satu kata.
-Jangan meniru contoh, video lama, atau edit orang lain.
+sampai tertulis SELESAI. Jangan melompati langkah, jangan menulis mesin render sendiri.
+Di langkah lembar ide, baca semua kejadian partainya dulu, lalu karang satu cerita baru dari
+kejadian itu. Tokohnya buah catur di partai itu. Orang yang tidak main catur harus langsung paham
+dari kata di layar saja. Jangan meniru video lama atau edit orang lain, dan jangan menyalin
+usulan di lembar apa adanya.
 Saat ia menulis BERHENTI atau TUNGGU, kirim yang diminta dan tunggu jawabanku.
 Jangan bilang selesai kalau belum tertulis LULUS atau SELESAI. Kalau kamu tidak bisa melihat gambar, bilang.
 ```
