@@ -1,12 +1,10 @@
 # chessedit
 
-Skill untuk membuat chess edit tegak 9:16 sekitar satu menit yang terasa seperti film, tapi tetap catur. Partainya dimainkan sungguhan di gurun, angkasa, dan dasar laut. Semua langkah terlihat dan mendarat di ketukan lagu, buah yang dimakan pecah, dan gambar terakhir sama dengan gambar pertama, jadi videonya berputar tanpa ujung.
+Skill untuk membuat chess edit tegak 9:16 sekitar satu menit yang terasa seperti film, tapi tetap catur. Tokohnya boleh apa saja: benda dapur, hewan, alat musik, mesin, atau makhluk yang belum pernah ada. Papannya sungguhan, langkahnya sah, semuanya mendarat di ketukan lagu, dan gambar terakhir sama dengan gambar pertama, jadi videonya berputar tanpa ujung.
 
-![Empat ide berbeda dari mesin yang sama](skills/chess-edit/contoh/ragam.jpg)
+![Beberapa video dari mesin yang sama](skills/chess-edit/contoh/ragam.jpg)
 
-Empat video di atas memakai lagu dan mesin yang sama. Dua di antaranya bahkan memakai partai yang sama. Yang membedakan adalah idenya: AI yang menjalankan skill ini **wajib mengarang cerita, dunia, dan kata baru** sebelum mesinnya mau bekerja.
-
-Contoh versi lama, sebelum videonya jadi satu menit: [video 35 detik](skills/chess-edit/contoh/pion_menolak_mahkota.mp4). Musiknya buatan mesin, karena lagu orang tidak ditaruh di sini. Pakai lagumu sendiri dengan `--lagu`.
+Semua gambar di atas memakai lagu dan mesin yang sama. Yang membedakan adalah idenya: AI yang menjalankan skill ini **wajib mengarang tokoh, cerita, dunia, dan kata baru** sebelum mesinnya mau bekerja, dan ide yang lemah ditolak.
 
 ## Pakai dengan agent AI
 
@@ -28,16 +26,20 @@ python buat.py coba video.py
 python buat.py video video.py
 ```
 
-`ide` membaca kejadian di partainya (siapa dikorbankan, siapa terjebak, bagaimana berakhir) lalu mengocok bahan yang tidak pernah sama: cara bercerita, rasa, aturan main, benda, susunan, gerak, tempat, dan warna. `otomatis` memanjangkan lagunya di ketukan sampai sekitar 60 detik, memasang tiap langkah di ketukan, memeriksa, membaiki sendiri yang salah, lalu menggambar semua adegan di `lembar.png`. Partai sendiri: tambahkan `--pgn "1. e4 e5 ..."` ke `ide`. Partai terkenal: `python buat.py partai`.
+`ide` mengukur lagunya (tempo, nada, bagian sepi dan keras, hening, hentakan terbesar), memilih cara main yang belum lama dipakai, lalu mengocok bahan yang tidak pernah sama: cara bercerita, rasa, benda, badan tokoh, susunan, gerak, tempat, dan warna. `otomatis` memanjangkan lagunya di ketukan sampai sekitar 60 detik, memasang tiap langkah di ketukan, memeriksa, membaiki sendiri yang salah, lalu menggambar semua adegan di `lembar.png`. Partai sendiri: tambahkan `--pgn "1. e4 e5 ..."` ke `ide`. Partai terkenal: `python buat.py partai`.
 
-## Supaya tidak monoton
+## Tokoh, cara main, dan ide
 
-- **78 benda, 16 susunan, 13 gerak, 16 bahan** dirakit jadi dunia, dan benda yang belum ada boleh dibentuk sendiri: `python buat.py benda`.
-- **10 bahan buah, 6 gaya huruf, 8 warna akhir, 5 pembuka, 4 irama** dipilih yang belum dipakai.
+- **Tokoh apa saja.** 78 benda bawaan, atau benda buatanmu sendiri, diberi mata, kaki, tangan, telinga, sayap, ekor, mulut. Lawannya juga. `python buat.py benda tokoh`
+- **8 cara main.** Lima dari partai sungguhan: penuh, mundur dari akhirnya, tebak langkahnya, jalan yang salah, dari mata satu tokoh. Tiga papannya dibuat mesin, baru tiap kali: menyelinap tanpa terlihat, memakan semua, menginjak semua petak. `python buat.py mainan`
+- **7 bentuk papan, 7 gaya gerak, 7 nasib buah yang dimakan, 5 cara kembali ke awal**, diacak dan mendahulukan yang paling lama tidak dipakai.
+- **Berangkat dari lagu.** Adegan tenang jatuh di bagian sepi, yang liar di bagian keras, dan kejadian terbesar di hentakan terbesar. `cek` memberi nilai kecocokan, di bawah 60 ditolak.
+- **Tiga calon ide, dua dibunuh.** Mesin menilai apakah ada tokoh yang mau sesuatu, ada halangan, ada akhir yang tidak disangka, dan apakah kata di layar terbaca sebagai satu cerita. Di bawah 72 harus dikarang ulang.
 - **Tiap naskah dibandingkan dengan semua video sebelumnya.** Lebih dari 42 persen mirip, ditolak. Lihat angkanya: `python buat.py beda a.py b.py`.
-- **Tidak ada naskah contoh** di repo ini, karena model cenderung menyalinnya.
 
-Di uji `uji/uji_beda.py`, 12 partai berbeda rata rata sekitar 25 persen mirip, dan satu partai yang dibuat enam kali juga sekitar 25 persen. Versi sebelumnya 64 persen, dan partai yang sama hasilnya persis sama. Itu ukuran susunan, dunia, warna, kamera, dan kata, bukan ukuran bagus tidaknya. Yang masih sama di semua video: papannya selalu tampil dan partainya selalu utuh, tokohnya selalu satu buah berciri khusus, dan ujungnya selalu mundur ke awal.
+Di uji `uji/uji_beda.py`, 12 video berturut turut memakai 8 cara main dan rata rata sekitar 20 persen mirip. Itu ukuran susunan, dunia, tokoh, warna, kamera, dan kata, bukan ukuran bagus tidaknya. Yang masih sama di semua video: papan catur selalu tampil, tiap langkah diberi cincin dan notasi, dan ujungnya selalu kembali ke awal.
+
+**Batasnya.** Mesin mengukur bunyi, tidak mengerti lirik atau vokal. Kalau lagunya bercerita, beri tahu dengan `--tema "tentang apa"`. Nilai mutu ide juga cuma memeriksa bahan sebuah cerita. Lucu atau menyentuh tetap dinilai manusia.
 
 `tata` memeriksa kata yang terpotong dan tokoh yang tertutup tanpa render.
 
@@ -61,12 +63,12 @@ python buat.py potong lagu-utuh.mp3 1:12  # atau tentukan menitnya sendiri
 | Bagian | Guna |
 |---|---|
 | `buat.py` | Semua perintah: periksa partai, cari dan potong lagu, ide, cek, pratinjau, video |
-| `partai.json` | 12 partai dan jebakan terkenal, langkahnya sudah diperiksa sah |
-| `mesin/` | Lembar ide, perakit benda dan dunia, pengukur kemiripan, rupa buah dan huruf, pertempuran di papan dengan sepuluh sudut kamera, 23 adegan panggung, 10 adegan gagasan, pembaca keistimewaan partai, pemandu langkah, cerita bawaan, perancang naskah, pemeriksa tata letak, bidak, dunia, papan, efek akhir, pembaca ketukan |
+| `partai.json` | 12 partai dan jebakan terkenal, langkahnya sudah diperiksa sah. Tiga cara main lain membuat papannya sendiri |
+| `mesin/` | Lembar ide, pembuat tokoh, cara main dan pembuat papan, pencocok lagu, perakit benda dan dunia, pengukur kemiripan, rupa buah dan huruf, pertempuran di papan dengan sebelas sudut kamera, 23 adegan panggung, 10 adegan gagasan, pembaca keistimewaan partai, pemandu langkah, cerita bawaan, perancang naskah, pemeriksa tata letak, bidak, dunia, papan, efek akhir, pembaca ketukan |
 | `panduan/` | Mencari dan memotong lagu, membuat dunia sendiri |
 | `contoh/` | Gambar dan satu video lama, tanpa naskahnya |
 | `../../uji/` | Uji logika catur, papan, perancang naskah, pemandu, keragaman hasil, pembaca ketukan, dan pemotong lagu |
 
 ## Hak pakai bahan
 
-Bidak, dunia, musik contoh, dan bunyi dibuat oleh kode di repo ini. Huruf di `mesin/font` berlisensi SIL Open Font License, salinan lisensinya ada di folder yang sama. Contohnya memakai [jebakan Lasker](https://en.wikipedia.org/wiki/Lasker_Trap) di Albin Countergambit.
+Bidak, tokoh, dunia, musik contoh, dan bunyi dibuat oleh kode di repo ini. Huruf di `mesin/font` berlisensi SIL Open Font License, salinan lisensinya ada di folder yang sama. Contohnya memakai [jebakan Lasker](https://en.wikipedia.org/wiki/Lasker_Trap) di Albin Countergambit.

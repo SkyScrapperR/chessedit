@@ -4,7 +4,7 @@ Baca ini hanya kalau lembar ide dan benda buatan sendiri (`python buat.py benda 
 
 Adegan siap pakai dan bidikan buatan sendiri boleh dicampur dalam satu naskah. Tambahkan bidikan buatanmu dengan `@film.bidikan(dari, sampai)`, di detik yang belum dipakai adegan lain. Cara membangun ruang bisa dibaca di `mesin/gagasan.py`, tapi jangan menyalin gambarnya: ambil tekniknya, ganti bendanya.
 
-Supaya tokoh sama dengan adegan lain, pakai `film.tokoh.buat((x, y, z), putar)`. Hasilnya setinggi pion dan sudah membawa cirinya.
+Supaya tokoh sama dengan adegan lain, pakai `film.tokoh.buat((x, y, z), putar)`. Hasilnya setinggi pion, dan kalau tokohmu benda atau makhluk (`wujud=`), wajah dan kakinya ikut. Lawannya: `film.tokoh.musuhnya((x, y, z), putar, tinggi=1.2)`.
 
 ```python
 from mesin import *
@@ -29,7 +29,7 @@ def hujan_malam(s):
 
 **Cahaya.** Tiga sumber di setiap bidikan: utama hangat, belakang dingin yang kuat, dan pengisi kecil. Bidak hitam hidup dari cahaya belakang. `lampu('AREA'|'SPOT'|'POINT'|'SUN', lokasi, kuat, warna, ukuran, arah, sudut)`. `berkas_cahaya(dari, ke, r0, r1, warna, kuat)` untuk cahaya jatuh, kuat .1 sampai .5.
 
-**Tokoh.** `tokoh(lokasi, putar, arah=..., simpul=...)` pion bersyal, `kuda(...)` kepala kuda berpahat dengan surai dan kekang, `bidak('q', 'hitam'|'putih')`, `gaun`, `mahkota`. `syal(induk, tinggi, ...)` bisa dipasang di apa saja. Ganti ciri tokohmu, jangan syal merah lagi.
+**Tokoh.** `tokoh(lokasi, putar, arah=..., simpul=...)` pion bersyal, `kuda(...)` kepala kuda berpahat dengan surai dan kekang, `bidak('q', 'hitam'|'putih')`, `gaun`, `mahkota`. `syal(induk, tinggi, ...)` bisa dipasang di apa saja. Untuk tokoh yang bukan buah catur, tulis `wujud=` di `film.tokoh`, daftarnya di `python buat.py benda tokoh`.
 
 **Dunia siap pakai** di `mesin/dunia.py` dan `mesin/benda.py`: `katedral`, `aula` (marmer emas), `ladang` senja, `dasar_laut` + `rakit` + `suar`, `hujan` + `lumpur` + `pasukan` + `panji`, `suasana_papan`, `altar`, `karpet`, `hadirin`, `kandelabra`, `jendela`, `bingkai_cermin`, `kelopak`, `debu`, `langit(s, atas, bawah, kuat, awan)`, `petir(dari, ke, [detik])`. **Buat sedikitnya dua dunia baru per video** dengan `putaran`, `permukaan`, `pipa`, `balok`, dan `jala`.
 

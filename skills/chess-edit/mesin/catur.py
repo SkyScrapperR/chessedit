@@ -2,6 +2,13 @@
 import io
 import chess, chess.pgn
 
+class PapanSatu(chess.Board):
+    """Permainan satu buah: hanya satu sisi yang berjalan, sisi lain diam. Aturan gerak tiap buah tetap aturan catur."""
+    def push(b, m): super().push(m); b.turn = not b.turn
+def papan_dari(fen=None):
+    """FEN biasa, kosong untuk susunan awal, atau 'satu:FEN' untuk permainan satu buah."""
+    return PapanSatu(fen[5:]) if fen and fen.startswith('satu:') else chess.Board(fen) if fen else chess.Board()
+
 class Partai:
     """Partai(pgn='1. e4 e5 ...') atau Partai(fen='...', langkah='Qb8+ Nxb8 Rd8#'). mulai/akhir memotong nomor setengah langkah."""
     def __init__(s, pgn=None, fen=None, langkah=None, mulai=0, akhir=None):
@@ -12,8 +19,8 @@ class Partai:
             for q in mv[:mulai]: b.push(q)
             mv = mv[mulai:akhir]
         else:
-            b = chess.Board(fen) if fen else chess.Board(); x = b.copy(); mv = []
-            if not b.is_valid(): raise ValueError('Posisi tidak sah: %s' % b.status())
+            b = papan_dari(fen); x = b.copy(); mv = []
+            if not isinstance(b, PapanSatu) and not b.is_valid(): raise ValueError('Posisi tidak sah: %s' % b.status())
             for q in (langkah.replace('.', '. ').split() if isinstance(langkah, str) else langkah or []):
                 if q.rstrip('.').isdigit(): continue
                 try: v = x.parse_san(q.rstrip('!?'))
@@ -55,6 +62,7 @@ class Partai:
         def balas(b, q, n): b.push(q); ok = bool(paksa(b, n)); b.pop(); return ok
         N = n; return [b.san(m) for m in paksa(b, n)]
     def laporan(s):
+        if isinstance(s.awal, PapanSatu): return 'Permainan satu buah: %d langkah, semuanya sah menurut cara jalan buahnya.' % len(s.langkah)
         o = ['Posisi awal: '+s.awal.fen(), 'Giliran: '+('putih' if s.awal.turn else 'hitam')]
         for l in s.langkah: o.append('  %s %s: %s ke %s%s%s%s' % ('putih' if l['putih'] else 'hitam', l['san'], l['dari'], l['ke'], ', makan di '+l['petak_makan'] if l['makan'] else '', ', skak' if l['skak'] and not l['mat'] else '', ', MAT' if l['mat'] else ''))
         for n in (1, 2, 3):

@@ -17,7 +17,7 @@ def sudah(naskah, kerja, apa): return _baca(os.path.join(kerja, 'jalan.json'), {
 def hindari(naskah=None):
     n = os.path.basename(naskah) if naskah else None; return [tuple(q) if isinstance(q, list) else q for r in riwayat()[-4:] if os.path.basename(r['naskah']) != n for q in r.get('adegan', [])]
 def ingat(naskah, ttd, partai=None):
-    from . import ide; ide.ingat(naskah, partai, [q for q in ttd if q not in ('papan_atas', 'papan_dekat', 'papan_kunci', 'laga', 'kurungan', 'putar', 'rebah')])
+    from . import ide; ide.ingat(naskah, partai, [q for q in ttd if q not in ('papan_atas', 'papan_dekat', 'papan_kunci', 'laga', 'kurungan', 'putar', 'rebah', 'hitung', 'buka_akhir', 'tutup_akhir')])
 
 # ---------- kata ----------
 def bentuk_di(naskah):
@@ -114,8 +114,8 @@ def lanjut(naskah, kerja_dari, cek):
         from . import ide as I; n = naskah or 'judul.py'; B = I.bahan(n); p = I.berkas(n)
         if not B or not os.path.exists(p): return _kotak('LANGKAH 3 dari 9. Minta lembar ide. Ganti yang di dalam kurung siku lalu jalankan:', 'python buat.py ide %s --lagu [berkas lagu]' % n, '', 'Partainya dipilihkan. Pengguna punya partai sendiri? Tambahkan: --pgn "[partai]"', 'Mau partai terkenal? Lihat: python buat.py partai   lalu tambahkan: --partai [nama]', 'Lagunya lebih dari 95 detik? Jalankan dulu: python buat.py bagian [berkas lagu]')
         d = I.baca(open(p, encoding='utf-8').read()); M, _ = I.periksa(d, B, n, B.get('bahasa') or 'en')
-        if not d['dunia'] and not d['cerita']: print(open(p, encoding='utf-8').read())
-        if M: [print('  BAIKI: '+q) for q in M]; return _kotak('LANGKAH 4 dari 9. Karang ide BARU di lembar itu. Ini satu satunya bagian yang harus dari kepalamu sendiri.', 'Buka %s, isi yang kosong, simpan. Tidak punya editor? Tulis per baris lewat perintah, boleh beberapa sekaligus:' % p, 'python buat.py ide %s "cerita: ..." "dunia 1: ..." "buka: ..."' % n, 'Daftar kata untuk dunia: python buat.py benda', 'Buntu? Minta bahan lain: python buat.py ide %s baru' % n, 'Sesudah itu periksa:', 'python buat.py ide %s periksa' % n)
+        if not d['dunia'] and not d['calon']: print(open(p, encoding='utf-8').read())
+        if M: [print('  BAIKI: '+q) for q in M]; return _kotak('LANGKAH 4 dari 9. Karang ide BARU di lembar itu. Ini satu satunya bagian yang harus dari kepalamu sendiri.', 'Buka %s, isi yang kosong, simpan. Tidak punya editor? Tulis per baris lewat perintah, boleh beberapa sekaligus:' % p, 'python buat.py ide %s "calon 1: ..." "tokoh: ..." "kenal: ..."' % n, 'Daftar kata: python buat.py benda   tokoh: python buat.py benda tokoh   cara main: python buat.py mainan', 'Lihat tokohmu sebelum dipakai: python buat.py lihat "tokoh: ..." %s' % n, 'Buntu? Minta bahan lain: python buat.py ide %s baru' % n, 'Sesudah itu periksa:', 'python buat.py ide %s periksa' % n)
         return _kotak('LANGKAH 5 dari 9. Idenya lulus. Buat naskah dan gambarnya sekaligus, 5 sampai 15 menit. Jalankan:', 'python buat.py otomatis '+n, 'Perintahnya terputus? Jalankan lagi perintah yang sama, ia melanjutkan.')
     K = kerja_dari(naskah); d = _baca(os.path.join(K, 'jalan.json'), {})
     if not cek(): return _kotak('LANGKAH 5 dari 9. Baiki yang bertanda BAIKI di atas, lalu jalankan lagi:', *(['python buat.py lanjut '+naskah, 'Tidak bisa memperbaikinya? Kembali ke versi terakhir yang lulus:', 'python buat.py pulih '+naskah] if os.path.exists(naskah+'.lulus') else ['python buat.py lanjut '+naskah]))
@@ -139,8 +139,8 @@ def tokoh(pgn, fen=None):
     for n, a, H, m in O[:5]: print('\n--asal %s   %s %s, langkah kunci %s, nilai %.1f' % (a, NM[H['buah']], H['sisi'], L[H['kunci']], n)); [print('     '+f) for _, f in m]
     print('\nPakai yang paling atas kecuali ceritamu butuh yang lain.')
 def peringkat(pgn, fen=None):
-    from . import rancang as R, motif as M; import chess
-    L, _ = R.langkah_dari(pgn, fen); b = chess.Board(fen) if fen else chess.Board(); O = []; berat = dict(mat_sesak=5, promosi_aneh=6, korban=5, garpu=3, terikat=2, raja_berjalan=4, promosi=4, skak_bertubi=2, beruntun=2, menunggu=2, mat=4, pengembara=1.5, langkah_diam=.5, menyusup=1)
+    from . import rancang as R, motif as M; from .catur import papan_dari; import chess
+    L, _ = R.langkah_dari(pgn, fen); b = papan_dari(fen); O = []; berat = dict(mat_sesak=5, promosi_aneh=6, korban=5, garpu=3, terikat=2, raja_berjalan=4, promosi=4, skak_bertubi=2, beruntun=2, menunggu=2, mat=4, pengembara=1.5, langkah_diam=.5, menyusup=1)
     for q in b.piece_map():
         try: H = R.kisah(L, chess.square_name(q), None, fen); m = M.baca(L, H, fen)
         except ValueError: continue

@@ -119,7 +119,7 @@ def bola_kaca(c, s):
 @pilihan('ikut', 'tempat', 'cahaya', 'benda')
 def kurungan(c, s):
     """Raja musuh di papan sungguhan, tiang cahaya jatuh menutup petak larinya satu per satu di tiap ketukan. Petaknya dihitung dari posisi sebenarnya. Untuk mat dan penutup serangan."""
-    _D._alas(c, s); P = _papan(c); G = c.film.permainan; B0 = chess.Board(G['fen']) if G['fen'] else chess.Board(); g = -1 if G['balik'] else 1; lawan = c.T.sisi == 'hitam'   # warna raja musuh
+    _D._alas(c, s); P = _papan(c); G = c.film.permainan; B0 = papan_dari(G['fen']); g = -1 if G['balik'] else 1; lawan = c.T.sisi == 'hitam'   # warna raja musuh
     for x, d in zip(G['langkah'], G['detik']):
         if d <= c.z-.2: B0.push_san(x)
     kr = B0.king(lawan); X = np.array(titik(kr)[:2])*g; tutup = [q for q in chess.SquareSet(chess.BB_KING_ATTACKS[kr]) if B0.attackers(not lawan, q) or (B0.piece_at(q) and B0.piece_at(q).color == lawan)]; serang = [q for q in tutup if B0.attackers(not lawan, q)]; pusat = [q for q in serang if B0.piece_at(q) is None]; pusat = pusat if len(pusat) >= 3 or not B0.is_check() else tutup; K = _ketuk(c); T0 = c.pukul if c.pukul is not None else (K[0] if K else c.a); K = [q for q in K if q >= T0-.02] or [T0]; w_ = c.T.warna if c.T.warna.lower() not in ('#000000', '#ffffff') else '#ff2a1a'; mt = pijar('tiang', w_, 9.).m; O_ = []
@@ -317,13 +317,13 @@ def _tempat(c, s, te, ca, rs, m, luas=1.6, inti=True, kabut=1.):
         debu(220, ((-2, -3, .1), (2, 9, 5)), hx(rg(ut)), 7., (.003, .007))
     return dict(f=dasar['f'], ut=ut, bl=bl, kb=kb, at=at, bw=bw, rg=rg, hx=hx)
 @adegan(.5)
-@pilihan('tempat', 'cahaya', 'benda', 'aksi', 'kamera')
+@pilihan('tempat', 'cahaya', 'benda', 'aksi', 'kamera', 'lawan')
 def dunia(c, s):
-    """PERAKIT. Dunia baru dari lima kata: tempat, cahaya, benda, aksi, kamera. Ribuan gabungan, jadi tiap video punya tempat yang belum pernah ada. python buat.py dunia mencetak semua katanya."""
+    """PERAKIT. Dunia baru dari lima kata: tempat, cahaya, benda, aksi, kamera. Ribuan gabungan, jadi tiap video punya tempat yang belum pernah ada. python buat.py dunia mencetak semua katanya. lawan: besar (menjulang di belakang tokoh), hadap (berhadapan), kalah (terguling kecil di sampingnya)."""
     o = c.o; te, ak, ka = (_cek(n, o.get(n, d), D_) for n, d, D_ in (('tempat', 'gurun', TEMPAT), ('aksi', 'lompat', AKSI), ('kamera', 'dorong', KAMERA))); ca = o.get('cahaya', 'senja'); be = o.get('benda', 'patung'); T = c.T; m = c.m; rs = np.random.RandomState(_tetap((te, ca, be, T.buah))); at, bw, ut, bl = _cahaya(ca); rg = lambda h: np.array([int(h[i:i+2], 16) for i in (1, 3, 5)])/255; hx = lambda v: '#%02x%02x%02x' % tuple(int(255*max(0, min(1, q))) for q in v); kb = hx(rg(bw)*.62+rg(at)*.38); T0 = c.pukul if c.pukul is not None else c.a+.45*(c.z-c.a); _t = _tempat(c, s, te, ca, rs, m); dasar = _t
     f = dasar['f']; Zt = lambda x, y: float(f(np.array(float(x)), np.array(float(y)))); lebar = 1.75 if te == 'perpustakaan' else 4.4 if te == 'ruang' else 5.; j = T.lawan if T.lawan != 'p' else 'k'
     if be not in BENDA:
-        from .cipta import sebar; sebar(be, getattr(c.film, 'bentuk', {}), ut, bl, f, rs, m, T0, c.a, c.z, [q for q in c.K], lebar)
+        from .cipta import sebar; SB = sebar(be, getattr(c.film, 'bentuk', {}), ut, bl, f, rs, m, T0, c.a, c.z, [q for q in c.K], lebar)
         g_ = 1.6 if te in ('hutan', 'gua', 'angkasa', 'ruang') else .8; lampu('AREA', (-3.4*m, .2, 5.6), 620*g_, ut, 3., (.3*m, 5., .7)); lampu('AREA', (4.2*m, 9.5, 5.), 900*g_, bl, 3., (0, 4., .8))   # benda buatan harus terbaca, bukan cuma siluet
     elif be == 'patung':
         x, y, sk = (.85*m, 7.2, 3.3) if te != 'perpustakaan' else (.5*m, 8.5, 2.6); g = kosong((x, y, Zt(x, y)-.8), (rs.uniform(-9, -3), 10*m, 0)); T.badan(j, T.musuh, g); g.scale = (sk,)*3; lampu('SPOT', (x-3*m, y-5, 1.), 1500, ut, .4, (x, y, 3.2), 50); lampu('AREA', (x+3*m, y+3, 5), 900, bl, 2., (x, y, 3.))
@@ -350,8 +350,20 @@ def dunia(c, s):
         B._HIDUP.append(putar_)
     p = T.buat((0, 0, 0), 0, (.9*m, .15, .22), (.7*m, -.8), 1.5); lampu('AREA', (-2.3*m, -2.5, 2.3), 130, ut, .9, (0, 0, .65)); lampu('AREA', (2.3*m, 1.7, 2.3), 280, bl, 1.1, (0, 0, .7)); lampu('SPOT', (.4*m, 2.8, 3.6), 340, ut, .3, (0, 0, .7), 40); kl = lampu('POINT', (0, -.5, .5), 0, ut, .3); sr = []
     if ak in ('hantam', 'goyah'): ms = Bahan('serpihtanah', kb, .9).m; mb_ = putaran([(0, -1), (.8, -.4), (.9, .4), (0, 1)], ms, 6); sr = [(taruh(mb_, sk=rs.uniform(.015, .06), nama='serbuk'), rs.uniform(0, TAU), rs.uniform(.8, 2.9), rs.uniform(1., 4.)) for _ in range(110)]
-    k = _lensa(44, 4.2)
+    k = _lensa(44, 4.2); lw = o.get('lawan')
+    if lw:
+        _cek('lawan', lw, dict(besar='', hadap='', kalah='')); lx, ly, lh, lr = dict(besar=(.62*m, 3.5, 2.75, 8*m), hadap=(.62*m, .30, 1.22, 26*m), kalah=(.66*m, -.10, .62, 20*m))[lw]; mu = T.musuhnya((lx, ly, Zt(lx, ly)), -lr, tinggi=lh)
+        if lw == 'kalah': mu.rotation_euler.y = math.radians(78*m); mu.location.z += .20
+        for q in (SB if be not in BENDA else []):   # tempat berdiri lawan dikosongkan
+            if math.hypot(q.location.x-lx, q.location.y-ly) < .35*lh+.55*q.scale.x or lw == 'besar' and abs(q.location.x-lx) < 1.1 and q.location.y < ly+.3 and q.location.y > .4: q.hide_render = True
+        lampu('SPOT', (lx-1.6*m, ly-3.4, 1.2+.6*lh), 260*max(1., lh*lh*.42), ut, .5, (lx, ly, .5*lh), 48); mz0 = mu.location.z; mr0 = tuple(mu.rotation_euler)
     def gerak(t):
+        if lw == 'besar': mu.location.z = mz0+.06*math.sin(t*1.7); mu.rotation_euler = (mr0[0]+.10+.05*c.u(t), mr0[1], mr0[2])   # menunduk ke tokohnya
+        elif lw == 'hadap': mu.location.z = mz0+c.lompat(t+.24, .07)
+        O = gerak_(t)
+        if lw: p.location.x -= .50*m   # berdua dalam satu gambar
+        return O+([mu] if lw else [])
+    def gerak_(t):
         u = c.u(t); w = t-T0; x = y = h = 0.; r = [0, 0, 0]; L = max(.1, c.z-c.a)
         if ak == 'lompat': h = c.lompat(t, .26)
         elif ak == 'maju': y = -.7+1.4*halus(u)+0; r[0] = -.10*math.sin(math.pi*u); h = .02
@@ -371,9 +383,10 @@ def dunia(c, s):
         elif ka == 'mundur': K, S, mi = (m*(.3+.3*u), -2.8-3.6*halus(u), .75+.7*u), (0, .4+2.*halus(u), 1.0+.55*halus(u)), m*(5-9*u)
         elif ka == 'sumur': q = halus(u); K, S, mi = (m*(.55-.2*u), -2.0-.7*q, .16+.10*u), (0, .35, 1.55-.25*q), m*(12-22*u)
         elif ka == 'jungkir': q = halus(min(1, u*1.7)); K, S, mi = (m*(.4-.5*u), -5.2+.5*u, 1.2-.4*q), (0, 1.4, 1.35), m*(180*(1-q)-5*u)
-        elif ka == 'susul': q = halus(u); K, S, mi = (m*(1.55+.5*math.sin(q*math.pi)), -4.6+7.2*q, .85+.5*q), (0, .1+.5*(1-q), .95), m*(8-14*u)
+        elif ka == 'susul': q = halus(u); K, S, mi = (m*(1.55+.5*math.sin(q*math.pi)), -4.6+(7.2 if not T.wujud else 2.9)*q, .85+.5*q), (0, .1+.5*(1-q), .95), m*(8-14*u)
         elif ka == 'tegak': q = halus(u); K, S, mi = (m*(.5-.4*u), -1.9-1.6*q, 6.6-3.0*q), (0, .5+.4*q, .35), m*(-38+44*u)
         elif ka == 'intip': K, S, mi = (m*(2.9-2.5*keluar(u*1.3, 2)), -4.3+.3*u, .55+.25*u), (m*.15*(1-u), .8, 1.25), m*(-4+7*u)
         else: K, S, mi = (m*(2.4-4.*u), -5.2, .6+.2*u), (m*(.45-.9*u), 1.2, 1.3), m*(4-8*u)
+        if ak == 'seberang': K, S = (K[0]+.62*x, *K[1:]), (S[0]+.62*x, *S[1:])   # kamera ikut menyeberang, tokohnya tidak keluar layar
         k.location = (K[0], K[1], max(K[2]+z0+g, Zt(K[0], K[1])+.25)); hadap(k, (S[0], S[1], S[2]+z0), mi); k.data.dof.focus_distance = (Vector(k.location)-Vector((x, y, .6+h))).length; return O+[q for q in ()]
     return gerak

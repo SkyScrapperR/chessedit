@@ -2,6 +2,7 @@
 
 Yang diputuskan mesin: panjang tiap adegan dalam hitungan ketukan, hantaman paling keras untuk adegan pecah, urutan dunia,
 petak yang diserang, dan detik tiap langkah. Yang diputuskan pembuatnya: partai, tokoh, ciri, warna, dan KATA."""
+from .catur import papan_dari
 import os, re, json, random
 import numpy as np, chess, chess.pgn, io
 from . import motif as MO
@@ -33,7 +34,7 @@ SAPU = dict(barisan='kiri', maju='kanan', ladang='kanan', katedral='atas', papan
 
 def langkah_dari(pgn, fen=None):
     """(daftar SAN, {nomor: tanda}). Menerima PGN penuh atau deretan langkah, dengan atau tanpa !! ?? di belakangnya."""
-    t = re.sub(r'\{[^}]*\}|\[[^\]]*\]|\$\d+', ' ', pgn); b = chess.Board(fen) if fen else chess.Board(); L, T = [], {}
+    t = re.sub(r'\{[^}]*\}|\[[^\]]*\]|\$\d+', ' ', pgn); b = papan_dari(fen); L, T = [], {}
     if '(' in t: raise ValueError('Buang dulu variasi dalam kurung dari partainya')
     for q in re.sub(r'\d+\.+', ' ', t).split():
         if q in ('1-0', '0-1', '1/2-1/2', '*'): break
@@ -47,7 +48,7 @@ def langkah_dari(pgn, fen=None):
     return L, T
 def kisah(L, asal, kunci=None, fen=None):
     """Ikuti satu buah dari petak asal: jenisnya, langkahnya, korbannya, promosinya, dan langkah kuncinya."""
-    b = chess.Board(fen) if fen else chess.Board(); p = chess.parse_square(asal); q = b.piece_at(p)
+    b = papan_dari(fen); p = chess.parse_square(asal); q = b.piece_at(p)
     if q is None: raise ValueError('Petak %s kosong di posisi awal' % asal)
     r = dict(asal=asal, buah=q.symbol().lower(), sisi='putih' if q.color else 'hitam', gerak=[], makan=[], jadi=None, gugur=None, skak=False, warna=q.color); P = []
     for i, s in enumerate(L):
@@ -65,12 +66,12 @@ def kisah(L, asal, kunci=None, fen=None):
         if not c: raise ValueError('%s bukan langkah tokohmu. Langkah tokohmu: %s' % (kunci, ', '.join(L[i] for i in r['gerak'])))
         k = c[0]
     else: k = r['gerak'][-1]
-    b = chess.Board(fen) if fen else chess.Board()
+    b = papan_dari(fen)
     for s in L[:k+1]: b.push_san(s)
     # sesudah tokohnya gugur: langkah mat atau skak penutup oleh buah lain, dan dari petak mana buah itu berangkat di awal
     r['penutup'] = None; z = len(L)-1
     if r['gugur'] is not None and z > k and L[z][-1] in '+#':
-        c = chess.Board(fen) if fen else chess.Board(); A = {q: q for q in c.piece_map()}
+        c = papan_dari(fen); A = {q: q for q in c.piece_map()}
         for s in L:
             m = c.parse_san(s)
             if c.is_en_passant(m): A.pop(chess.square(chess.square_file(m.to_square), chess.square_rank(m.from_square)), None)
@@ -210,9 +211,12 @@ def tanda_tangan(n, o):
     return tuple(o.get(k) for k in DUNIA) if n == 'dunia' else n
 def tulis(r, judul, lagu, bpm, bahasa='en', balik=None):
     t, H = r['tokoh'], r['kisah']; a = lambda o: ''.join(', %s=%r' % q for q in o.items()); balik = (t['sisi'] == 'hitam') if balik is None else balik; bagi = lambda L, n: ',\n    '.join(', '.join(map(str, L[i:i+n])) for i in range(0, len(L), n))
-    b = ['"""%s. Susunan awal dari "buat.py rancang". Ubah kata, urutan, dan adegannya sampai ceritanya jadi milik video ini."""' % (judul+(' '+r['cerita'].replace('"', '').rstrip('.') if r.get('cerita') else '')), 'from mesin import *', 'from mesin import adegan as D', '', 'film = Film(%r, %s, lagu=%r, bahasa=%r, musik=dict(bpm=%.1f, ledakan=(%s,))%s)' % (judul, r['lama'], lagu, bahasa, bpm, r['puncak'], ', putaran=True' if r.get('putaran') else ''), 'film.tokoh = D.Tokoh(%r, %r, ciri=%r, warna=%r, lawan=%r, jadi=%r)' % (t['buah'], t['sisi'], t['ciri'], t['warna'], t['lawan'], t['jadi']),
+    b = ['"""%s. Susunan awal dari "buat.py rancang". Ubah kata, urutan, dan adegannya sampai ceritanya jadi milik video ini."""' % (judul+(' '+r['cerita'].replace('"', '').rstrip('.') if r.get('cerita') else '')), 'from mesin import *', 'from mesin import adegan as D', '', 'film = Film(%r, %s, lagu=%r, bahasa=%r, musik=dict(bpm=%.1f, ledakan=(%s,))%s)' % (judul, r['lama'], lagu, bahasa, bpm, r['puncak'], ', putaran=True' if r.get('putaran') else ''), 'film.tokoh = D.Tokoh(%r, %r%s, warna=%r, lawan=%r, jadi=%r%s)' % (t['buah'], t['sisi'], '' if t.get('wujud') else ', ciri=%r' % t['ciri'], t['warna'], t['lawan'], t['jadi'], ''.join(',\n    %s=%r' % (q, t[q]) for q in ('nama', 'wujud', 'wujud_lawan', 'pasukan') if t.get(q))),
         *(['film.rupa = %r' % r['rupa']] if r.get('rupa') else []), *(['film.bentuk = %r' % r['bentuk']] if r.get('bentuk') else []),
-         'film.main(%r, asal=%r%s, balik=%s%s, detik=[\n    %s])' % (' '.join(r['langkah']), r['asal'], ', fen=%r' % r['fen'] if r['fen'] else '', balik, ', tanda=%r' % r['tanda'] if r['tanda'] else '', bagi(r['detik'], 14)), '', '# Hentakan terbesar lagu di detik %s. Langkah kunci: %s.' % (r['puncak'], r['langkah'][H['kunci']])]
+         'film.main(%r, asal=%r%s, balik=%s%s%s, detik=[\n    %s])' % (' '.join(r['langkah']), r['asal'], ', fen=%r' % r['fen'] if r['fen'] else '', balik, ', tanda=%r' % r['tanda'] if r['tanda'] else '', ''.join(',\n    %s=%r' % q for q in r.get('main', {}).items()), bagi(r['detik'], 14)), '', '# Hentakan terbesar lagu di detik %s. Langkah kunci: %s.' % (r['puncak'], r['langkah'][H['kunci']])]
     b[-1] += '\n'+'\n'.join('# Yang istimewa: %s.' % f for _, f in H.get('motif', []))
+    q = r.get('babak1')
+    if q: b.append('# Jalan yang salah, cuma tampil di adegan babak=1. %s.\nfilm.main(%r, asal=%r%s, balik=%s, babak=1, detik=[\n    %s])' % (r['salah'][2], ' '.join(q['langkah']), q['asal'], ', fen=%r' % q['fen'] if q['fen'] else '', balik, bagi(q['detik'], 14)))
+    b.append('# Cara main: %s.' % r['cara']) if r.get('cara') else 0
     for n, x, z, o in r['adegan']: b.append('D.%s(film, %.2f, %.2f%s)' % (n, x, z, a(o)))
     return '\n'.join(b)+'\n'

@@ -117,10 +117,15 @@ def _gabung(L):
     for v, f, *b in L: V.append(np.asarray(v, float)); F += [tuple(q+n for q in s) for s in f]; M += [b[0] if b else 0]*len(f); n += len(v)
     return np.concatenate(V), F, M
 def _sendiri(teks):
-    """Benda dari baris bentuk, diskala supaya tingginya 1."""
-    L = []
-    for j, P in KO.bentuk(teks): L += [_lt(P, 24)] if j == 'putar' else [_kt(*p) for p in P] if j == 'kotak' else [_pp(P[1:], P[0][0])]
-    v, f, _ = _gabung(L); v = v-[(v[:, 0].min()+v[:, 0].max())/2, (v[:, 1].min()+v[:, 1].max())/2, v[:, 2].min()]; return v/max(1e-6, np.ptp(v, axis=0).max()), f, [0]*len(f)
+    """Benda dari baris bentuk, diskala supaya sisi terpanjangnya 1. Bagian berwarna sendiri memakai nomor bahan 1 dan seterusnya."""
+    L = []; Wr = []
+    for j, P, w, kb in KO.bentuk(teks):
+        Q = [_lt(P, 24)] if j == 'putar' else [_kt(*p) for p in P] if j == 'kotak' else [_pp(P[1:], P[0][0], 12)] if j == 'pipa' else [_lt([(p[3], 0), (p[3]*.5, p[4]*.5), (0, p[4])], 24, *p[:3]) for p in P] if j == 'kerucut' else [_bl(1., n=22, sk=(p[3],)*3 if len(p) == 4 else tuple(q/2 for q in p[3:])) for p in P]
+        if j == 'bola': Q = [(np.asarray(v)+np.array(p[:3]), f) for (v, f), p in zip(Q, P)]
+        if kb: Q += [(np.asarray(v)*np.array([-1, 1, 1]), [tuple(q[::-1]) for q in f]) for v, f in Q]
+        if w and w not in Wr: Wr.append(w)
+        L += [(v, f, 1+Wr.index(w) if w else 0) for v, f in Q]
+    v, f, M = _gabung(L); v = v-[(v[:, 0].min()+v[:, 0].max())/2, (v[:, 1].min()+v[:, 1].max())/2, v[:, 2].min()]; return v/max(1e-6, np.ptp(v, axis=0).max()), f, M, Wr
 # ---------- bahan ----------
 def bahan_cipta(nama, warna, ut):
     """Bahan dari kosakata, dengan warna sendiri kalau diminta."""
@@ -131,6 +136,8 @@ def bahan_cipta(nama, warna, ut):
         if nama == 'kaca': b = Bahan(k, q('#dff1ff'), .05, 0., Transmission_Weight=.86, IOR=1.3, Emission_Color=q(ut), Emission_Strength=.16); return b
         if nama == 'es': b = Bahan(k, q('#bfe6ff'), .14, 0., Transmission_Weight=.45, Subsurface_Weight=.3, IOR=1.31, Emission_Color=q('#8fd0ff'), Emission_Strength=.12); b.tonjol(b.derau(5, 8, .6), .25, .03); return b
         if nama == 'lilinan': return Bahan(k, q('#f0d9b0'), .5, 0., Subsurface_Weight=.6, Emission_Color=q(ut), Emission_Strength=.45)
+        if nama == 'karet': return Bahan(k, q('#e0483a'), .28, 0., Coat_Weight=.7, Coat_Roughness=.08, Subsurface_Weight=.12)
+        if nama == 'beludru': b = Bahan(k, q('#b08a5a'), .9, 0., Sheen_Weight=.9, Sheen_Roughness=.35, Subsurface_Weight=.15); b.tonjol(b.derau(42, 7, .75), .5, .02); return b
         M = dict(marmer=('#e6dccb', '#9d8f78', .22, 0.), gelap=('#0e0e12', '#2c313c', .16, 0.), emas=('#d79a3c', '#7a4a14', .24, 1.), perak=('#c8cdd6', '#6d7480', .2, 1.), besi=('#2a2a2e', '#121214', .45, .9), karat=('#7a3a1a', '#2c1a12', .85, .2), kayu=('#5a3118', '#24110a', .5, 0.), kertas=('#ece2cc', '#cdbf9f', .9, 0.), kain=('#8a2030', '#4a1018', .92, 0.), cadas=('#6b645b', '#2b2725', .85, 0.), porselen=('#f4f2ee', '#dfe6ee', .08, 0.), perunggu=('#8a5a34', '#2f7f72', .38, .85))
         a, g, r, l = M[nama]
         if w: a = w; v = np.array(hexa(w))[:3]; g = '#%02x%02x%02x' % tuple(int(int(w[i:i+2], 16)*.45) for i in (1, 3, 5))
@@ -148,7 +155,11 @@ def benda_cipta(d, bentuk, ut):
     if n in _BUAH: j = bidak(_BUAH[n], 'putih').copy(); t = max(v.co.z for v in j.vertices); j.transform(Matrix.Scale(1/t, 4)); j.materials.clear(); j.materials.append(bahan(bh)); j.name = 'cipta'; return j
     if n == 'mahkota' and n not in BUAT:
         v, f, M = _gabung([_lt([(.40, 0), (.44, .02), (.44, .14), (.40, .16)], 36)]+[_bd([(x, z) for x, z in ((-.09, 0), (.09, 0), (.0, .42))], .03) for _ in ()]+[_pp([(.42*math.cos(a), .42*math.sin(a), .14), (.50*math.cos(a), .50*math.sin(a), .62)], [.085, .012], 6) for a in np.arange(9)/9*TAU]+[_bl(.045, .50*math.cos(a), .50*math.sin(a), .64, 8) for a in np.arange(9)/9*TAU])
-    else: v, f, M = _sendiri(bentuk[n]) if n in bentuk else _gabung(BUAT[n]())
+    elif n in bentuk:
+        v, f, M, Wr = _sendiri(bentuk[n]); me = jala('cipta', v, f, bh, True, None, 38); [me.materials.append(bahan(bahan_cipta(d.get('bahan') or 'karet', w, ut))) for w in Wr]
+        if Wr and len(me.polygons) == len(M): me.polygons.foreach_set('material_index', M); me.update()
+        return me
+    else: v, f, M = _gabung(BUAT[n]())
     me = jala('cipta', v, f, bh, True, None, 38)
     if any(M) and len(me.polygons) == len(M): me.materials.append(bahan(bahan_cipta(*DUA.get(n, ('gelap', None)), ut))); me.polygons.foreach_set('material_index', M); me.update()
     return me

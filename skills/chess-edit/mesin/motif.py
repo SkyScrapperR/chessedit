@@ -1,6 +1,7 @@
 """motif: membaca APA YANG ISTIMEWA dari satu partai, lalu menerjemahkannya jadi adegan yang cuma cocok untuk partai itu.
 
 Semua dihitung dari papan, tidak ada yang ditebak. Jalan tanpa Blender."""
+from .catur import papan_dari
 import chess
 HARGA = dict(p=1, n=3, b=3, r=5, q=9, k=99); HURUF = dict(p='pion', n='kuda', b='gajah', r='benteng', q='ratu', k='raja')
 # kunci: (adegan yang menerjemahkannya, dunia (tempat, cahaya, benda, aksi, kamera), kata (kecil en, besar en, kecil id, besar id))
@@ -22,7 +23,7 @@ MOTIF = dict(
     bertahan=(['kota', 'bayangan'], ('bawah_laut', 'malam', 'patung', 'terbang', 'naik'), [('still', 'STANDING', 'masih', 'BERDIRI'), ('last one', 'LEFT', 'yang', 'TERSISA')]))
 def baca(L, H, fen=None):
     """[(kunci motif, kalimat fakta)] dari yang paling jarang terjadi. L daftar SAN, H hasil rancang.kisah."""
-    b = chess.Board(fen) if fen else chess.Board(); R = []; w = H['warna']; k = H['kunci']; P = chess.parse_square(H['asal']); no = lambda i: '%d%s %s' % (i//2+1, '.' if i % 2 == 0 else '...', L[i]); ikat = skak = makan = 0; Lm = []; nama = HURUF[H['buah']]
+    b = papan_dari(fen); R = []; w = H['warna']; k = H['kunci']; P = chess.parse_square(H['asal']); no = lambda i: '%d%s %s' % (i//2+1, '.' if i % 2 == 0 else '...', L[i]); ikat = skak = makan = 0; Lm = []; nama = HURUF[H['buah']]
     for i, s in enumerate(L):
         m = b.parse_san(s); hero = i in H['gerak']
         if H['gugur'] is None or i <= H['gugur']:
@@ -46,7 +47,7 @@ def baca(L, H, fen=None):
     if len(H['gerak']) >= 5: R.append(('pengembara', '%s bergerak %d kali' % (nama.capitalize(), len(H['gerak']))))
     if milik: R.append(('mat', '%s skakmat' % no(len(L)-1)))
     if '+' not in L[k] and '#' not in L[k] and 'x' not in L[k]: R.append(('langkah_diam', '%s tidak memakan dan tidak memberi skak' % no(k)))
-    c = chess.Board(fen) if fen else chess.Board()
+    c = papan_dari(fen)
     for s in L[:k+1]: m = c.parse_san(s); c.push(m)
     if H['buah'] != 'p' and (chess.square_rank(m.to_square) if w else 7-chess.square_rank(m.to_square)) >= 5: R.append(('menyusup', '%s mendarat di %s, jauh di wilayah lawan' % (nama.capitalize(), chess.square_name(m.to_square))))
     if not R: R.append(('bertahan', '%s tetap di papan sampai akhir' % nama.capitalize()))
