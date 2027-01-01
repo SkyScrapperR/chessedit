@@ -150,7 +150,7 @@ def pipa(P, r, bh, nama='pipa', putus=False, res=3):
     for q, p in zip(s.points, P): q.co = (*p, 1)
     s.use_cyclic_u = putus; c.materials.append(bahan(bh) if isinstance(bh, str) else bh); return c
 def tulis(teks, bh, tinggi=.5, tebal=.04, font='PlayfairDisplaySC-Bold', lengkung=0., tumpul=.008):
-    c = bpy.data.curves.new('teks_'+teks, 'FONT'); c.body = teks; c.font = bpy.data.fonts.load(os.path.join(FONT, font+'.ttf'), check_existing=True); c.size = tinggi; c.align_x = 'CENTER'; c.extrude = tebal; c.bevel_depth = tumpul; c.bevel_resolution = 2; c.materials.append(bahan(bh) if isinstance(bh, str) else bh)
+    c = bpy.data.curves.new('teks_'+teks, 'FONT'); c.body = teks; c.size = tinggi; (setattr(c, 'font', bpy.data.fonts.load(os.path.join(FONT, font+'.ttf'), check_existing=True)) if font else setattr(c, 'offset', .012*tinggi)); c.align_x = 'CENTER'; c.extrude = tebal; c.bevel_depth = min(tumpul, .02*tinggi); c.offset = -.9*c.bevel_depth if font else c.offset; c.bevel_resolution = 2; c.materials.append(bahan(bh) if isinstance(bh, str) else bh)
     if lengkung:
         L = 1/abs(lengkung); k = bpy.data.curves.new('lk', 'CURVE'); k.dimensions = '3D'; s = k.splines.new('POLY'); a = np.linspace(-1.2, 1.2, 60); s.points.add(59)
         for q, w in zip(s.points, a): q.co = (L*math.sin(w), L*(math.cos(w)-1)*(1 if lengkung > 0 else -1), 0, 1)
@@ -162,7 +162,7 @@ def lampu(tipe, lok, kuat, warna='#ffffff', ukur=.1, arah=None, sudut=45, **k):
     elif tipe == 'SUN': d.angle = ukur
     else: d.shadow_soft_size = ukur
     if tipe == 'SPOT': d.spot_size = math.radians(sudut); d.spot_blend = .6
-    o = taruh(d, lok)
+    o = taruh(d, lok); o.visible_camera = False
     if arah is not None: hadap(o, arah)
     return o
 def hadap(o, ke, miring=0.):

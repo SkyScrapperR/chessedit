@@ -152,3 +152,52 @@ def ambil(r, folder, sa=False, nc=False, api=None, batas=60_000_000):
     except RuntimeError: os.remove(t); raise ValueError('Yang terunduh bukan suara')
     e = (r.get('filetype') or 'mp3').lower(); p = os.path.join(folder, s+'.'+(e if e in ('mp3', 'ogg', 'oga', 'flac', 'wav', 'opus', 'm4a') else 'mp3')); os.replace(t, p)
     k = '%s\n\nJudul    : %s\nPembuat  : %s\nLisensi  : %s %s (%s)\nHalaman  : %s\nPerubahan: dipotong dan dipudarkan di ujungnya untuk video catur\n' % (r.get('attribution') or '"%s" by %s' % (r['title'], r['creator']), r['title'], r['creator'], r['license'].upper(), r.get('license_version') or '', r.get('license_url'), r.get('foreign_landing_url')); open(os.path.splitext(p)[0]+'.kredit.txt', 'w', encoding='utf-8').write(k); return p, k, len(x)/S.SR
+
+# ---------- memanjangkan potongan dan membuatnya berputar ----------
+def panjangkan(berkas, target, keluar, dalam=.72):
+    """Menyusun ulang birama lagu yang sama sampai sekitar target detik, tanpa meregangkan tempo. Sambungannya dipilih di birama yang
+    bunyinya paling mirip, dan birama terakhir dipilih supaya masuk lagi ke birama pertama tanpa terasa. Mengembalikan (peta, laporan)."""
+    x2 = S.baca(berkas, stereo=True) if 'stereo' in S.baca.__code__.co_varnames else S.baca(berkas, 0., None, True); x = x2.mean(1); n = len(x)/S.SR; n_ = os.path.splitext(berkas)[0]+'.peta.json'; p = json.load(open(n_)) if os.path.exists(n_) else S.dengar(x)
+    k = np.array(p['ketukan']); per = float(np.median(np.diff(k))); i0 = int(np.argmin(np.abs(k-p['birama'][0]))) % 4; B = [i for i in range(i0, len(k), 4) if k[i]+4*per <= n+.06]; m = len(B)
+    if m < 6: raise ValueError('Lagunya terlalu pendek untuk disambung. Butuh paling sedikit 6 birama')
+    kr, bs, rm, nd = ciri(x, k); J = range(len(k)); F = np.array([np.r_[np.concatenate([nd[min(b+q, len(k)-1)] for q in range(4)])*1.4, [(kr[min(b+q, len(k)-1)])/7 for q in range(4)], [(bs[min(b+q, len(k)-1)])/11 for q in range(4)], [rm[min(b+q, len(k)-1)]/(rm.std()+1e-9)*.35 for q in range(4)]] for b in B]); d = lambda a, b: float(np.linalg.norm(F[a]-F[b]))
+    def sambung(a, b):   # dari akhir birama a melompat ke awal birama b
+        r = [d(a+1, b)] if a+1 < m else []
+        if b > 0: r.append(d(a, b-1))
+        return min(r)*.6+max(r)*.4 if r else 6.
+    W = np.array([[sambung(a, b) for b in range(m)] for a in range(m)]); bl = 4*per; N = max(m//2, int(round(target/bl))); naik = [np.mean(kr[B[i]:B[i]+4])-np.mean(kr[max(0, B[i]-4):max(1, B[i])]) for i in range(m)]; puncak = int(np.argmax([v if i >= 3 else -9 for i, v in enumerate(naik)])); T = []
+    def nilai(sg):
+        u = [q for a, b in sg for q in range(a, b+1)]; L = len(u); c = 2.2*sum(W[a[1], b[0]] for a, b in zip(sg, sg[1:]))+1.6*W[u[-1], 0]+.35*abs(L-N)+(.5 if L % 2 else 0); w = [i/L for i, q in enumerate(u) if q == puncak]; return c+(0 if w and .45 <= w[-1] <= .82 else 2.2)+.5*max(0, len(w)-2), sg
+    for l in range(3, m):
+        if abs(l+1-N) <= 2: T.append(nilai([(0, l)]))
+    for e in range(3, m):
+        for s in range(0, m-3):
+            if s == e+1: continue
+            for l in range(max(s+3, m-7), m):
+                if abs(e+1+l-s+1-N) <= 3: T.append(nilai([(0, e), (s, l)]))
+    if N > 1.35*m or not T:
+        A = sorted((W[e, s], e, s) for e in range(3, m) for s in range(0, m-3) if s != e+1)[:60]
+        for _, e, s in A:
+            for _, e2, s2 in A:
+                if e2 < s+3: continue
+                for l in range(max(s2+3, m-6), m):
+                    if abs(e+1+e2-s+1+l-s2+1-N) <= 3: T.append(nilai([(0, e), (s, e2), (s2, l)]))
+    if not T: raise ValueError('Lagu %.0f detik ini tidak bisa disambung sampai %.0f detik. Pakai potongan yang lebih panjang' % (n, target))
+    c, sg = min(T, key=lambda q: q[0]); H = int(.018*S.SR); fl = int(.012*S.SR); O = []; K = []; Bi = []; t = 0.
+    awal = lambda i: serangan(x, float(k[B[i]])) if i < m else min(n, float(k[B[m-1]]+bl))
+    for a, b in sg:
+        ka = [float(k[min(q, len(k)-1)]) if q < len(k) else float(k[-1]+per*(q-len(k)+1)) for q in range(B[a], B[b]+5)]; x0, x1 = awal(a), awal(b+1) if b+1 < m else ka[-1]; q = x2[max(0, int(x0*S.SR)-fl-H):int(min(n, x1)*S.SR)-fl].copy(); dpn = min(int(x0*S.SR)-fl, H); O.append((q, dpn, x1-x0)); K += [t+v-ka[0] for v in ka[:-1]]; Bi += [t+v-ka[0] for v in ka[:-1:4]]; t += x1-x0
+    y = np.zeros((int(round(t*S.SR)), 2)); pos = 0.; r = np.linspace(0, 1, H)[:, None]
+    for q, dpn, L in O:   # 18 milidetik sebelum serangan dipakai untuk silang, yang pertama silang dengan ujung akhir
+        i = int(round(pos*S.SR)); g = np.ones((len(q), 1))
+        if dpn > 0: g[:dpn] = np.sin(r[-dpn:]*math.pi/2)
+        for j0, bag in ((i-dpn, slice(0, dpn)), (i, slice(dpn, None))):
+            w = (q*g)[bag]; idx = (np.arange(len(w))+j0) % len(y)
+            if bag.stop == dpn and dpn > 0: y[idx] = y[idx]*np.cos(r[-dpn:]*math.pi/2)+w
+            else: idx = idx[:int(round(L*S.SR))+2]; y[idx] = w[:len(idx)]
+        pos += L
+    q = O[0][0][:max(1, O[0][1])]; h = len(q); idx = np.arange(len(y)-h, len(y)); y[idx] = y[idx]*np.cos(r[-h:]*math.pi/2)**.5+0*q   # ujung akhir siap disambung ke awal
+    tp = keluar+'.wav'; S.tulis_wav(tp, y*min(1., .985/(np.abs(y).max()+1e-9))); r_ = subprocess.run([S.ffmpeg(), '-y', '-v', 'error', '-i', tp, '-map_metadata', '-1', '-c:a', 'libmp3lame', '-b:a', '320k', keluar], capture_output=True); os.remove(tp)
+    if r_.returncode: raise RuntimeError(r_.stderr.decode()[-300:])
+    P = S.dengar(y.mean(1)); P['ketukan'] = [round(v, 3) for v in K]; P['birama'] = [round(v, 3) for v in Bi]; P['bpm'] = p['bpm']; P['lama'] = round(t, 3); P['putar'] = True; json.dump(P, open(os.path.splitext(keluar)[0]+'.peta.json', 'w'))
+    acak = float(np.median(W)); return P, dict(lama=t, birama=sum(b-a+1 for a, b in sg), potongan=[(float(k[B[a]]), float(k[B[b]]+bl)) for a, b in sg], sambungan=[round(float(W[a[1], b[0]]), 2) for a, b in zip(sg, sg[1:])], putar=round(float(W[sg[-1][1], 0]), 2), acak=round(acak, 2), puncak=puncak)

@@ -2,11 +2,18 @@
 import inspect, hashlib, math, os
 letup_waktu = lambda t, a, d=.26: 0. if t < a else min(1., (t-a)/d)
 
+def jenis_bunyi(L, fen=None):
+    """[(jenis, buah)] tiap langkah untuk suara.bidak: langkah, makan, skak, mat, rokade, atau promosi."""
+    from .catur import papan_dari
+    b = papan_dari(fen); O = []
+    for s in L: m = b.parse_san(s); p = b.piece_at(m.from_square).symbol().lower(); x = b.is_capture(m); rk = b.is_castling(m); b.push(m); O.append(('mat' if b.is_checkmate() else 'skak' if b.is_check() else 'promosi' if m.promotion else 'makan' if x else 'rokade' if rk else 'langkah', p))
+    return O
+
 class Film:
-    def __init__(f, judul, lama, fps=24, lagu=None, lagu_mulai=0., musik=None, keras_lagu=.9, bahasa='en', rasio=(9, 16), denyut=1.):
+    def __init__(f, judul, lama, fps=24, lagu=None, lagu_mulai=0., musik=None, keras_lagu=.9, bahasa='en', rasio=(9, 16), denyut=1., putaran=False):
         """lagu: berkas dari pengguna. musik: dict untuk suara.musik(...) kalau tidak ada lagu. bahasa: bahasa kata di layar. denyut: kuat hentakan lensa otomatis di awal birama, 0 mematikan."""
         f.judul, f.lama, f.fps, f.lagu, f.lagu_mulai, f.musik, f.keras_lagu, f.bahasa, f.rasio = judul, lama, fps, lagu, lagu_mulai, musik, keras_lagu, bahasa, rasio
-        f.bd = []; f.kl = []; f.rd = []; f.bn = []; f.pt = []; f.kamus = {}; f.hb = []; f.gc = []; f.sp = []; f.denyut = denyut; f._bm = []; f._kt = None; f.tokoh = None; f.permainan = None
+        f.bd = []; f.kl = []; f.rd = []; f.bn = []; f.pt = []; f.kamus = {}; f.hb = []; f.gc = []; f.sp = []; f.denyut = denyut; f._bm = []; f._kt = None; f.permainan = None; f.putaran = putaran; f.rupa = {}
     def bidikan(f, dari, sampai):
         """@film.bidikan(0, 2)  def nama(s): bangun dunia; return gerak. gerak(t) mengatur benda di detik t dan mengembalikan daftar benda yang bergerak."""
         def d(fn): f.bd.append((dari, sampai, fn)); f.bd.sort(key=lambda q: q[0]); return fn
@@ -27,13 +34,16 @@ class Film:
         """Daftarkan partai supaya cek membuktikan semua langkahnya sah."""
         from .catur import Partai
         g = Partai(pgn=pgn, **k); f.pt.append(g); return g
-    def main(f, langkah, detik, asal, fen=None, tanda=None, balik=False):
-        """Partai yang tampil di adegan papan. langkah SAN dipisah spasi, detik kapan tiap langkah mendarat, asal petak tempat tokoh berdiri di awal."""
+    def main(f, langkah, detik, fen=None, tanda=None):
+        """Partai film ini. langkah SAN dipisah spasi, detik kapan tiap langkah mendarat, tanda={nomor mulai 0: '!!'} hanya yang ada sumbernya."""
         L = [q for q in langkah.replace('.', '. ').split() if not q.rstrip('.').isdigit()]; f.partai(None, fen=fen, langkah=' '.join(L))
         if len(L) != len(detik): raise ValueError('%d langkah tapi %d detik' % (len(L), len(detik)))
         if list(detik) != sorted(detik): raise ValueError('Detik langkah harus urut naik')
-        f.permainan = dict(langkah=L, detik=list(detik), asal=asal, fen=fen, tanda=dict(tanda or {}), balik=balik)
-        for t in detik: f.bunyi(t, 'ketuk', .5)
+        f.permainan = dict(langkah=L, detik=list(detik), fen=fen, tanda=dict(tanda or {}))
+        for t, (j, b) in zip(detik, jenis_bunyi(L, fen)): (f.bunyi(t, 'bidak', .7, jenis=j, buah=b) if t > 0 else None)   # tiap buah yang mendarat berbunyi
+    def mundurkan(f, a, z):
+        """Partainya diputar balik dari a sampai z: ketukan buahnya terdengar cepat dan pelan, makin rapat lalu melambat."""
+        n = min(14, len(f.permainan['langkah'])); [f.bunyi(round(a+(z-a)*(.08+.80*(i/n)**1.0), 3), 'bidak', .45, jenis='mundur', buah='pnbrq'[i*3 % 5]) for i in range(n)]
     def ketukan(f):
         """Detik semua ketukan film: dari peta lagu, atau dari bpm musik buatan."""
         if f._kt is None:
@@ -77,7 +87,7 @@ class Film:
         from . import suara as S
         x = f.lagu
         if x is None and f.musik is not None: x = S.musik(f.lama, **f.musik)
-        S.tulis_wav(berkas, S.campur(f.lama, x, f.bn, f.keras_lagu, f.lagu_mulai)); return berkas
+        f.dengaran = []; S.tulis_wav(berkas, S.campur(f.lama, x, f.bn, f.keras_lagu, f.lagu_mulai, f.dengaran)); return berkas
     def periksa(f, peta=None):
         """(masalah, catatan). peta = hasil suara.dengar untuk lagu film ini."""
         M, I = [], []
@@ -87,7 +97,9 @@ class Film:
             if abs(a[1]-b[0]) > 1e-3: M.append('Celah atau tumpang tindih di %.2f dan %.2f' % (a[1], b[0]))
         if abs(f.bd[-1][1]-f.lama) > .05: M.append('Bidikan terakhir berhenti di %.2f, padahal film %.2f' % (f.bd[-1][1], f.lama))
         L = [z-a for a, z, _ in f.bd]; I.append('%d bidikan, rata rata %.1f detik, terpanjang %.1f' % (len(L), sum(L)/len(L), max(L)))
+        if f.putaran and L[-1] < 3.7: L = L[:-1]   # pemutaran balik di ujung boleh sedikit lebih lama
         if max(L) > 3.2: M.append('Ada bidikan %.1f detik. Pecah, patokannya paling lama 3 detik' % max(L))
+        L = [z-a for a, z, _ in f.bd]
         if f.lama > 12 and len(L) < f.lama/2.4: M.append('Cuma %d bidikan untuk %.0f detik. Patokannya satu bidikan tiap 2 detik' % (len(L), f.lama))
         if peta:
             k = sorted(set(peta['ketukan']+peta['hentakan'])); off = f.lagu_mulai

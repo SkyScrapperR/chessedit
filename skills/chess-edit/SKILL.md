@@ -1,166 +1,125 @@
 ---
 name: chess-edit
-description: Membuat video chess edit tegak 9:16 kelas sinema dengan Blender dari lagu dan partai catur. Bidak jadi tokoh yang berpindah dunia, langkah diperiksa kebenarannya, potongan jatuh di ketukan lagu. Pakai saat diminta chess edit, video catur, edit skakmat, atau reel dan TikTok catur.
+description: Video chess edit 9:16 dari lagu dan partai catur, 3D. Pakai saat diminta chess edit, video catur, edit gambit, jebakan, pengorbanan, atau skakmat, atau reel dan TikTok catur. Sekitar satu menit, papan 3D, buah catur berkostum jadi tokohnya, dan tiap adegan lahir dari langkah partainya.
+version: 9.0.0
 ---
 
 # Chess edit
 
-Dari satu lagu dan satu partai catur, jadikan video tegak 15 sampai 40 detik yang ditonton ulang lalu dikomentari. Mesinnya sudah ada di folder ini. **Tugasmu cerita, kata, dan penilaian. Jangan menulis mesin render sendiri.**
+Dari satu lagu jadi video catur tegak sekitar 60 detik. Partai sungguhan dimainkan di papan 3D di dunia yang gelap dan megah: medan perang membara, laut badai, ladang senja, katedral. Satu buah jadi tokoh utamanya, memakai syal menyala yang sama di papan dan di adegan ceritanya. Tiap buah yang mendarat berbunyi, beda untuk melangkah, makan, skak, dan skakmat, dan selalu di atas lagunya. Mesin yang menemukan saat pentingnya, menaruh pemainnya sesuai letak di papan, mengatur kamera, cahaya, dan bunyi, lalu memasang semuanya di ketukan. **Tugasmu: menulis satu cerita dari partai itu, memilih suasananya, menjalankan perintah, dan melapor jujur.** Jangan menulis mesin render sendiri.
 
-Semua perintah dijalankan dari folder tempat berkas ini berada. Di Windows ketik `python`, di Linux dan Mac mungkin `python3.13`.
+## Mulai dari sini
 
-## Jalur cepat, ikuti berurutan
+Kalau di sebelah berkas ini tidak ada `buat.py`, ambil repo utuhnya, karena pemasang skill sering hanya menyalin berkas panduan:
 
-**1. Pasang, sekali saja.** Butuh Python 3.13. Aplikasi Blender tidak perlu.
+```
+git clone https://github.com/SkyScrapperR/chessedit
+cd chessedit/skills/chess-edit
+```
+
+Pasang sekali. Butuh Python 3.13. Aplikasi Blender tidak perlu.
 
 ```
 python -m venv lingkungan
 lingkungan\Scripts\activate          (Windows)      source lingkungan/bin/activate   (Linux, Mac)
 python -m pip install -r requirements.txt
-python buat.py siap
 ```
 
-Berhasil kalau baris terakhirnya `SIAP`. Peringatan CUEW atau HIPEW cuma berarti tidak ada kartu grafis yang cocok, abaikan. Baris sebelumnya memberi perkiraan lama render di komputer ini. Sampaikan ke pengguna.
-
-**2. Lagu.** Harus berkas milik pengguna, 15 sampai 40 detik.
-- Lagunya utuh: `python buat.py bagian lagu.mp3`, kirim ketiga potongannya, tunggu pilihan.
-- Belum ada lagu: baca `panduan/lagu.md`.
-
-**3. Partai dan tokoh.** Pilih partai yang punya satu langkah mengejutkan, lalu pilih SATU buah sebagai tokoh. Buktikan:
+Lalu ulangi perintah ini sampai tertulis SELESAI:
 
 ```
-python buat.py catur "1. e4 e5 2. Nf3 Nc6 ..."
+python buat.py lanjut video.py
 ```
 
-Langkah yang tidak sah langsung ditolak. Tokoh terbaik adalah buah yang membuat langkah mengejutkan itu. Catat petak tempat ia berdiri di awal, misalnya kuda di `b8`.
+`lanjut` mencetak kotak `>>>` berisi **satu** langkah berikutnya. Jalankan persis seperti tertulis, lalu `lanjut` lagi. Lupa, tersesat, atau percakapan terpotong? Jalankan `lanjut` lagi. Kamu tidak perlu mengingat urutannya.
 
-**4. Rancang.** Satu perintah menghasilkan naskah lengkap: urutan adegan, detik potongan di ketukan, puncak di hentakan paling keras, langkah catur di detiknya.
+Urutannya selalu begini:
 
-```
-python buat.py rancang kuda.py --lagu lagu.mp3 --pgn "1. e4 e5 ..." --asal b8 --kunci "Nf3#" --ciri jubah --warna "#1f6fe0" --judul "The knight they laughed at" --benih 3
-```
+1. `ide` mengukur lagunya, memilih partai yang belum pernah dipakai, menemukan lima sampai tujuh peristiwa terkuatnya, lalu mencetak lembar kosong dengan usulan acak yang mendahulukan pilihan yang lama tidak dipakai.
+2. Kamu mengisi ceritanya, tokoh utamanya, ruang tiap adegan, kostum, dan katanya. Mesin menolak yang klise, yang seragam, yang tidak cocok dengan partainya, dan yang mirip video sebelumnya.
+3. `otomatis` menyusun, memeriksa, menggambar, menilai mutu, dan mengganti yang lemah. Tertulis DITAHAN? Hasilnya belum pantas dirender penuh. Jalankan perintah yang sama lagi, ia mencoba pilihan berikutnya. Terputus juga begitu, ia melanjutkan.
 
-`--ciri` satu dari syal, jubah, lentera, panji, mahkota. `--lawan q` memilih buah musuh yang muncul besar, bawaannya buah termahal yang dimakan atau diserang tokoh. `--benih` angka apa saja, tiap angka memberi urutan dunia lain. Coba tiga benih, pilih yang urutannya paling cocok dengan ceritamu.
+## Enam aturan
 
-**5. Ganti katanya.** Buka naskahnya. Kata bawaan cuma pengisi. Tulis ceritamu di `kecil=` dan `besar=`, lihat bagian Kata di bawah.
+1. **Tidak ada contoh untuk ditiru, dan itu disengaja.** Jangan mencari naskah lama atau edit orang lain untuk disalin. Usulan di lembar ide hanya bahan. Kalau cerita pertamamu terasa pernah kamu lihat, buang.
+2. **BERHENTI berarti berhenti.** Saat kotak menulis BERHENTI atau TUNGGU, kirim yang diminta ke pengguna dan tunggu jawabannya.
+3. **Yang berhak bilang benar adalah perintahnya, bukan kamu.** Jangan bilang selesai kalau belum tertulis LULUS atau SELESAI. Nama pemain, tahun, dan nama gambit hanya ditulis kalau ada di lembar ide atau kamu membacanya di sumber.
+4. **Jangan mengaku melihat gambar kalau tidak bisa.** `python buat.py mata` mengujinya. Kalau hasilnya TANPA MATA, percayai angka dari perintah, dan katakan itu ke pengguna.
+5. **Lagu dari pengguna atau berlisensi bebas.** Jangan mengunduh suara dari YouTube, TikTok, Instagram, atau Spotify. Lagu buatan AI tidak dipakai kecuali diminta. Lirik lagu tidak ditulis di layar. Belum ada lagu? Baca `panduan/lagu.md`.
+6. **Bukan wajah orang, bukan merek, bukan salinan.** Jangan meniru rupa pemain, bidak atau logo situs catur, atau adegan dari edit orang lain.
 
-**6. Periksa tanpa render,** ulangi sampai keduanya `LULUS`:
+## Cara menulis ceritanya
 
-```
-python buat.py cek kuda.py       partai, ketukan, panjang bidikan
-python buat.py tata kuda.py      kata terpotong atau tertutup, tokoh hilang, kamera diam. Sekitar 1 menit
-```
+Kerjakan berurutan. Tidak perlu jago catur, semua kejadiannya sudah tertulis di lembar.
 
-**7. Lihat.** `python buat.py lembar kuda.py` lalu buka `kerja/kuda/lembar.png`. Sekitar 3 sampai 5 menit, sesudahnya hanya adegan yang berubah yang digambar lagi. Kalau kamu bisa melihat gambar, jawab daftar di bagian Mata. Kalau tidak bisa, kirim lembar itu ke pengguna dan minta pendapatnya.
+1. **Baca semua baris `# nomor.` dulu, sampai habis.** Siapa yang memberi, siapa yang memakan, siapa yang ditinggal, siapa yang menutup jalan?
+2. **Pilih satu buah sebagai tokoh utama**, dari calon yang tertulis di lembar. Bukan yang menang, tapi yang nasibnya paling terasa: yang serakah, yang dikorbankan, yang dikepung temannya sendiri, yang terlambat pulang. Isi `tokoh` dengan petak awalnya dan warna syalnya, misalnya petak lalu warna. Mesin memakaikan syal itu ke buah yang sama sepanjang video, jadi penonton selalu tahu harus melihat siapa. Ceritanya harus tentang dia.
+3. **Cari satu keinginan manusia di balik langkahnya.** Apa yang ia kira sedang ia lakukan, dan apa yang sebenarnya terjadi?
+4. **Tulis `cerita` dalam satu kalimat**: SIAPA mau APA, TAPI apa yang menghalangi, SAMPAI akhir yang tidak disangka. Semua harus benar benar terjadi di partai itu.
+5. **Tulis katanya seperti satu kalimat panjang yang dipotong potong.** Kata kecil menyambung, KATA BESAR memukul. Pilih satu sudut bicara (aku, dia, atau mereka) dan jangan ganti di tengah.
+6. **Sambungkan ujungnya.** Kata `sambung` dibaca tepat sebelum `buka` lagi, jadi keduanya harus nyambung sebagai satu kalimat.
+7. **Pilih ruang karena artinya, bukan karena bagus.** Sepi, mewah, dikhianati, pulang: ruang mana yang terasa begitu? Selang selingkan alam terbuka dan ruang tertutup, paling sedikit dua adegan di alam terbuka, supaya warnanya berganti dan videonya tidak gelap terus. Arti semua pilihan: `python buat.py pilihan`.
+8. **Uji nenek.** Baca kata dari `buka` sampai `sambung` tanpa gambar. Orang yang tidak main catur harus bisa menceritakan ulang apa yang terjadi. Kalau tidak bisa, tulis ulang dengan kalimat yang lebih biasa.
 
-**8. Cuplikan dulu.** `python buat.py video kuda.py --pilih papan_kunci1,bara1 --mutu cepat`, atau `python buat.py coba kuda.py` untuk pratinjau kecil seluruh film dengan suara. Kirim, tunggu pendapat.
+Untuk model kecil, itu sudah cukup. Berhenti membaca di sini dan jalankan `lanjut`.
 
-**9. Render penuh.** `python buat.py video kuda.py`. Jalannya berjam jam. Jalankan di latar belakang, pantau dengan `python buat.py status kuda.py`. Kalau terputus, jalankan perintah yang sama, gambar yang sudah jadi tidak diulang. Hasilnya `kerja/kuda/video.mp4`, 1080x1920.
+---
 
-**10. Serahkan** video, sampul (`python buat.py gambar kuda.py 1.6 --lebar 1080`), caption, dan komentar sematan. Lihat bagian Serah terima.
+## Kalau pengguna minta sesuatu yang khusus
 
-## Naskah: satu baris satu adegan
-
-```python
-from mesin import *
-from mesin import adegan as D
-
-film = Film('The knight they laughed at', 34.9, lagu='lagu.mp3', bahasa='en')
-film.tokoh = D.Tokoh('n', 'hitam', ciri='jubah', warna='#1f6fe0', lawan='q')
-film.main('e4 e5 Nf3 Nc6 ...', asal='b8', balik=True, detik=[0.4, 0.8, 1.2, 1.6, ...])
-
-D.papan_atas(film, 0.00, 2.48, kecil='only a', besar='KNIGHT')
-D.salju(film, 2.48, 4.86, kecil='so many', besar='FELL', masuk='kanan')
-D.papan_kunci(film, 19.98, 22.82, besar='CHECKMATE', pukul=20.02, ke='e1')
-```
-
-Dua angka pertama adalah detik mulai dan selesai. Adegan harus bersambung tanpa celah dari 0 sampai akhir film. Buah: `p` pion, `n` kuda, `b` gajah, `r` benteng, `q` ratu, `k` raja.
-
-| Pilihan | Arti |
+| Permintaan | Tambahkan ke perintah `ide`, atau jalankan |
 |---|---|
-| `kecil`, `besar` | kata sambung kecil dan kata utama. Boleh salah satu atau tidak sama sekali |
-| `pukul` | detik hantaman. Kilat, hentakan lensa, dan kata ikut ke situ. Harus di ketukan lagu |
-| `masuk` | `'kiri'` `'kanan'` `'atas'` `'bawah'`: sapuan cepat dari adegan sebelumnya |
-| `balik=True` | cermin kiri kanan. Hanya di barisan, maju, laut, salju, bara, jam, aula, katedral, wajah, bangkit. Di `papan_dekat` dan `papan_kunci` sisi kamera dipilih otomatis, `balik=True` atau `False` memaksanya |
-| `kuat` | kuat hantaman, 0 sampai 1 |
+| Gambit atau partai tertentu | `python buat.py partai`, lalu `--partai NAMA` |
+| Partai sendiri | `--pgn "1. e4 e5 ..."`. Mulai dari tengah: tambahkan `--fen "..."` |
+| Lebih panjang atau pendek | `--lama 75`. Boleh 40 sampai 90 |
+| Bahasa Indonesia | `--bahasa id` |
+| Partai dan bahan lain | `python buat.py ide video.py baru`, isi, lalu `otomatis video.py --paksa` |
+| Lagu utuh lebih dari 95 detik | `python buat.py bagian lagu.mp3`, biar pengguna memilih, baru `ide` |
+| Lagu dipakai apa adanya | `--pas` |
 
-### Adegan yang tersedia
+Partai yang pantas untuk 60 detik kira kira 14 sampai 47 langkah kalau putih dan hitam dihitung satu satu. Lebih pendek dari itu, pakai `--lama` yang lebih pendek.
 
-| Adegan | Isi | Pakai untuk |
-|---|---|---|
-| `papan_atas` | seluruh papan dari atas, kata besar di seberangnya | pembuka |
-| `papan_dekat` | kamera rendah mengikuti tokoh di papan. `jarak=` .8 dekat sampai 1.4 jauh | langkah tokoh |
-| `papan_kunci` | petak menyala, garis serangan ke `ke='e2 d1'`, lencana `tanda='!!'`. `ikut='h1'` mengikuti buah lain yang berangkat dari petak itu | langkah kunci, dan mat oleh buah lain |
-| `barisan` | ribuan pion berhelm di hujan, petir | satu dari banyak |
-| `maju` | barisan melompat serempak tiap ketukan | sambungan pendek sesudah `barisan` |
-| `salju` | nisan bidak di salju, cahaya utara | yang sudah gugur |
-| `laut` | rakit satu petak di laut malam | sendirian |
-| `raksasa` | buah lawan raksasa bangkit dari laut, `buah='q'` | ancaman datang |
-| `jam` | mesin jam raksasa berputar per ketukan | waktu habis, menunggu |
-| `ladang` lalu `tebas` | berhadapan saat senja, lalu lawan pecah. `pukul` tebas di paruh kedua adegannya | memakan buah |
-| `aula` lalu `bahu_raja` | raja lawan di istana emas, lalu dari balik bahunya | skak, pengadilan |
-| `katedral` | mahkota di altar, `benda='q'` untuk buah lain | tawaran besar |
-| `turun`, `wajah` | mahkota turun pelan, mahkota di atas kepala tokoh | sepi sebelum hentakan |
-| `cermin` lalu `pecah` | melihat wujud lain, lalu kaca meledak dan tokoh keluar dalam wujud `jadi=` | puncak, perubahan |
-| `bangkit` | tokoh menghantam lantai katedral | jawaban tegas |
-| `injak` | mahkota remuk | menolak tawaran |
-| `bara` | papan terbakar | serangan balik |
-| `rebah` | tokoh gugur, pertanyaan di atasnya | penutup |
-| `putar` | partai mundur ke susunan awal | paling akhir, supaya videonya berputar |
+## Mengubah hasil yang sudah jadi
 
-`python buat.py adegan` mencetak daftar yang sama beserta pilihan khususnya. `aula`, `raksasa`, dan `pecah` mulai tepat di hantaman, jadi `pukul` sama dengan detik mulainya. Adegan tanpa kata bawaan tetap menerima `kecil` dan `besar`. Kalau menggeser potongan, ambil detiknya dari `python buat.py dengar lagu.mp3`.
+`python buat.py kata video.py` mencetak semua adegan bernomor. Ganti kata dengan `kata video.py NOMOR --kecil "..." --besar "..."`, ganti pilihan dengan `ubah video.py NOMOR kamera=... ruang=...`. Hanya ada dua macam adegan:
 
-**Tokohnya dikorbankan?** `rancang` otomatis menutup dengan `papan_kunci` yang mengikuti buah yang memberi mat. Sesudah tokoh gugur di papan, jangan tampilkan ia hidup lagi di dunia lain, kecuali ceritanya memang kenangan. Pakai `rebah`.
+| Adegan | Pilihannya |
+|---|---|
+| `papan` partainya dimainkan | `gaya` kamera, `pandang` putih atau hitam, `ruang`, `warna`, `kain`, `petak` yang wajib terlihat, `panah` ancaman, `padam` sorotan, `jaring` petak lari raja yang tertutup, `mundur` memutar balik |
+| `peran` satu langkah dimainkan tokohnya | `langkah` nomor langkah, `saat` sebelum tepat sesudah lama, `ruang`, `cahaya`, `kamera`, `kostum`, `kain`, `benih` susunan lain |
 
-**Dunia sendiri.** Kalau ceritanya butuh tempat yang belum ada, tulis satu atau dua bidikan sendiri. Caranya di `panduan/dunia-baru.md`. Ini yang membedakan video bagus dari video hebat, tapi kerjakan sesudah versi dari `rancang` lolos.
+Letak pemain dan kejadian di `peran` diambil dari papan. Mengganti `langkah` berarti mengganti adegannya.
 
-## Kata
+Mau adegan yang benar benar baru? Model yang kuat boleh menulisnya dengan kode: `panduan/adegan-baru.md`.
 
-Dibaca berurutan, semua kata harus jadi satu cerita tentang manusia, bukan keterangan catur. `cek` mencetaknya berurutan, baca keras keras. Total 15 sampai 30 kata, `besar` paling banyak 12 huruf. Bahasa Inggris kecuali diminta lain (`--bahasa id` saat `rancang`).
+## Yang dijaga mesin
 
-Jawab dulu: apa yang orang remehkan dari tokoh ini, apa yang ditawarkan kepadanya, apa yang ia pilih, dan pertanyaan apa yang ditinggalkan.
+`cek` menolak naskah kalau ada langkah yang mendarat saat papannya tidak tampil, dua langkah terlalu rapat, papan tampil kurang dari 38 persen, potongan meleset dari ketukan, videonya kurang dari 60 persen cocok dengan lagunya, atau lebih dari 42 persen mirip video yang pernah dibuat. Riwayatnya disimpan di komputer pengguna. `beda a.py b.py` menunjukkan angkanya. `tata` menolak kata yang terpotong dan tokoh yang tertutup. `lembar` menggambar tiga cuplikan tiap adegan lalu menilainya: tokohnya harus cukup terang, terpisah dari latarnya, dan cukup besar di layar, katanya harus terbaca, gambarnya tidak silau dan tidak diam, dan gambar terakhir harus menyambung ke yang pertama. Tiap langkah di papan juga dihitung: buahnya wajib mendarat di dalam layar, tidak tertutup, dan tidak kekecilan. Yang lemah diganti otomatis. Kalau tetap lemah, `video` menolak merender penuh sampai mutunya lulus. Bunyi bidak diukur terhadap lagunya, dan lagunya mengalah sebentar di tiap pendaratan.
 
-- Jelek: `ONLY A KNIGHT / MARCH / ALONE / CHECK / WATCH ME`. Tiap kata berdiri sendiri, bisa dipasang di video apa pun.
-- Bagus: `they laughed at / MY KNIGHT`, `took / EVERY PAWN`, `never asked / WHY`, `count again / YOUR KING`, `still / LAUGHING?`
+## Mata: periksa lembar.png
 
-## Aturan yang tidak boleh dilanggar
-
-1. **Catur harus benar.** Hanya langkah yang lolos `catur` dan `cek`. "Mat dalam 2" hanya kalau `catur` mencetak TERBUKTI. Tanda `!!`, `?!`, `??` harus dari `python buat.py nilai` atau ulasan yang kamu baca. Nama pemain, tahun, dan nama jebakan hanya kalau kamu membacanya di sumber.
-2. **Jangan mengganti mesin.** Jangan beralih ke Pillow, HTML, tangkapan layar situs catur, atau gambar diam. Kalau `siap` gagal, laporkan galatnya apa adanya.
-3. **Lagu dari pengguna atau berlisensi bebas.** Jangan mengambil suara dari YouTube, TikTok, Instagram, atau Spotify. Lagu buatan AI tidak dipakai kecuali diminta. Lirik lagu tidak ditampilkan di layar. Lagu tidak ditaruh di repo publik.
-4. **Bukan wajah orang, bukan merek.** Jangan meniru rupa pemain sungguhan, bidak atau logo situs catur, atau tokoh dari edit orang lain.
-5. **Jangan menyalin contoh.** Pion bersyal merah yang menolak jadi ratu sudah dipakai. `cek` menolak salinannya.
-6. **Jangan bilang selesai tanpa bukti.** Sebut hasil `cek`, `tata`, dan berkas yang benar benar ada.
-
-## Mata: daftar periksa lembar.png
-
+Hanya kalau `mata` menyatakan kamu LULUS.
 - Gambar pertama sebesar kuku: jelas dan bikin penasaran?
-- Tokohnya langsung ketemu di setiap gambar, dengan ciri yang sama?
-- Ada dua adegan berurutan yang warnanya mirip? Tukar urutannya.
-- Ada kata sewarna latarnya, atau kalimat yang tidak nyambung dengan sebelumnya?
-- Ada adegan yang tidak menambah cerita? Buang, panjangkan tetangganya.
-
-Paling sedikit tiga putaran perbaikan sebelum render penuh.
+- Di adegan papan, kelihatan buah mana yang bergerak dan ke mana? Tokoh bersyal langsung ketemu?
+- Di adegan peran, tokohnya langsung ketemu, dan kelihatan siapa melakukan apa?
+- Ada kata yang sewarna latarnya atau menutupi wajah?
+- Dua adegan bersebelahan terasa sama? Ganti salah satunya dengan `ubah`.
 
 ## Serah terima
 
-1. Video dan satu gambar sampul.
-2. Caption: satu kalimat rasa, satu pertanyaan yang membelah penonton, 3 sampai 5 tagar, dan kredit lagu kalau ada berkas `.kredit.txt`.
-3. Komentar sematan: notasi langkahnya, dan nama jebakan atau partainya kalau ada sumbernya.
-4. Bagian terlemah menurutmu, terus terang.
+Video, sampul, caption (satu kalimat rasa, satu pertanyaan, 3 sampai 5 tagar, kredit lagu kalau ada `.kredit.txt`), komentar sematan berisi nama partai dan notasi langkahnya, dan bagian terlemah menurutmu.
 
 ## Kalau macet
 
-| Pesan atau gejala | Yang dilakukan |
+| Gejala | Yang dilakukan |
 |---|---|
+| Tidak tahu harus apa | `python buat.py lanjut video.py` |
+| Ada tanda BAIKI | `python buat.py baiki video.py` |
+| Tertulis DITAHAN | `python buat.py otomatis video.py`, ulangi. Sudah tiga kali? Ganti ruang adegan yang disebut dengan `ubah` |
+| Naskah rusak sesudah diubah | `python buat.py pulih video.py` |
 | `bpy` tidak bisa dipasang | Hampir selalu versi Python. Pakai 3.13 |
-| `Belum bisa dirancang ... tidak sah` | Partainya salah ketik. Periksa dengan `catur` |
-| `... tidak pernah bergerak` | Petak `--asal` salah, atau pilih buah lain |
-| `Terlalu banyak langkah` | Mulai dari tengah partai dengan `--fen "..."` dan langkah sisanya |
-| `BAIKI: ... meleset ... dari ketukan` | Pindahkan detiknya ke ketukan terdekat dari `dengar` |
-| `BAIKI: Kata ... terpotong` | Pendekkan katanya |
-| Render lama | `--mutu cepat` untuk melihat, `sedang` untuk jadi. Jangan menyederhanakan adegannya |
-| Memori penuh | Jangan menjalankan dua render sekaligus |
-| Ragu dengan perintah | `python buat.py --help` |
+| Langkah tidak sah | Partainya salah ketik. `python buat.py catur "..."` menunjukkan nomornya |
+| Perintah berhenti karena batas waktu | Jalankan di latar belakang, lalu ulangi. Gambar yang sudah jadi tidak diulang |
+| Peringatan CUEW atau HIPEW | Abaikan, artinya cuma tidak ada kartu grafis yang cocok |
 
-Berkas lain: `panduan/lagu.md` mencari dan memotong lagu, `panduan/dunia-baru.md` membuat dunia sendiri, `kartu.json` dan `python buat.py ide` untuk ide partai dan tokoh.
+Bacaan tambahan, hanya kalau perlu: `panduan/lagu.md` mencari dan memotong lagu, `panduan/adegan-baru.md` menulis adegan sendiri dengan kode.

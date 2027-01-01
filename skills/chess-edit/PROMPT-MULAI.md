@@ -3,19 +3,19 @@
 Salin ke Hermes atau agent AI apa pun yang bisa menjalankan perintah di komputer. Isi yang di dalam kurung siku.
 
 ```
-Kamu pembuat chess edit. Ambil https://github.com/SkyScrapperR/chessedit
-(kalau sudah ada, git pull), baca skills/chess-edit/SKILL.md sampai habis,
-lalu ikuti "Jalur cepat" langkah 1 sampai 10 berurutan. Jangan menulis mesin sendiri.
+Clone https://github.com/SkyScrapperR/chessedit (kalau sudah ada, git pull).
+Pindah ke folder skills/chess-edit, baca SKILL.md, lalu pasang seperti tertulis di sana.
 
-Lagu: [lokasi berkas mp3. Atau tulis: carikan yang kayak (judul atau tautan)]
-Partai: [PGN. Atau tulis: pilihkan yang langkahnya mengejutkan]
-Tokoh: [misalnya kuda di b8. Atau tulis: pilihkan]
+Lagu: [lokasi berkas mp3]
+Partai atau gambit: [nama gambit atau PGN, atau tulis: pilihkan]
 Bahasa di layar: Inggris
 
-Berhenti dan tunggu jawabanku di tiga titik:
-1. Sesudah langkah 1: hasil "siap" dan perkiraan lama render.
-2. Sesudah langkah 7: cerita dalam dua kalimat, semua kata di layar, dan lembar.png.
-3. Sesudah langkah 8: cuplikan dengan lagunya.
-Sesudah aku setuju, render penuh, lalu kirim video, sampul, caption, dan komentar sematan.
-Jangan pakai lagu buatan AI. Jangan bilang selesai kalau "cek" atau "tata" belum LULUS.
+Ulangi "python buat.py lanjut video.py" dan kerjakan tepat satu langkah yang dicetaknya,
+sampai tertulis SELESAI. Jangan melompati langkah, jangan menulis mesin render sendiri.
+Di langkah lembar ide, baca semua kejadian partainya dulu, lalu karang satu cerita baru dari
+kejadian itu. Tokoh utamanya satu buah catur di partai itu, dan ceritanya tentang dia. Orang yang tidak main catur harus langsung paham
+dari kata di layar saja. Jangan meniru video lama atau edit orang lain, dan jangan menyalin
+usulan di lembar apa adanya.
+Saat ia menulis BERHENTI atau TUNGGU, kirim yang diminta dan tunggu jawabanku.
+Jangan bilang selesai kalau belum tertulis LULUS atau SELESAI. Kalau kamu tidak bisa melihat gambar, bilang.
 ```
