@@ -78,7 +78,6 @@ def bunyi(nama, benih=0, **k):
     raise KeyError('Bunyi tidak dikenal: '+nama)
 
 # ---------- bunyi bidak: kayu dan batu yang mendarat di papan ----------
-BERAT = dict(p=.72, n=.95, b=.92, r=1.10, q=1.22, k=1.30)
 def _ragam(n, F, r):
     """Jumlah getar yang meredam: F = [(frekuensi, keras, redam per detik)]."""
     t = np.arange(n)/SR; return sum(a*np.sin(6.283*f*t+r.uniform(0, 1.2))*np.exp(-t*d) for f, a, d in F)
@@ -89,21 +88,20 @@ def _tok(berat, r, keras=1., cerah=1., n=.30):
     x += _ragam(m, [(148, .85*berat, 21), (236, .60*berat, 27), (392, .42, 34)], r)
     x += _bp(r.randn(m), 1800, 8200)*np.exp(-t*420)*1.5*cerah; return x*np.minimum(1, t/.0006)*keras
 def bidak(jenis='langkah', buah='p', benih=0):
-    """Bunyi buah catur. jenis: langkah, makan, skak, mat, rokade, promosi, mundur. Detik nol = saat buahnya menyentuh papan, kecuali geserannya yang mendahului.
-    Mengembalikan (stereo, detik awalan)."""
-    r = np.random.RandomState(benih*7+3); w = BERAT.get(buah, 1.); aw = .17; n = int((aw+(2.6 if jenis == 'mat' else 1.5))*SR); x = np.zeros(n)
-    def isi(t0, q, v=1.): i = int((aw+t0)*SR); q = np.array(q[:max(0, n-i)]); e = min(len(q), int(.03*SR)); q[len(q)-e:] *= np.linspace(1, 0, e); x[i:i+len(q)] += q*v
-    if jenis != 'mundur': g = int(.13*SR); u = np.linspace(0, 1, g); isi(-.15, _bp(r.randn(g), 700, 3600)*np.sin(np.pi*u)**1.6, .10 if buah != 'n' else .04)   # alasnya menyapu papan sebelum mendarat
-    k = dict(langkah=1., makan=1.15, skak=1.15, mat=1.5, rokade=1., promosi=1.1, mundur=.55)[jenis]; isi(0, _tok(w, r, k))
-    for d, v in ((.027, .30), (.049, .13)): isi(d*r.uniform(.9, 1.15), _tok(w, r, k, 1.1, .12), v)   # goyah sebentar sebelum diam
-    if jenis in ('makan', 'mat'):   # beradu dengan buah lain, lalu yang kalah terguling keluar
-        m = int(.5*SR); isi(-.045, _ragam(m, [(2350, .9, 40), (3620, .7, 52), (5240, .5, 70), (7100, .26, 95)], r)*np.minimum(1, np.arange(m)/SR/.0005), .72)
-        for d in ((.17, .30, .40, .47, .52) if jenis == 'makan' else (.34, .52, .66, .76, .83, .88, .92)): isi(d*r.uniform(.95, 1.05), _tok(.7 if jenis == 'makan' else 1.25, r, .42*math.exp(-d*1.5), 1.2, .14))
-    if jenis == 'rokade': isi(.135, _tok(BERAT['r'], r, .95))
-    if jenis in ('skak', 'mat'): m = int(1.3*SR); t = np.arange(m)/SR; f0 = 293.7 if jenis == 'skak' else 146.8; isi(0, sum(a*np.sin(6.283*f0*h*t)*np.exp(-t*d) for h, a, d in ((1, .5, 3.4), (2.01, .42, 4.4), (2.76, .34, 6), (5.4, .22, 9), (8.9, .10, 14))), .42)
-    if jenis == 'mat': m = int(1.9*SR); t = np.arange(m)/SR; isi(0, np.tanh(2.*np.sin(6.283*(36*t+60*(1-np.exp(-t*11))/11))*np.exp(-t*2.1)), 1.15)
-    if jenis == 'promosi': isi(.05, sum(a*np.sin(6.283*f*np.arange(SR)/SR)*np.exp(-np.arange(SR)/SR*3.6) for f, a in ((587.3, .5), (880, .4), (1174.7, .3), (1760, .16))), .34)
-    x = x/(np.abs(x).max()+1e-9); return gema(x, .55 if jenis not in ('mat', 'skak') else 1.7, .10 if jenis != 'mat' else .18)[:n+int(.4*SR)], aw
+    """Bunyi buah catur mendarat: ketukan kayu hangat ('ketuk'), sama untuk semua buah. jenis: langkah, makan, skak, mat, rokade, promosi, mundur.
+    Langkah biasa memakai ketukannya apa adanya, kejadian lain disusun dari ketukan yang sama. Mengembalikan (stereo, detik awalan)."""
+    aw = .10; n = int((aw+(2.4 if jenis == 'mat' else 1.5))*SR); x = np.zeros((n, 2))
+    def isi(t0, v=1., nada=1.):
+        q = bunyi('ketuk', benih)
+        if nada != 1.: m = int(len(q)/nada); q = np.stack([np.interp(np.arange(m)*nada, np.arange(len(q)), q[:, c]) for c in (0, 1)], 1)   # nada lebih rendah terdengar lebih berat
+        i = int((aw+t0)*SR); q = q[:max(0, n-i)]; x[i:i+len(q)] += q*v
+    isi(0, 1., dict(makan=.92, skak=1., mat=.72).get(jenis, 1.))
+    if jenis == 'makan': isi(-.070, .75, 1.22); isi(.17, .30, 1.3); isi(.26, .18, 1.36)   # beradu dulu, lalu yang kalah terguling
+    if jenis == 'skak': isi(.115, .95, 1.12)   # dua ketukan
+    if jenis == 'rokade': isi(.14, .95, .94)
+    if jenis == 'promosi': isi(.10, .8, 1.15); isi(.20, .85, 1.32)
+    if jenis == 'mat': isi(0, .8); [isi(d, v, .84) for d, v in ((.34, .50), (.56, .34), (.71, .22), (.81, .14), (.88, .09))]; t = _t(1.6); x[int(aw*SR):int(aw*SR)+len(t)] += (np.tanh(2*np.sin(6.283*(38*t+55*(1-np.exp(-t*12))/12)))*np.exp(-t*2.6)*.55)[:, None]   # ketukan berat, lalu rajanya roboh
+    return x/(np.abs(x).max()+1e-9), aw
 def _tegas(x): return _hp(_lp(x, 7500), 900)   # daerah yang membuat ketukan buah terdengar di pengeras suara ponsel
 def dengar_bidak(m, e):
     """Seberapa jauh bunyi bidak (e) di atas lagunya (m) di daerah yang terdengar, dalam desibel."""
@@ -122,7 +120,10 @@ def campur(lama, lagu=None, daftar=(), keras_lagu=.9, mulai=0., catat=None):
     for d in B:
         o = dict(d[3]); q, aw = bidak(o.get('jenis', 'langkah'), o.get('buah', 'p'), int(d[0]*10) % 97); i = int((d[0]-aw)*SR); a = int(d[0]*SR); w = int(.085*SR); ls = x[max(0, a-int(.01*SR)):a+w].mean(1); ps = q[int(aw*SR)-int(.01*SR):int(aw*SR)+w].mean(1)
         if len(ls) < 100: continue
-        tuju = dict(mat=9., skak=8., makan=8., promosi=7., mundur=1.).get(o.get('jenis'), 6.5)+20*math.log10(max(.05, d[2])/.7); v = min(1.25, max(.16, 10**((tuju-dengar_bidak(ls, ps))/20)))
+        tuju = dict(mat=9., skak=8., makan=8., promosi=7., mundur=1.).get(o.get('jenis'), 6.5)+20*math.log10(max(.05, d[2])/.7); v = 10**((tuju-dengar_bidak(ls, ps))/20)
+        if v > 1.15:   # bunyinya sudah sekeras mungkin, jadi lagunya yang mengalah lebih dalam
+            m = int(.34*SR); t = np.arange(m)/SR; i0 = max(0, a-int(.03*SR)); k = min(9., 20*math.log10(v/1.15))*np.minimum(1, t/.022)*np.where(t < .16, 1., np.exp(-(t-.16)/.07)); k = k[:max(0, n-i0)]; x[i0:i0+len(k)] *= (10**(-k/20))[:, None]; ls = x[max(0, a-int(.01*SR)):a+w].mean(1)
+        v = min(1.15, max(.16, v))
         if i < 0: q = q[-i:]; i = 0
         q = q[:max(0, n-i)]*v; E[i:i+len(q)] += q
         if catat is not None: catat.append((round(d[0], 2), o.get('jenis', 'langkah'), round(dengar_bidak(ls, ps*v), 1)))
